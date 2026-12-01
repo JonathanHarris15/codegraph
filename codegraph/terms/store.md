@@ -1,6 +1,6 @@
 ---
 term: Store
-avoid: [table, collection, model, entity]
+avoid: [table, collection, model]
 ---
 One kind of thing kept in a container that keeps things, a database or files
 on disk, and owned by one module. A Firestore collection, a SQL table and a
