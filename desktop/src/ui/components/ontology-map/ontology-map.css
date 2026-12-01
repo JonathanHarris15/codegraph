@@ -657,3 +657,4 @@
 .ol-start { align-self: flex-start; }
 .oe-sketch { align-self: flex-start; }
 .oc-card .oc-compares { font-weight: 700; fill: var(--colors-state-waiting); }
+.oe-edge--from-entity { stroke-dasharray: 2 4; }

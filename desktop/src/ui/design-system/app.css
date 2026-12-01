@@ -6895,6 +6895,35 @@ button.map-restyle:hover {
 
 /* Words written in Markdown, shown as they read (prose.tsx). Colour and size
    come from where they sit. */
+/* Markdown written and read in one place, the way Obsidian's live preview
+   shows it: the marks hide off the line being written. */
+.ds-markdown {
+  background-color: var(--colors-field-fill);
+  border: var(--stroke-edge) solid var(--colors-field-line);
+  border-radius: var(--rounded-md);
+  color: var(--colors-ink-000);
+  transition: border-color 120ms ease;
+}
+.ds-markdown:hover { border-color: var(--colors-field-line-hover); }
+.ds-markdown:focus-within { outline: 2px solid var(--colors-focus-ring); outline-offset: 2px; }
+.ds-markdown--read, .ds-markdown--read:hover { background-color: transparent; border-color: transparent; }
+.ds-markdown .cm-editor { background: transparent; }
+.ds-markdown .cm-editor.cm-focused { outline: none; }
+.ds-markdown .cm-scroller { font-family: var(--font-sans); line-height: 1.55; }
+.ds-markdown .cm-content { padding: var(--spacing-2) 0; caret-color: var(--colors-ink-000); }
+.ds-markdown .cm-line { padding: 0 var(--spacing-3); }
+.ds-markdown .cm-placeholder { color: var(--colors-ink-faint); }
+.ds-markdown .cm-selectionBackground, .ds-markdown .cm-focused .cm-selectionBackground { background: var(--colors-accent-wash); }
+.ds-md-strong { font-weight: 600; }
+.ds-md-em { font-style: italic; }
+.ds-md-code { font-family: var(--font-mono); font-size: 0.9em; background: var(--colors-surface-sunken); border-radius: var(--rounded-xs); padding: 0 var(--spacing-px2); }
+.ds-md-link { color: var(--colors-accent); text-decoration: underline; }
+.ds-md-h { font-weight: 600; }
+.ds-md-h1 { font-size: var(--text-xl); }
+.ds-md-h2 { font-size: var(--text-lg); }
+.ds-md-pre { font-family: var(--font-mono); font-size: var(--text-sm); background: var(--colors-surface-sunken); }
+.ds-md-bullet { color: var(--colors-ink-soft); }
+
 .ds-prose { display: flex; flex-direction: column; gap: var(--spacing-em0-6); line-height: 1.5; overflow-wrap: anywhere; }
 .ds-prose > * { margin: 0; }
 .ds-prose h4 { margin-top: var(--spacing-em0-4); font-size: inherit; font-weight: 600; color: var(--colors-ink-000); }

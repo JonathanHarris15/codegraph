@@ -40,13 +40,15 @@ describe('laying a lifecycle out round its entity', () => {
   it('keeps every move clear of every other move and of every status', () => {
     const boxes = laid.moves.map((m) => ({ name: m.name, l: m.x - m.w / 2, r: m.x + m.w / 2, t: m.y - m.h / 2, b: m.y + m.h / 2 }))
     for (const a of boxes) {
-      for (const b of boxes) if (a !== b) expect(a.r <= b.l || b.r <= a.l || a.b <= b.t || b.b <= a.t, `${a.name} and ${b.name} overlap`).toBe(true)
+      // Not only apart, but with room between them.
+      for (const b of boxes) if (a !== b) expect(a.r + 40 <= b.l || b.r + 40 <= a.l || a.b + 40 <= b.t || b.b + 40 <= a.t, `${a.name} and ${b.name} are crammed together`).toBe(true)
       for (const s of laid.statuses) expect(s.x < a.l || s.x > a.r || s.y < a.t || s.y > a.b, `${a.name} covers ${s.name}`).toBe(true)
     }
   })
 
-  it('puts the entity itself left of where its records start, and holds everything in its bounds', () => {
-    expect(laid.hub.x).toBeLessThan(Math.min(...laid.statuses.map((s) => s.x)))
+  it('puts the entity itself above where its records start, and holds everything in its bounds', () => {
+    expect(laid.hub).toEqual({ x: at('new').x, y: expect.any(Number) })
+    expect(laid.hub.y).toBeLessThan(Math.min(...laid.moves.map((m) => m.y - m.h / 2)))
     const { x, y, w, h } = laid.bounds
     for (const m of laid.moves) expect(m.x - m.w / 2 >= x && m.x + m.w / 2 <= x + w && m.y - m.h / 2 >= y && m.y + m.h / 2 <= y + h).toBe(true)
   })

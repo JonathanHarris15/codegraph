@@ -18,11 +18,14 @@ export type LaidStatus = { name: string; x: number; y: number; end: boolean; isN
 export type LaidMove = { name: string; x: number; y: number; w: number; h: number; lines: string[]; built: boolean }
 export type Laid = { statuses: LaidStatus[]; moves: LaidMove[]; hub: { x: number; y: number }; bounds: { x: number; y: number; w: number; h: number } }
 
-const ROW = 170
-const COLUMN = 300
+// Room enough that no move crowds another, or the statuses it joins.
+const ROW = 250
+const COLUMN = 460
 /** A status's dot, and its name above it, as a box the moves keep clear of. */
-const STATUS_BOX = { w: 110, h: 54, up: 14 }
-const GAP = 14
+const STATUS_BOX = { w: 130, h: 64, up: 14 }
+/** How far moves keep from each other, and from the statuses they sit between. */
+const GAP = 48
+const STATUS_GAP = 16
 
 /** What sets a move off, in a line or two under its name; '' lines when the
  *  code is not read. */
@@ -88,14 +91,19 @@ export const layOut = (lifecycle: Lifecycle, linesOf: (move: string) => string[]
     const cx = ends.length ? ends.reduce((sum, s) => sum + s.x, 0) / ends.length : 0
     const cy = ends.length ? ends.reduce((sum, s) => sum + s.y, 0) / ends.length : 0
     const same = ends.length > 0 && ends.every((s) => s === ends[0])
+    // A move back toward where records start sits off to the side, clear of the moves going on.
+    const depth = (names: string[]): number => Math.max(-1, ...names.map((n) => layer.get(n) ?? -1))
+    const back = depth(m.to) < depth(m.from) ? COLUMN * 0.4 : 0
     const lines = linesOf(m.name)
     const w = Math.max(m.name.length * 7.4 + 22, ...lines.map((l) => l.length * 6.3 + 18))
     const h = 24 + lines.length * 13
-    return { name: m.name, x: cx + (same ? 120 : 0), y: cy, w, h, lines, built: built(m.name), hx: cx + (same ? 120 : 0), hy: cy }
+    const x = cx + (same ? 120 : 0) + back
+    return { name: m.name, x, y: cy, w, h, lines, built: built(m.name), hx: x, hy: cy }
   })
   const push = (a: { x: number; y: number; w: number; h: number }, b: { x: number; y: number; w: number; h: number }, bothMove: boolean, i: number): void => {
-    const ox = (a.w + b.w) / 2 + GAP - Math.abs(a.x - b.x)
-    const oy = (a.h + b.h) / 2 + GAP - Math.abs(a.y - b.y)
+    const gap = bothMove ? GAP : STATUS_GAP
+    const ox = (a.w + b.w) / 2 + gap - Math.abs(a.x - b.x)
+    const oy = (a.h + b.h) / 2 + gap - Math.abs(a.y - b.y)
     if (ox <= 0 || oy <= 0) return
     const share = bothMove ? 0.5 : 1
     // Out along the shorter way; a tie is broken by the move's place in the list.
@@ -118,13 +126,19 @@ export const layOut = (lifecycle: Lifecycle, linesOf: (move: string) => string[]
       a.y += (a.hy - a.y) * 0.02
     })
   }
-  for (const [i, a] of laid.entries()) for (const s of statuses) push(a, { x: s.x, y: s.y - STATUS_BOX.up, w: STATUS_BOX.w, h: STATUS_BOX.h }, false, i)
+  // Last, only pushing apart, so nothing is left touching once the pull home stops.
+  for (let round = 0; round < 60; round++)
+    laid.forEach((a, i) => {
+      for (const s of statuses) push(a, { x: s.x, y: s.y - STATUS_BOX.up, w: STATUS_BOX.w, h: STATUS_BOX.h }, false, i)
+      for (let j = i + 1; j < laid.length; j++) push(a, laid[j]!, true, i)
+    })
 
   const xs = [...statuses.map((s) => s.x), ...laid.flatMap((m) => [m.x - m.w / 2, m.x + m.w / 2])]
-  // The entity itself sits at the left of the first row, where its records start.
-  const hub = { x: Math.min(...xs) - 150, y: 0 }
-  const top = Math.min(-STATUS_BOX.h, ...laid.map((m) => m.y - m.h / 2))
-  const left = hub.x - 70
+  // The entity itself sits above where its records start, so its lifecycle grows down out of it.
+  const first = at.get(NEW) ?? statuses.find((st) => st.y === 0)
+  const hub = { x: first?.x ?? 0, y: -210 }
+  const top = Math.min(hub.y - 50, ...laid.map((m) => m.y - m.h / 2))
+  const left = Math.min(...xs) - STATUS_BOX.w / 2
   const right = Math.max(...xs) + STATUS_BOX.w / 2
   const bottom = Math.max(...statuses.map((s) => s.y + 30), ...laid.map((m) => m.y + m.h / 2)) + 20
   return {

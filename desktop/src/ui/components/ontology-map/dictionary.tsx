@@ -5,6 +5,7 @@
 // changes (ADR 0038).
 import { CornerDownRight, Network, Plus, Search, X } from 'lucide-react'
 import { useState } from 'react'
+import { MarkdownField } from '../../design-system/markdown-field.js'
 import { Diff } from './changes.js'
 import type { EntityShown, Pick } from './entity.js'
 import { LifecycleSection } from './lifecycle.js'
@@ -230,10 +231,16 @@ export const TermEntry = ({
         </p>
       ))}
 
-      <label className="ds-field od-means">
+      <div className="ds-field od-means">
         <span className="ds-label">What it means</span>
-        <textarea className="ds-input od-prose" rows={3} readOnly={locked} value={term.says} placeholder="Say what one of these is, in a sentence or two." onChange={(e) => set({ says: e.target.value })} />
-      </label>
+        <MarkdownField
+          label="What it means"
+          value={term.says}
+          readOnly={locked}
+          placeholder="Say what one of these is, in a sentence or two."
+          onChange={(says) => set({ says })}
+        />
+      </div>
 
       <div className="od-tiles">
         <label className="od-tile ds-field">

@@ -697,7 +697,8 @@ export const GraphView = ({
     const top = 64
     const bottom = box.height - 56
     const b = laid.bounds
-    const k = Math.min(1.25, Math.max(0.4, Math.min((right - left) / b.w, (bottom - top) / b.h)))
+    // Never so small the words cannot be read; a bloom bigger than the room can be panned.
+    const k = Math.min(1.25, Math.max(0.6, Math.min((right - left) / b.w, (bottom - top) / b.h)))
     const cx = n.x + b.x - laid.hub.x + b.w / 2
     const cy = n.y + b.y - laid.hub.y + b.h / 2
     Object.assign(view.current, { tk: k, tx: (left + right) / 2 - box.width / 2 - cx * k, ty: (top + bottom) / 2 - box.height / 2 - cy * k })

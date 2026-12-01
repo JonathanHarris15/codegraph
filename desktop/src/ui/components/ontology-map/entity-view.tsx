@@ -100,6 +100,7 @@ export const EntityView = ({
         <g ref={layer}>
           <g transform={`translate(${shift.x} ${shift.y})`}>
             <g className={out ? 'oe-edges oe-edges--out' : 'oe-edges'}>
+              {status.has('new') ? <line className="oe-edge oe-edge--from-entity" x1={laid.hub.x} y1={laid.hub.y + 60} x2={status.get('new')!.x} y2={status.get('new')!.y - 26} /> : null}
               {laid.moves.flatMap((m) => {
                 const move = lifecycle.moves.find((x) => x.name === m.name)!
                 const on = lit.has(`move:${m.name}`)
@@ -164,7 +165,7 @@ export const EntityView = ({
                 <text y={s.isNew ? -15 : s.end ? -24 : -19}>{s.name}</text>
               </g>
             ))}
-            <text className={out ? 'oe-field oe-field--out' : 'oe-field'} x={laid.hub.x} y={laid.hub.y + 62}>
+            <text className={out ? 'oe-field oe-field--out' : 'oe-field'} x={laid.hub.x} y={laid.hub.y + 52}>
               status held in {lifecycle.field || '—'}
             </text>
           </g>
