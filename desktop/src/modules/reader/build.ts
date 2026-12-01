@@ -48,7 +48,9 @@ export type Mismatch = {
 }
 
 /** One import that reaches from one component into another. */
-export type Link = { path: string; line: number; from: Component; to: Component; names: string[] }
+/** One import that reaches from one component into another: the file it is
+ *  written in, the file it reaches, and whether it takes only types. */
+export type Link = { path: string; line: number; from: Component; to: Component; file: string; names: string[]; types: boolean }
 
 /** What the reader saw on the way to the map, which the check holds the
  *  code to. */
@@ -59,6 +61,9 @@ export type Facts = {
   links: Link[]
   /** Calls out of the repo, by where they are written. */
   calls: { path: string; line: number; from: Component; to: string }[]
+  /** Imports from one file to another of the same component, by the file
+   *  importing; type-only imports left out. */
+  within: Map<string, string[]>
   /** Reaches out of a container read from the code itself, where no
    *  `wire to` on the same line already says what it reaches. */
   reaches: { path: string; line: number; from: Component; what: string }[]
@@ -139,7 +144,7 @@ export const readFacts = (point: Point, files: Map<string, string>): Facts => {
     ontology: { terms: [], adrs: [] },
     entities: [],
   }
-  const facts: Facts = { map, tagsOf: new Map(), componentOf: new Map(), links: [], calls: [], reaches: [], problems }
+  const facts: Facts = { map, tagsOf: new Map(), componentOf: new Map(), links: [], within: new Map(), calls: [], reaches: [], problems }
   const unread: string[] = []
   map.proposal = readProposal(files.get(PROPOSAL), unread)
   const design = files.get(DESIGN)
@@ -303,11 +308,12 @@ export const readFacts = (point: Point, files: Map<string, string>): Facts => {
   for (const [path, component] of componentOf) {
     const tags = tagsOf.get(path)!
     const code = codeOf.get(path)!
-    for (const { from: specifier, line, names } of code.imports) {
+    for (const { from: specifier, line, names, types } of code.imports) {
       const target = resolveImport(path, specifier, paths, aliases)
       const reached = target ? componentOf.get(target) : undefined
+      if (reached === component && !types) facts.within.set(path, [...(facts.within.get(path) ?? []), target!])
       if (!reached || reached === component) continue
-      facts.links.push({ path, line, from: component, to: reached, names })
+      facts.links.push({ path, line, from: component, to: reached, file: target!, names, types })
       const key = `${component.id}>${reached.id}`
       const wire = found.get(key) ?? {
         from: component.id,

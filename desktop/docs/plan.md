@@ -418,9 +418,11 @@ an entity. 11.5, 11.6 and 11.9 can then run side by side; 11.7 and 11.8 need
 - **CG-11.1** (done) A trigger only hands an ask to a feature; the check says
   when one reaches a module. Setup 0.7.0. Wardrobe's API is one trigger handing
   each call to its own feature (wardrobe-backend PR 34).
-- **CG-11.2** A page is thin too: the check says when a page reaches a module
-  that keeps a store or reaches outside its container.
-- **CG-11.3** Every feature is started by something: the check says when no
+- **CG-11.2** (done) A page is thin too: the check says when a page reaches a
+  module that keeps a store or reaches outside its container. It reads the
+  file the page takes from, and the files that one uses inside its module,
+  so types and plain helpers stay allowed.
+- **CG-11.3** (done) Every feature is started by something: the check says when no
   page or trigger reaches a feature.
 - **CG-11.4** (done) The reader reads entities: a term's `lifecycle` (the field, each
   status with its sentence, which are ends, and each move's from and to) and
@@ -428,10 +430,12 @@ an entity. 11.5, 11.6 and 11.9 can then run side by side; 11.7 and 11.8 need
   knows each entity's store, its keeping module, where each move is written and
   what sets it off: the features that call it and the triggers and pages that
   start them. The MCP's `map` says them.
-- **CG-11.5** The check holds code to lifecycles: a move tag outside the keeping
-  module, a move or status the lifecycle does not have, a status nothing moves
-  into, and one nothing moves out of that is not an end. A move not yet tagged
-  is shown as not built, not reported.
+- **CG-11.5** (done) The check holds code to lifecycles: a move tag outside
+  the keeping module, a move or status the lifecycle does not have, a status
+  nothing moves into, and one nothing moves out of that is not an end. It also
+  says when an end is left, a move is tagged twice or with other statuses than
+  the lifecycle, and when the field is not the store's or allows other
+  statuses. A move not yet tagged is shown as not built, not reported.
 - **CG-11.6** (done) Entities on the ontology map: a third kind of node on the
   graph, a ring with a notch for each status, and a dictionary entry with the
   term's parts plus its lifecycle, statuses as a row to pick from and moves as

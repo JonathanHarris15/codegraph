@@ -1,5 +1,6 @@
 // codegraph: module reader
 import { CONFIG, pointing, type Facts, type Mismatch } from './build.js'
+import { checkLifecycles } from './lifecycle-check.js'
 import { unwritten, type Adr, type Rule, type Term } from './ontology.js'
 import { storeNamed, type Component, type Holds, type Shape, type Store, type SystemMap } from './schema.js'
 
@@ -255,6 +256,8 @@ export const checkOntology = (facts: Facts): Mismatch[] => {
     if (!store) add({ ...at, says: `${term.name} is kept in the store ${term.store}, which is not here.` })
     else if (store.shape) checkPointing(term, store, store.shape, terms, map.stores, add)
   }
+
+  checkLifecycles(facts, add)
 
   // A word that is a term of its own here is not avoided for another.
   const ownWords = new Set(terms.map((t) => t.name.toLowerCase()))

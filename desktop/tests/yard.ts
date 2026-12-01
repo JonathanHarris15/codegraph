@@ -192,9 +192,9 @@ export const aMappedRepo = (yard: Yard, name = 'notes'): string => {
     ].join('\n'),
     'app/pages/notes.tsx': [
       '// codegraph: start page notes at /',
-      "import { listNotes } from '../modules/notes.js' // codegraph: wire lists the notes",
-      'export function NotesPage() {',
-      "  return <a href=\"/notes/new\">{listNotes().length}</a>",
+      "import type { Note } from '../modules/notes.js' // codegraph: wire lists the notes",
+      'export function NotesPage({ notes }: { notes: Note[] }) {',
+      "  return <a href=\"/notes/new\">{notes.length}</a>",
       '}',
       '',
     ].join('\n'),

@@ -6,8 +6,9 @@ import ts from 'typescript'
 export type FileCode = {
   names: string[]
   /** What it imports, by the words it uses and the line it does it on, and
-   *  the names it takes: `default` for a default import, `*` for all. */
-  imports: { from: string; line: number; names: string[] }[]
+   *  the names it takes: `default` for a default import, `*` for all, and
+   *  whether it takes only types, which reach nothing when the program runs. */
+  imports: { from: string; line: number; names: string[]; types: boolean }[]
   /** Strings that look like an address in the app, for leads-to. */
   addresses: string[]
   /** Where it reaches out of its container in the code itself, in words, by
@@ -75,7 +76,7 @@ export const readCode = (path: string, text: string): FileCode => {
       ts.isStringLiteral(statement.moduleSpecifier)
     ) {
       const from = statement.moduleSpecifier.text
-      code.imports.push({ from, line: lineOf(statement), names: takenBy(statement) })
+      code.imports.push({ from, line: lineOf(statement), names: takenBy(statement), types: onlyTypes(statement) })
       if (reachesOut(from) && !onlyTypes(statement)) reach(`imports ${from}`, lineOf(statement))
     }
   }
@@ -101,13 +102,13 @@ export const readCode = (path: string, text: string): FileCode => {
       const from = asksFor(call)
       if (from) {
         bound.add(call)
-        code.imports.push({ from, line, names: pickedOut(node.name) })
+        code.imports.push({ from, line, names: pickedOut(node.name), types: false })
         if (reachesOut(from)) reach(`imports ${from}`, line)
       }
     }
     const from = asksFor(node)
     if (from && !bound.has(node)) {
-      code.imports.push({ from, line, names: ['*'] })
+      code.imports.push({ from, line, names: ['*'], types: false })
       if (reachesOut(from)) reach(`imports ${from}`, line)
     }
     if (ts.isCallExpression(node) && ts.isIdentifier(node.expression) && OUTSIDE_CALLS.has(node.expression.text))

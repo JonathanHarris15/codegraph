@@ -57,8 +57,9 @@ Read the whole repo before changing any of it. Decide:
   name to the person as a shallow software system, and it becomes a card on
   their map.
 - **Reshaping**: list every place the code breaks the rules. The usual ones:
-  - a page that talks to the database or an outside service itself. Pull the
-    work out into a feature, and the storage or outside call into a module.
+  - a page that talks to the database or an outside service itself, or
+    takes a function from a module that does. Pull the work out into a
+    feature the page asks, and the storage or outside call into a module.
   - a page or feature that calls out of its container. Move the call into a
     module.
   - a helper used by many pages. Make it a module with a front door.

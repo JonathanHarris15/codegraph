@@ -16,14 +16,16 @@ beforeAll(() => {
 afterAll(() => closeYard(yard))
 
 /** Checks the repo with some files added to its live folder, then takes
- *  them away again. */
-const checkWith = async (files: Record<string, string>): Promise<Mismatch[]> => {
+ *  them away again. A feature added only to show another rule is started by
+ *  nothing, so that is told only when asked for. */
+const STARTED_BY_NOTHING = 'is started by nothing'
+const checkWith = async (files: Record<string, string>, { starts = false } = {}): Promise<Mismatch[]> => {
   for (const [path, text] of Object.entries(files)) {
     mkdirSync(dirname(join(repo, path)), { recursive: true })
     writeFileSync(join(repo, path), text)
   }
   try {
-    return await checkRepo(repo)
+    return (await checkRepo(repo)).filter((m) => starts || !m.says.includes(STARTED_BY_NOTHING))
   } finally {
     for (const path of Object.keys(files)) rmSync(join(repo, path))
   }
@@ -134,6 +136,81 @@ describe('checking a repo against its tags', () => {
     ])
   })
 
+  it('says when a page reaches a module that keeps a store or reaches outside its container', async () => {
+    const found = await checkWith({
+      'app/pages/quick-note.tsx': [
+        '// codegraph: page quick-note at /quick',
+        "import { saveNote } from '../modules/notes' // codegraph: wire saves the note",
+        "import { send } from '../modules/mail' // codegraph: wire sends it on",
+        "import { shorten } from '../modules/words' // codegraph: wire shortens what was typed",
+        "export const Quick = () => <button onClick={() => send(saveNote(shorten('hi')))}>Save</button>",
+        '',
+      ].join('\n'),
+      'app/modules/mail.ts': "// codegraph: module mail\n// codegraph: front door send\nexport const send = (x: unknown) => fetch('https://mail.example', { body: String(x) })\n",
+      'app/modules/words.ts': '// codegraph: module words\n// codegraph: front door shorten\nexport const shorten = (s: string) => s.slice(0, 10)\n',
+    })
+    expect(found).toEqual([
+      {
+        file: 'app/pages/quick-note.tsx',
+        line: 2,
+        says: 'Page quick-note reaches module notes, which keeps the store notes; a page hands what a person sets off to a feature. Ask a feature that uses notes.',
+      },
+      {
+        file: 'app/pages/quick-note.tsx',
+        line: 3,
+        says: 'Page quick-note reaches module mail, which reaches outside its container; a page hands what a person sets off to a feature. Ask a feature that uses mail.',
+      },
+    ])
+  })
+
+  it("lets a page take a plain helper from a file of a store's module that touches nothing outside", async () => {
+    const found = await checkWith({
+      'app/modules/note-shape.ts': '// codegraph: module notes\n// codegraph: front door blankNote\nexport const blankNote = () => ({ id: "", text: "" })\n',
+      'app/pages/draft.tsx': [
+        '// codegraph: page draft at /draft',
+        "import { blankNote } from '../modules/note-shape' // codegraph: wire starts from a blank note",
+        'export const Draft = () => <p>{blankNote().text}</p>',
+        '',
+      ].join('\n'),
+    })
+    expect(found).toEqual([])
+  })
+
+  it('follows a file of a module to the files it uses inside that module', async () => {
+    const found = await checkWith({
+      'app/modules/note-door.ts': "// codegraph: module notes\n// codegraph: front door keepNote\nimport { saveNote } from './notes'\nexport const keepNote = (t: string) => saveNote(t)\n",
+      'app/pages/draft.tsx': "// codegraph: page draft at /draft\nimport { keepNote } from '../modules/note-door' // codegraph: wire keeps the draft\nexport const Draft = () => <button onClick={() => keepNote('x')}>Keep</button>\n",
+    })
+    expect(says(found)).toEqual([
+      'Page draft reaches module notes, which keeps the store notes; a page hands what a person sets off to a feature. Ask a feature that uses notes.',
+    ])
+  })
+
+  it('lets a page take only types from a module that keeps a store', async () => {
+    const found = await checkWith({
+      'app/pages/note.tsx': [
+        '// codegraph: page note at /notes/:id',
+        "import type { Note } from '../modules/notes' // codegraph: wire shows the note it is handed",
+        'export const NotePage = ({ note }: { note: Note }) => <p>{note.text}</p>',
+        '',
+      ].join('\n'),
+    })
+    expect(found).toEqual([])
+  })
+
+  it('says when nothing starts a feature: no page asks it and no trigger starts it', async () => {
+    const found = await checkWith({
+      'app/features/archive-note.ts': "// codegraph: feature archive-note uses notes\nimport { saveNote } from '../modules/notes' // codegraph: wire keeps the note archived\nexport const archive = () => saveNote('')\n",
+    }, { starts: true })
+    expect(found).toEqual([
+      {
+        file: 'app/features/archive-note.ts',
+        line: 1,
+        says: 'Feature archive-note is started by nothing: no page asks it and no trigger starts it. Wire it to the page or trigger it is reached through, or take it away.',
+      },
+    ])
+  })
+
   it('sees a reach outside the container in the code itself, not only where a tag says so', async () => {
     const found = await checkWith({
       'app/features/run.ts': [
@@ -180,8 +257,8 @@ describe('checking a repo against its tags', () => {
 
   it('wants a wire\'s words on the line the import starts on, or on a line of their own above it', async () => {
     const late = await checkWith({
-      'app/pages/gather.tsx': [
-        '// codegraph: page gather at /gather',
+      'app/features/gather.ts': [
+        '// codegraph: feature gather uses notes',
         'import {',
         '  listNotes,',
         "} from '../modules/notes' // codegraph: wire gathers the notes",
@@ -189,11 +266,11 @@ describe('checking a repo against its tags', () => {
         '',
       ].join('\n'),
     })
-    expect(says(late)).toEqual(['The wire from page gather to module notes has no words saying what it is for.'])
+    expect(says(late)).toEqual(['The wire from feature gather to module notes has no words saying what it is for.'])
 
     const above = await checkWith({
-      'app/pages/gather.tsx': [
-        '// codegraph: page gather at /gather',
+      'app/features/gather.ts': [
+        '// codegraph: feature gather uses notes',
         '// codegraph: wire gathers the notes',
         'import {',
         '  listNotes,',
