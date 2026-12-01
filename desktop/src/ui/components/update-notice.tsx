@@ -1,6 +1,6 @@
-// codegraph: component update-notice
+// codegraph: page projects
 import { useEffect, useState } from 'react'
-import type { UpdateCheck } from '../../features/check-for-update.js'
+import type { UpdateCheck } from '../../features/check-for-update.js' // codegraph: wire shows the update it finds
 import { Button } from '../design-system/kit.js'
 
 /** How often a window left open looks again. */

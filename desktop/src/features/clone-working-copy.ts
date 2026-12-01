@@ -1,11 +1,9 @@
-// codegraph: feature clone-working-copy in workspace
-// codegraph: uses projects, repo, machine, github
+// codegraph: feature clone-working-copy uses projects, repo, machine, github
 import { dirname, join } from 'node:path'
-import { existsSync } from 'node:fs'
-import { savedToken } from '../modules/github/index.js'
-import { askForFolder } from '../modules/machine/index.js'
-import { findProject, placeWorkingCopy, type Linked } from '../modules/projects/index.js'
-import { cloneWorkingCopy as clone } from '../modules/repo/index.js'
+import { savedToken } from '../modules/github/index.js' // codegraph: wire gets the github token
+import { askForFolder, isThere } from '../modules/machine/index.js' // codegraph: wire asks the person for a folder
+import { findProject, placeWorkingCopy, type Linked } from '../modules/projects/index.js' // codegraph: wire links the clone as the working copy
+import { cloneWorkingCopy as clone } from '../modules/repo/index.js' // codegraph: wire clones the repo from github
 
 /** Clones a repo on the project from GitHub into a folder the person picks,
  *  named for the repo, and links it as this computer's working copy. The
@@ -15,7 +13,7 @@ export const cloneWorkingCopy = async (projectId: string, systemId: string): Pro
   const system = project?.systems.find((s) => s.id === systemId)
   if (!project || !system) return { ok: false, problem: 'That repo is not on this project any more.' }
   if (!system.remote) return { ok: false, problem: `${system.name} has no GitHub copy to clone.` }
-  const beside = project.systems.find((s) => s.path && existsSync(s.path))?.path
+  const beside = project.systems.find((s) => s.path && isThere(s.path))?.path
   const parent = await askForFolder({
     title: `Pick the folder to clone ${system.remote} into`,
     button: 'Clone here',
@@ -25,7 +23,7 @@ export const cloneWorkingCopy = async (projectId: string, systemId: string): Pro
 
   const repoName = system.remote.split('/').pop() ?? system.name
   const into = join(parent, repoName)
-  if (existsSync(into))
+  if (isThere(into))
     return { ok: false, problem: `There is already a folder named ${repoName} there. If it is ${system.remote}, use Link folder instead.` }
   const reach = await clone(system.remote, into, savedToken())
   if (reach === 'offline') return { ok: false, problem: `Could not reach GitHub to clone ${system.remote}. Try again once you are online.` }

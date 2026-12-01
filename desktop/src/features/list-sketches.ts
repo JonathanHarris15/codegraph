@@ -1,6 +1,5 @@
-// codegraph: feature list-sketches in workspace
-// codegraph: uses sketches
-import { listSketches as kept, type Sketch } from '../modules/sketches/index.js'
+// codegraph: feature list-sketches uses sketches
+import { listSketches as kept, type Sketch } from '../modules/sketches/index.js' // codegraph: wire lists the project's sketches
 
 export type SketchListed = Pick<Sketch, 'id' | 'name' | 'createdAt' | 'updatedAt' | 'from' | 'folderId'>
 

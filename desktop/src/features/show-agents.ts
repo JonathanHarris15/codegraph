@@ -1,6 +1,5 @@
-// codegraph: feature show-agents in workspace
-// codegraph: uses agents
-import { agentsInSketches, type AgentInSketch } from '../modules/agents/index.js'
+// codegraph: feature show-agents uses agents
+import { agentsInSketches, type AgentInSketch } from '../modules/agents/index.js' // codegraph: wire finds agents at work on sketches
 
 export type { AgentInSketch } from '../modules/agents/index.js'
 

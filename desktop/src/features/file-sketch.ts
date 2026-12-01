@@ -1,7 +1,6 @@
-// codegraph: feature file-sketch in workspace
-// codegraph: uses sketches, sync
-import { mayFileIn, readFolder, readSketch, writeSketch, type FolderDone } from '../modules/sketches/index.js'
-import { sendSketch } from '../modules/sync/index.js'
+// codegraph: feature file-sketch uses sketches, sync
+import { mayFileIn, readFolder, readSketch, writeSketch, type FolderDone } from '../modules/sketches/index.js' // codegraph: wire puts the sketch in the folder
+import { sendSketch } from '../modules/sync/index.js' // codegraph: wire sends the change online
 
 /** Puts a sketch in a folder of its library, or at its top with ''. Filing it is
  *  not changing it, so when it was last changed stays as it was. */

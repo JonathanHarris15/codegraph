@@ -1,6 +1,6 @@
-// codegraph: component design-start
+// codegraph: page canvas
 import { useState } from 'react'
-import { Button } from '../design-system/kit.js'
+import { Button } from '../design-system/kit.js' // codegraph: wire draws its button
 
 /** The words a person can hand their agent to set the whole thing up. */
 const ASK = 'Set up the design system for codegraph.'
@@ -54,6 +54,7 @@ export const DesignStart = ({ part }: { part: 'all' | 'tokens' | 'blocks' | 'rec
               {part === 'all' || part === 'tokens' ? (
                 <li>
                   Put a <code>DESIGN.md</code> at the root of the repo, its tokens in yaml at the top:
+                  {/* codegraph: exception an example DESIGN.md shown to the person, not a colour the page uses */}
                   <pre className="recipe-skeleton">{`---\nname: My app\ncolors:\n  ink: "#1c1a17"\nspacing:\n  md: 16px\nrounded:\n  md: 8px\n---`}</pre>
                 </li>
               ) : null}

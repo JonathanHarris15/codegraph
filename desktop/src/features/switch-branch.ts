@@ -1,7 +1,6 @@
-// codegraph: feature switch-branch in workspace
-// codegraph: uses projects, repo
-import { listProjects } from '../modules/projects/index.js'
-import { switchBranch as moveTo } from '../modules/repo/index.js'
+// codegraph: feature switch-branch uses projects, repo
+import { listProjects } from '../modules/projects/index.js' // codegraph: wire finds the software system's folder
+import { switchBranch as moveTo } from '../modules/repo/index.js' // codegraph: wire moves the folder onto the branch
 
 export type Switched = { ok: boolean; problem: string }
 

@@ -1,9 +1,10 @@
-// codegraph: component tool-rail
+// codegraph: module tool-rail
+// codegraph: front door hotkeyFor, KeyList, keysFor, ToolRail
 import { ArrowUpRight, Keyboard, Layers, Shapes, Type } from 'lucide-react'
-import { Tool } from '../design-system/kit.js'
+import { Tool } from '../design-system/kit.js' // codegraph: wire draws each tool button
 import { keysFor } from './hotkeys.js'
-import { Glyph } from './kind-glyph.js'
-import type { Tool as Which } from './map-canvas.js'
+import { Glyph } from './kind-glyph.js' // codegraph: wire draws each tool's icon
+import type { Tool as Which } from './map-canvas.js' // codegraph: wire knows which tools there are
 
 /** The tools, down the left, part of the frame rather than a floating strip,
  *  so the board never slides under them and a card never hides behind them.

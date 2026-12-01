@@ -1,10 +1,10 @@
-// codegraph: component sketch-library
+// codegraph: page canvas
 import { Camera, FilePlus, Plus } from 'lucide-react'
 import { useEffect, useState } from 'react'
-import type { SketchListed } from '../../features/list-sketches.js'
+import type { SketchListed } from '../../features/list-sketches.js' // codegraph: wire shows the sketches it returns
 import { Button, Sheet } from '../design-system/kit.js'
-import { dragSketch, FolderBrowser, FolderPickSheet, shownIn, useFolders } from './folders.js'
-import { Glyph } from './kind-glyph.js'
+import { dragSketch, FolderBrowser, FolderPickSheet, shownIn, useFolders } from './folders.js' // codegraph: wire sorts sketches into folders
+import { Glyph } from './kind-glyph.js' // codegraph: wire draws its icons
 
 const when = (iso: string): string => new Date(iso).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })
 
@@ -66,7 +66,7 @@ export const SketchLibrary = ({
   const [filing, setFiling] = useState<SketchListed | null>(null)
   /** The sketch being asked about before it goes, if any. */
   const [throwing, setThrowing] = useState<SketchListed | null>(null)
-  const { folders, reload } = useFolders(library)
+  const { folders, reload } = useFolders(library, window.codegraph)
   const here = at && folders.some((f) => f.id === at) ? at : ''
   const inHere = sketches.filter((s) => shownIn(s.folderId, folders) === here)
   useEffect(() => {
@@ -96,6 +96,7 @@ export const SketchLibrary = ({
       </div>
       <FolderBrowser
         library={library}
+        act={window.codegraph}
         folders={folders}
         reload={reload}
         at={here}

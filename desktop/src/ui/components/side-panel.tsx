@@ -1,4 +1,5 @@
-// codegraph: component side-panel
+// codegraph: module side-panel
+// codegraph: front door SidePanel
 import { useRef, useState, type ReactNode } from 'react'
 
 const NARROWEST = 180

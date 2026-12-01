@@ -15,7 +15,7 @@ export const isOntologyFile = (path: string): boolean => isTermFile(path) || isA
 export type HowMany = 'one' | 'none or one' | 'many'
 export const HOW_MANY: HowMany[] = ['one', 'none or one', 'many']
 
-export type TermLink = {
+export type PointsAt = {
   term: string
   howMany: HowMany
   /** The words for the wire; '' for none. */
@@ -30,7 +30,7 @@ export type Term = {
   says: string
   /** The store whose records are this term; '' for none. */
   store: string
-  pointsAt: TermLink[]
+  pointsAt: PointsAt[]
   avoid: string[]
   settledBy: number[]
   /** A fingerprint of the term as it is written, leaving out where it was
@@ -158,7 +158,7 @@ export const readTerm = (path: string, text: string, problems: OntologyProblem[]
   if (!head) problems.push({ file: path, says: `${path} has a head that is not YAML codegraph can read.` })
   const h = head ?? {}
   const name = words(h.term) || fromFile
-  const pointsAt: TermLink[] = []
+  const pointsAt: PointsAt[] = []
   for (const link of listOf(h['points at'])) {
     const l = link && typeof link === 'object' ? (link as Record<string, unknown>) : { term: link }
     const term = words(l.term)
@@ -243,13 +243,27 @@ export const readAdr = (path: string, text: string, problems: OntologyProblem[])
   }
 }
 
-/** The words under each `## ` heading, by the heading, lower case. */
+/** The words under each `## ` heading, by the heading, lower case. A heading
+ *  inside a code block, such as a quoted example ADR, is part of its section. */
 const sectionsOf = (text: string): Map<string, string> => {
   const found = new Map<string, string>()
-  for (const chunk of text.split(/^##[ \t]+/m).slice(1)) {
-    const [heading = '', ...rest] = chunk.split('\n')
-    found.set(heading.trim().toLowerCase(), rest.join('\n').trim())
+  let heading: string | null = null
+  let under: string[] = []
+  let fence: string | null = null
+  const close = (): void => {
+    if (heading !== null) found.set(heading.trim().toLowerCase(), under.join('\n').trim())
   }
+  for (const line of text.split('\n')) {
+    const marks = line.match(/^\s*(`{3,}|~{3,})/)?.[1]
+    if (marks) fence = fence === null ? marks : marks.startsWith(fence) ? null : fence
+    const starts = fence === null && !marks ? line.match(/^##[ \t]+(.*)$/) : null
+    if (starts) {
+      close()
+      heading = starts[1]!
+      under = []
+    } else under.push(line)
+  }
+  close()
   return found
 }
 

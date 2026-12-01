@@ -1,7 +1,6 @@
-// codegraph: feature commit-ontology in workspace
-// codegraph: uses projects, repo
-import { findProject } from '../modules/projects/index.js'
-import { commitFolder } from '../modules/repo/index.js'
+// codegraph: feature commit-ontology uses projects, repo
+import { findProject } from '../modules/projects/index.js' // codegraph: wire finds the repo's folder
+import { commitFolder } from '../modules/repo/index.js' // codegraph: wire commits the codegraph folder
 
 export type Committed = { ok: boolean; commit: string; problem: string }
 

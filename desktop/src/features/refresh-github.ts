@@ -1,8 +1,7 @@
-// codegraph: feature refresh-github in workspace
-// codegraph: uses projects, repo, github
-import { savedToken } from '../modules/github/index.js'
-import { findProject } from '../modules/projects/index.js'
-import { fetchMirror, fetchWorkingCopy } from '../modules/repo/index.js'
+// codegraph: feature refresh-github uses projects, repo, github
+import { savedToken } from '../modules/github/index.js' // codegraph: wire gets the github token
+import { findProject } from '../modules/projects/index.js' // codegraph: wire finds the project's repos
+import { fetchMirror, fetchWorkingCopy } from '../modules/repo/index.js' // codegraph: wire fetches from github
 
 /** Asks GitHub what it has for a project's repos, so GitHub maps show branches
  *  that have moved on. Pulling and pushing stay with git. */

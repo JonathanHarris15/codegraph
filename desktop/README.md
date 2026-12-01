@@ -77,6 +77,6 @@ notes say how to get past it.
 
 ## How it is put together
 
-Three layers — modules, features, UI — with a `codegraph:` tag on every file
-saying which one it belongs to. `CLAUDE.md` has the rules; `CONTEXT.md` has
-the words.
+Modules, features, pages and triggers, with a `codegraph:` tag on every file
+saying which one it belongs to. `CLAUDE.md` has the rules; `../codegraph/terms/`
+has the words.

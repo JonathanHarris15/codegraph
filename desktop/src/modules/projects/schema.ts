@@ -1,6 +1,6 @@
 // codegraph: module projects
-// codegraph: store projects as Workspace
-import type { Role } from '../members/index.js'
+// codegraph: store projects in files from projects.schema.json
+import type { Role } from '../members/index.js' // codegraph: wire knows each member's role
 
 /** One repo that belongs to a project. */
 export type SoftwareSystem = {
@@ -37,7 +37,7 @@ export type ShallowSystem = {
 }
 
 /** Someone who uses the project's software, drawn beside its software systems.
- *  No code says who they are, so a member draws them (CONTEXT.md, Person). */
+ *  No code says who they are, so a member draws them (the term Person). */
 export type Person = {
   id: string
   name: string
@@ -65,7 +65,7 @@ export type Project = {
 }
 
 /** Everything this computer remembers about the person's projects. */
-export type Workspace = {
+export type ProjectsFile = {
   version: 2
   projects: Project[]
 }
@@ -78,4 +78,4 @@ export const shortNameOf = (name: string): string =>
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-+|-+$/g, '') || 'project'
 
-export const emptyWorkspace = (): Workspace => ({ version: 2, projects: [] })
+export const emptyProjectsFile = (): ProjectsFile => ({ version: 2, projects: [] })

@@ -1,7 +1,7 @@
 # The build plan
 
 How the new codegraph gets built, in checkpoints. Each checkpoint ends in
-something a person can open and try. The words are in `../CONTEXT.md`; the
+something a person can open and try. The words are in `../../codegraph/terms/`; the
 decisions in `adr/`.
 
 Tickets are numbered `CG-<checkpoint>.<n>`. Each one is built test-first at
@@ -209,9 +209,9 @@ one line to one arrow, with a dot where each joins (ADR 0034).
 Run setup on this repo. The desktop app is reshaped and tagged. Legacy shows
 as a container that gets tags only, no reshaping, until it is retired.
 
-- **CG-5.1** Set up Codegraph on a branch and merge it.
-- **CG-5.2** Point the desktop `CLAUDE.md` at the new check and drop the
-  Python one.
+- **CG-5.1** (done) Set up Codegraph on a branch and merge it.
+- **CG-5.2** (done) Point the desktop `CLAUDE.md` at the new check and drop the
+  Python one. Legacy is deleted (ADR 0040), not kept as a container.
 
 ## Checkpoint 6: A new project from a drawing
 
@@ -402,3 +402,64 @@ it to another in the graph, and commit both from the changes drawer.
 
 Later: borrowing a term from the dictionary; a term's card on the code map
 beside the store it names; rules about what is inside a file.
+
+## Checkpoint 11: Entities
+
+See the things an app keeps that change over time, such as a garment that is
+cut, tagged and staged, as one idea: what it means, its lifecycle, and the
+cards that move it. Design one before its code exists, and have the check hold
+the code to it. Decided in ADR 0043. Proven on Wardrobe's garment.
+
+Each move is set off by a named feature, so the edges are made thin first
+(11.1 to 11.3). The reader (11.4) comes before everything that shows or checks
+an entity. 11.5, 11.6 and 11.9 can then run side by side; 11.7 and 11.8 need
+11.6.
+
+- **CG-11.1** (done) A trigger only hands an ask to a feature; the check says
+  when one reaches a module. Setup 0.7.0. Wardrobe's API is one trigger handing
+  each call to its own feature (wardrobe-backend PR 34).
+- **CG-11.2** A page is thin too: the check says when a page reaches a module
+  that keeps a store or reaches outside its container.
+- **CG-11.3** Every feature is started by something: the check says when no
+  page or trigger reaches a feature.
+- **CG-11.4** The reader reads entities: a term's `lifecycle` (the field, each
+  status with its sentence, which are ends, and each move's from and to) and
+  `move` tags in code, `// codegraph: move saveTags tagging -> staged`. The map
+  knows each entity's store, its keeping module, where each move is written and
+  what sets it off: the features that call it and the triggers and pages that
+  start them. The MCP's `map` says them.
+- **CG-11.5** The check holds code to lifecycles: a move tag outside the keeping
+  module, a move or status the lifecycle does not have, a status nothing moves
+  into, and one nothing moves out of that is not an end. A move not yet tagged
+  is shown as not built, not reported.
+- **CG-11.6** Entities on the ontology map: a third kind of node on the graph,
+  and a dictionary entry with the term's parts plus its lifecycle, statuses as
+  a row to pick from and moves as a table, and the cards it lives across.
+  The lifecycle is written in the dictionary like any other field.
+- **CG-11.7** The entity view: clicking an entity fades the rest of the graph
+  and opens it into its statuses and moves, each move labelled with what sets
+  it off. Its entry opens on the right, and on the left a small map of only its
+  cards. Picking a status or a move lights the cards it runs through, in all
+  three.
+- **CG-11.8** Change the store from an entity: opens a sketch with the store on
+  it, to hand to the agent as a proposal (ADR 0020).
+- **CG-11.9** Setup finds lifecycles: the instructions find a store's status
+  field, write the entity's lifecycle and tag its moves in the keeping module.
+  An entity written before its code is built by the agent from its lifecycle.
+  Bumps the setup.
+- **CG-11.10** (ask) Set Wardrobe's garment up as the first entity, on a branch,
+  and try it before merging.
+- **CG-11.11** [research] A status decided outside its module: can the reader
+  find a status compared by a feature or page, such as `status === 'staged'`,
+  reliably across the languages it reads, or is that an agent's job?
+- **CG-11.12** [prototype] Hidden lifecycles: two or more flags on a record
+  that together act as one status. Try finding them on Wardrobe and Mosaic, by
+  the reader and by an agent, and keep whichever finds real ones.
+
+**Try it:** open Wardrobe's ontology map, click Garment, pick `tagging`, and
+see `saveTags` light up on the small map from the `tag-garment` trigger
+through the `tagging` feature to `garments-manager`. The check says nothing
+moves a garment to `merged`.
+
+Later: a move that changes two entities at once; a record with two statuses;
+a lifecycle drawn on a sketch as well as written in the dictionary.

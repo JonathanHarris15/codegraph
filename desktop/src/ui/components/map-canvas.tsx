@@ -1,4 +1,5 @@
-// codegraph: component map-canvas
+// codegraph: module map-canvas
+// codegraph: front door boundsOf, Box, DrawnCard, MapCanvas, Placed, remember, remembered, sizeOf, Together, Tool, walk, WireStyle, wordsWidth
 import {
   useCallback,
   useEffect,
@@ -13,28 +14,28 @@ import {
   type RefObject,
   type SetStateAction,
 } from 'react'
-import { sentenceOf } from '../../modules/wording/index.js'
+import { sentenceOf } from '../../modules/wording/index.js' // codegraph: wire reads a wire as a sentence
 import { ArrowLeft } from 'lucide-react'
-import { roomKey } from '../../modules/arrangements/schema.js'
-import type { Layer } from '../../modules/annotations/index.js'
-import type { CardType } from '../../modules/card-types/schema.js'
-import type { CardLook } from '../../modules/sketches/schema.js'
-import { addLayer, changeLayer, layerOf, placeAnnotation, removeLayer } from './annotation-edits.js'
+import { roomKey } from '../../modules/arrangements/schema.js' // codegraph: wire keeps where each room sits
+import type { Layer } from '../../modules/annotations/index.js' // codegraph: wire knows what a layer of notes holds
+import type { CardType } from '../../modules/card-types/schema.js' // codegraph: wire knows the card types it draws
+import type { CardLook } from '../../modules/sketches/schema.js' // codegraph: wire knows what a card's look holds
+import { addLayer, changeLayer, layerOf, placeAnnotation, removeLayer } from './annotation-edits.js' // codegraph: wire draws and changes notes and layers
 import { AnnotationBar, AnnotationLayer, AnnotationPlacer, aroundBox, caughtBy, drawnAmong, drawnOn } from './annotation-layer.js'
-import type { Seen } from '../../features/say-looking.js'
+import type { Seen } from '../../modules/agents/index.js' // codegraph: wire tells agents what is on screen
 import { AnnotationLibrary, LayersPanel } from './annotation-library.js'
 import { shapeOf } from './annotation-shapes.js'
-import { IconPick } from './card-look-editor.js'
-import { BLANK_LOOK, CARD_SHAPES, drawnShape, lookOf } from './card-looks.js'
-import { meetOutline, textAreaOf } from './shape-outline.js'
+import { IconPick } from './card-look-editor.js' // codegraph: wire lets members pick a card's icon
+import { BLANK_LOOK, CARD_SHAPES, drawnShape, lookOf } from './card-looks.js' // codegraph: wire draws each card in its shape
+import { meetOutline, textAreaOf } from './shape-outline.js' // codegraph: wire meets wires to the card's outline
 import { addBend, dragPiece, joinsOf, nearestOn, pathOf, pieceOf, pointAlong, spotOn, squareBetween, squareRoute, takePieceOut, toOutlines, type EndRoom, type WireStyle } from './square-wires.js'
-import { CanvasMenu, type MenuItem } from './canvas-menu.js'
-import { SidePanel } from './side-panel.js'
-import { CardPalette } from './card-palette.js'
-import { hotkeyFor } from './hotkeys.js'
+import { CanvasMenu, type MenuItem } from './canvas-menu.js' // codegraph: wire opens a menu on a card
+import { SidePanel } from './side-panel.js' // codegraph: wire shows the picked card's details
+import { CardPalette } from './card-palette.js' // codegraph: wire lets members add cards
+import { hotkeyFor } from './hotkeys.js' // codegraph: wire turns key presses into actions
 import { KeyList } from './key-list.js'
-import { ContextBar, type Picking } from './context-bar.js'
-import { isStore, KindGlyph, LookGlyph, kindClass, lookClass } from './kind-glyph.js'
+import { ContextBar, type Picking } from './context-bar.js' // codegraph: wire floats a bar over the picked card
+import { isStore, KindGlyph, LookGlyph, kindClass, lookClass } from './kind-glyph.js' // codegraph: wire draws each card's icon
 import {
   between,
   boundsOf,
@@ -78,12 +79,12 @@ import {
   type WireShape,
 } from './map-layout.js'
 import { CardFace, Sentence, kindWords } from './map-faces.js'
-import { Overview } from './overview.js'
-import { QuickAdd } from './quick-add.js'
-import { choicesIn, endsAtHub, hubOfWire, levelIn, levelInside, ownTypesAt, type Alignment, type Arrangement, type CardChoice } from './sketch-edits.js'
-import { TogetherLayer, type Other } from './together-layer.js'
+import { Overview } from './overview.js' // codegraph: wire shows the whole map small
+import { QuickAdd } from './quick-add.js' // codegraph: wire lets members add a card quickly
+import { choicesIn, endsAtHub, hubOfWire, levelIn, levelInside, ownTypesAt, type Alignment, type Arrangement, type CardChoice } from './sketch-edits.js' // codegraph: wire knows what can go on each level
+import { TogetherLayer, type Other } from './together-layer.js' // codegraph: wire draws other members on the map
 import { ToolRail } from './tool-rail.js'
-import { ZoomBar } from './zoom-bar.js'
+import { ZoomBar } from './zoom-bar.js' // codegraph: wire lets members zoom in and out
 
 type View = { x: number; y: number; k: number }
 
@@ -2353,7 +2354,7 @@ export const MapCanvas = ({
   const down = (event: PointerEvent<HTMLDivElement>): void => {
     // Holding Shift draws a box to pick with, on a drawing or over a map, and
     // it works out around the open card too, where annotations can be picked
-    // though nothing else can (ADR 0017).
+    // though nothing else can (ADR 0042).
     if (
       event.button === 0 &&
       (drawing || annotating) &&

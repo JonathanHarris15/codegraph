@@ -1,8 +1,7 @@
-// codegraph: feature restore-revision in workspace
-// codegraph: uses members, projects, sync
-import { iMay, type Changed } from '../modules/members/index.js'
-import { findProject } from '../modules/projects/index.js'
-import { restoreRevision as restore } from '../modules/sync/index.js'
+// codegraph: feature restore-revision uses members, projects, sync
+import { iMay, type Changed } from '../modules/members/index.js' // codegraph: wire checks the member may draw
+import { findProject } from '../modules/projects/index.js' // codegraph: wire finds the project
+import { restoreRevision as restore } from '../modules/sync/index.js' // codegraph: wire puts the revision back
 
 /** Puts something back as a revision left it. That is a new revision of its own,
  *  so it can be gone back on. */

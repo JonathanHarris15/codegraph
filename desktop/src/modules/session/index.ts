@@ -5,10 +5,10 @@
  *  until they sign out: the token kept, the member remembered, the online side
  *  told, and this computer following what changes online. Signing in by token
  *  and by typing a code both end here. */
-import { CloudOffline, theCloud } from '../cloud/index.js'
-import { forgetToken, problemWithGithub, savedToken, saveToken, whoFully } from '../github/index.js'
-import { forgetMember, rememberMember, whoIsIn } from '../members/index.js'
-import { startFollowing, stopFollowing } from '../sync/index.js'
+import { CloudOffline, theCloud } from '../cloud/index.js' // codegraph: wire signs in to the online side
+import { forgetToken, problemWithGithub, savedToken, saveToken, whoFully } from '../github/index.js' // codegraph: wire keeps the github token
+import { forgetMember, rememberMember, whoIsIn } from '../members/index.js' // codegraph: wire remembers who is signed in
+import { startFollowing, stopFollowing } from '../sync/index.js' // codegraph: wire starts and stops keeping in step
 
 export type SignedIn = { ok: boolean; account?: string; problem?: string }
 

@@ -1,4 +1,4 @@
-// codegraph: component recipes-view
+// codegraph: page canvas
 import { useState } from 'react'
 import type { RecipeShown } from '../../features/show-map.js'
 import { Badge, Button } from '../design-system/kit.js'

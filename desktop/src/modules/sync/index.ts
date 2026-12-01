@@ -3,16 +3,16 @@
 import { randomUUID } from 'node:crypto'
 import { existsSync, readdirSync, readFileSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
-import { annotationKeys, readAnnotations, removeAnnotations, writeAnnotations, type Layer } from '../annotations/index.js'
-import { arrangementKeys, readArrangementFile, removeArrangements, writeArrangementFile, type Arrangement } from '../arrangements/index.js'
-import { CloudOffline, theCloud, type Doc, type Member } from '../cloud/index.js'
-import { iMay, whoIsIn } from '../members/index.js'
-import { keyIsShared, mapsNow, PROJECT_KEY, takeUpMerges, type MapAt } from '../places/index.js'
-import type { Point } from '../reader/index.js'
-import { findProject, keepProject, listProjects, removeProject, type Project } from '../projects/index.js'
-import { keepMockupBytes, listFolders, listSketches, LOOSE, mockupFile, readFolder, readSketch, removeFolder, removeSketch, SHARED_WITH_ME, writeFolder, writeSketch, type Sketch, type SketchCard, type SketchFolder } from '../sketches/index.js'
-import { mergeDoc, sameDoc, tally, wordsFor } from '../together/index.js'
-import { keepWhole } from '../machine/index.js'
+import { annotationKeys, readAnnotations, removeAnnotations, writeAnnotations, type Layer } from '../annotations/index.js' // codegraph: wire sends and takes each map's notes
+import { arrangementKeys, readArrangementFile, removeArrangements, writeArrangementFile, type Arrangement } from '../arrangements/index.js' // codegraph: wire sends and takes each map's arrangement
+import { CloudOffline, theCloud, type Doc, type Member } from '../cloud/index.js' // codegraph: wire talks to the online copy
+import { iMay, whoIsIn } from '../members/index.js' // codegraph: wire checks who may change what
+import { keyIsShared, mapsNow, PROJECT_KEY, takeUpMerges, type MapAt } from '../places/index.js' // codegraph: wire knows which maps are shared
+import type { Point } from '../reader/index.js' // codegraph: wire names where each map was read
+import { findProject, keepProject, listProjects, removeProject, type Project } from '../projects/index.js' // codegraph: wire keeps projects in step
+import { keepMockupBytes, listFolders, listSketches, LOOSE, mockupFile, readFolder, readSketch, removeFolder, removeSketch, SHARED_WITH_ME, writeFolder, writeSketch, type Sketch, type SketchCard, type SketchFolder } from '../sketches/index.js' // codegraph: wire keeps sketches and their folders in step
+import { mergeDoc, sameDoc, tally, wordsFor } from '../together/index.js' // codegraph: wire merges what two people changed
+import { keepWhole } from '../machine/index.js' // codegraph: wire writes each file whole
 
 let folder = ''
 

@@ -1,9 +1,9 @@
 // codegraph: module flowchart
 // codegraph: front door readFlowchart, readField, Flowchart, FlowchartNote
 import { randomUUID } from 'node:crypto'
-import { kindsAt, kindsInCode, kindsInside, type CardType } from '../card-types/index.js'
-import { blankCard, hubOf, isStore, type SketchCard, type SketchField, type SketchWire } from '../sketches/index.js'
-import { WIRE_KINDS } from '../wording/index.js'
+import { kindsAt, kindsInCode, kindsInside, type CardType } from '../card-types/index.js' // codegraph: wire knows which kinds fit where
+import { blankCard, hubOf, isStore, type SketchCard, type SketchField, type SketchWire } from '../sketches/index.js' // codegraph: wire builds cards and wires for the sketch
+import { WIRE_KINDS } from '../wording/index.js' // codegraph: wire names each kind of wire
 
 /** Words written on one level of a flowchart: `at` is the card they are inside,
  *  '' for the top level. */

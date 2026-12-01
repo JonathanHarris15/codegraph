@@ -1,5 +1,5 @@
 // codegraph: module annotations
-// codegraph: store annotations as Layer
+// codegraph: store annotations in files from annotations.schema.json
 
 /** Where one end of a line sits: a spot on the level, a card of the
  *  diagram, or another annotation. */

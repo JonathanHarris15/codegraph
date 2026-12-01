@@ -1,4 +1,4 @@
-// codegraph: component ontology-map
+// codegraph: page canvas
 // The ontology map as a living graph: terms and decisions float on the
 // drafting paper, each software system in a bubble of its own, pulled together
 // by what they point at and pushed apart by everything else. More to look at
@@ -130,24 +130,24 @@ const palette = (el: Element) => {
   const css = getComputedStyle(el)
   const v = (name: string): string => css.getPropertyValue(name).trim()
   return {
-    paper: v('--canvas-000'),
-    minor: v('--grid-minor'),
-    major: v('--grid-major'),
-    ink: v('--ink-000'),
-    soft: v('--ink-soft'),
-    faint: v('--ink-faint'),
-    wire: v('--wire-line'),
-    strong: v('--wire-strong'),
-    term: v('--kind-keep'),
-    system: v('--kind-structure'),
-    systemWash: v('--kind-structure-wash'),
-    termWash: v('--kind-keep-wash'),
-    outside: v('--kind-outside'),
-    accent: v('--accent'),
-    accentWash: v('--accent-wash'),
-    problem: v('--state-problem'),
-    waiting: v('--state-waiting'),
-    surface: v('--surface-000'),
+    paper: v('--colors-canvas-000'),
+    minor: v('--colors-grid-minor'),
+    major: v('--colors-grid-major'),
+    ink: v('--colors-ink-000'),
+    soft: v('--colors-ink-soft'),
+    faint: v('--colors-ink-faint'),
+    wire: v('--colors-wire-line'),
+    strong: v('--colors-wire-strong'),
+    term: v('--colors-kind-keep'),
+    system: v('--colors-kind-structure'),
+    systemWash: v('--colors-kind-structure-wash'),
+    termWash: v('--colors-kind-keep-wash'),
+    outside: v('--colors-kind-outside'),
+    accent: v('--colors-accent'),
+    accentWash: v('--colors-accent-wash'),
+    problem: v('--colors-state-problem'),
+    waiting: v('--colors-state-waiting'),
+    surface: v('--colors-surface-000'),
     sans: v('--font-sans'),
     mono: v('--font-mono'),
   }

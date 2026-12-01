@@ -1,6 +1,5 @@
-// codegraph: feature say-where in workspace
-// codegraph: uses rooms
-import { sayInRoom } from '../modules/rooms/index.js'
+// codegraph: feature say-where uses rooms
+import { sayInRoom } from '../modules/rooms/index.js' // codegraph: wire tells others where the member is
 
 /** What a member shows others about where they are and what they are doing: their
  *  cursor, what they have open, and what they are dragging. Kept nowhere. */

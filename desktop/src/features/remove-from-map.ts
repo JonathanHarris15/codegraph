@@ -1,8 +1,7 @@
-// codegraph: feature remove-from-map in workspace
-// codegraph: uses projects, sync, members
-import { iMay } from '../modules/members/index.js'
-import { findProject, removeDrawn } from '../modules/projects/index.js'
-import { sendProject } from '../modules/sync/index.js'
+// codegraph: feature remove-from-map uses projects, sync, members
+import { iMay } from '../modules/members/index.js' // codegraph: wire checks the member may draw
+import { findProject, removeDrawn } from '../modules/projects/index.js' // codegraph: wire takes it off the map
+import { sendProject } from '../modules/sync/index.js' // codegraph: wire sends the change online
 
 /** Takes a person or a shallow software system off a project's map. A shallow
  *  one the code still calls comes back as a suggestion, since the code says it

@@ -9,7 +9,7 @@ import { execFile } from 'node:child_process'
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { delimiter, dirname, join } from 'node:path'
-import { olderVersion, sameFolder } from '../machine/index.js'
+import { olderVersion, sameFolder } from '../machine/index.js' // codegraph: wire compares versions and folders
 
 export const SKILLS = 'codegraph-app@codegraph'
 export const LEGACY = 'codegraph@codegraph'

@@ -1,33 +1,33 @@
 // codegraph: page canvas at /projects/:id
-import { levelInside, showLevel } from '../components/levels-help.js'
+import { levelInside, showLevel } from '../components/levels-help.js' // codegraph: wire shows help for each level
 import { ChevronDown, Pencil } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
-import type { AgentConnection } from '../../features/connect-agent.js'
+import type { AgentConnection } from '../../features/connect-agent.js' // codegraph: wire shows the agent it connects
 import type { SketchListed } from '../../features/list-sketches.js'
 import type { MapShown, SystemShown } from '../../features/show-map.js'
-import type { Layer } from '../../modules/annotations/index.js'
-import { forgetting, movedTo, type Arrangement } from '../../modules/arrangements/schema.js'
-import { mergeItems, sameDoc, undoStep } from '../../modules/together/index.js'
+import type { Layer } from '../../modules/annotations/index.js' // codegraph: wire keeps the layers of notes
+import { forgetting, movedTo, type Arrangement } from '../../modules/arrangements/schema.js' // codegraph: wire keeps where cards are moved to
+import { mergeItems, sameDoc, undoStep } from '../../modules/together/index.js' // codegraph: wire merges and undoes changes made together
 import type { Point, Progress } from '../../modules/reader/index.js'
-import type { Sketch } from '../../modules/sketches/index.js'
+import type { Sketch } from '../../modules/sketches/index.js' // codegraph: wire knows what a sketch holds
 import { Button, Problem, ThemeSwitch, Waiting } from '../design-system/kit.js'
-import { MapCanvas, type Together } from '../components/map-canvas.js'
+import { MapCanvas, type Together } from '../components/map-canvas.js' // codegraph: wire draws the map
 import { walk } from '../components/map-layout.js'
-import { AgentWindow } from '../components/agent-window.js'
-import { BranchPicker } from '../components/branch-picker.js'
-import { CanvasMenu, type MenuItem } from '../components/canvas-menu.js'
+import { AgentWindow } from '../components/agent-window.js' // codegraph: wire shows what the agent is doing
+import { BranchPicker } from '../components/branch-picker.js' // codegraph: wire lets members pick a branch
+import { CanvasMenu, type MenuItem } from '../components/canvas-menu.js' // codegraph: wire opens a menu
 import { HandToAgent, proposalPrompt, sketchPrompt, type HandedOver } from '../components/hand-to-agent.js'
 import { DesignView } from '../components/design-view.js'
 import { PROPOSAL_PANEL_COVERS, ProposalPanel } from '../components/proposal-panel.js'
-import { SketchEditor } from '../components/sketch-editor.js'
+import { SketchEditor } from '../components/sketch-editor.js' // codegraph: wire lets members edit a sketch
 import { fromWords, SketchLibrary } from '../components/sketch-library.js'
-import { AgentFace } from '../components/together-layer.js'
+import { AgentFace } from '../components/together-layer.js' // codegraph: wire shows the agent's face
 import { SuggestionBar } from '../components/suggestion-bar.js'
-import { Trail } from '../components/trail.js'
+import { Trail } from '../components/trail.js' // codegraph: wire shows where on the map you are
 import { OntologyMapView } from '../components/ontology-map/index.js'
-import { MembersSheet } from '../components/members-sheet.js'
+import { MembersSheet } from '../components/members-sheet.js' // codegraph: wire lets members manage who is in
 import { RevisionsPanel } from '../components/revisions-panel.js'
-import { togetherOn, useRoom } from '../components/together.js'
+import { togetherOn, useRoom } from '../components/together.js' // codegraph: wire meets the others in the room
 import { AGENT_COLOR, agentsAsOthers, useAgents, useFollowAgent, useLooking } from '../components/agents.js'
 
 const SAVE_AFTER_MS = 500
@@ -531,7 +531,7 @@ export const CanvasPage = ({ projectId, onLeave }: { projectId: string; onLeave:
 
   // Who else is on this project, and what can be done here.
   const me = shown?.me ?? ''
-  const room = useRoom(online ? `project:${projectId}` : '', me)
+  const room = useRoom(online ? `project:${projectId}` : '', me, window.codegraph)
   const canDraw = !online || (shown?.role !== 'viewer' && shown?.role !== null && shown?.role !== undefined)
   const sharedMaps = Object.fromEntries(reachable.filter((s) => !s.mapKey.startsWith('local:')).map((s) => [s.id, s.mapKey]))
   const sharedSaid = JSON.stringify(sharedMaps)
@@ -552,11 +552,11 @@ export const CanvasPage = ({ projectId, onLeave }: { projectId: string; onLeave:
   const agents = useAgents(projectId, () => {
     void loadSketches()
     if (sketchNow.current) refreshSketch.current(sketchNow.current.id)
-  })
+  }, window.codegraph)
   const agentHere = sketch ? agents.find((a) => a.sketchId === sketch.id) : undefined
   const agentElsewhere = agents.find((a) => a.sketchId !== sketch?.id)
   useFollowAgent(agentHere, sketch?.root ?? null, setSketchPath)
-  const onLooking = useLooking(sketch ? { library: projectId, id: sketch.id, name: sketch.name, trail: walk(sketch.root, sketchPath).map((c) => c.name) } : null)
+  const onLooking = useLooking(sketch ? { library: projectId, id: sketch.id, name: sketch.name, trail: walk(sketch.root, sketchPath).map((c) => c.name) } : null, window.codegraph)
   const focusId = (sketch ? walk(sketch.root, sketchPath) : trail).at(-1)?.id ?? ''
   // The ? in the corner marks the level on the board.
   const focusLevel = levelInside((sketch ? walk(sketch.root, sketchPath) : trail).at(-1)?.level)
@@ -885,6 +885,7 @@ export const CanvasPage = ({ projectId, onLeave }: { projectId: string; onLeave:
               onChange={changed}
               onAddMockup={(cardId) => void addMockup(cardId)}
               {...(together ? { together } : {})}
+              act={window.codegraph}
             />
           ) : (
             <MapCanvas
@@ -1030,9 +1031,9 @@ export const CanvasPage = ({ projectId, onLeave }: { projectId: string; onLeave:
           />
         ) : null}
 
-        {agentSetUp !== false ? <AgentWindow connection={agentSetUp} onClose={() => setAgentSetUp(false)} /> : null}
+        {agentSetUp !== false ? <AgentWindow connection={agentSetUp} onClose={() => setAgentSetUp(false)} act={window.codegraph} /> : null}
 
-        {showMembers && shown ? <MembersSheet projectId={projectId} onClose={() => setShowMembers(false)} /> : null}
+        {showMembers && shown ? <MembersSheet projectId={projectId} onClose={() => setShowMembers(false)} act={window.codegraph} /> : null}
 
         {showOntology ? <OntologyMapView projectId={projectId} onClose={closeOntology} /> : null}
 

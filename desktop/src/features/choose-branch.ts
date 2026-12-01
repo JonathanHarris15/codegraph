@@ -1,7 +1,6 @@
-// codegraph: feature choose-branch in workspace
-// codegraph: uses projects
+// codegraph: feature choose-branch uses projects
 
-import { chooseBranch as remember } from '../modules/projects/index.js'
+import { chooseBranch as remember } from '../modules/projects/index.js' // codegraph: wire remembers the branch
 
 /** Remembers which branch a software system's map opens on, from the
  *  projects page or the canvas. It does not touch the folder. */

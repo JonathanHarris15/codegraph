@@ -1,7 +1,8 @@
-// codegraph: component hand-to-agent
+// codegraph: module hand-to-agent
+// codegraph: front door CopyButton, HandedOver, HandToAgent, PromptToCopy, proposalPrompt, setupPrompt, sketchPrompt, WaitingButton
 import { Bot, Check, Copy, X } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { Button } from '../design-system/kit.js'
+import { Button } from '../design-system/kit.js' // codegraph: wire draws its buttons
 
 /** What to paste into an agent so it makes a proposal from a project's
  *  sketch and builds it. The words name what the MCP's `propose` tool takes. */

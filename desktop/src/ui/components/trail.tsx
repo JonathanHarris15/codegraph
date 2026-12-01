@@ -1,6 +1,7 @@
-// codegraph: component trail
-import type { Level } from '../../features/show-map.js'
-import { isStore } from './kind-glyph.js'
+// codegraph: module trail
+// codegraph: front door Trail
+import type { Level } from '../../modules/cards/index.js' // codegraph: wire knows each step's level
+import { isStore } from './kind-glyph.js' // codegraph: wire tells which cards are stores
 
 const LEVEL_WORD: Record<Level, string> = {
   project: 'project',

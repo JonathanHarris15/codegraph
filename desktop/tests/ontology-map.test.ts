@@ -187,6 +187,16 @@ describe('reading the ontology map', () => {
   it('has an empty ontology map where there is no codegraph folder', async () => {
     expect((await readMap(repo, live)).ontology).toEqual({ terms: [], adrs: [] })
   })
+
+  it('reads a heading inside a code block as part of the section it is in, not a section of its own', async () => {
+    const example = ['```markdown', '## Context', '', 'An example ADR, quoted.', '', '## Revisit when', '```'].join('\n')
+    const body = SECTIONS.replace('Only the notes module writes notes.', `Only the notes module writes notes. An ADR looks like this:\n\n${example}`)
+    const map = await withFiles({ 'codegraph/adr/0001-notes.md': ADR(['adr: 1', 'status: accepted'], undefined, body) }, () => readMap(repo, live))
+    const adr = map.ontology.adrs[0]!
+    expect(adr.context).toBe('Notes were saved from two places.')
+    expect(adr.decision).toBe(`Only the notes module writes notes. An ADR looks like this:\n\n${example}`)
+    expect(adr.revisit).toBe('Notes are saved somewhere other than this app.')
+  })
 })
 
 describe('holding the code to its ADRs', () => {
@@ -402,6 +412,16 @@ describe('holding the code to its terms', () => {
       'The field memoText of jottings says "memo"; the term is Note.',
       'The store jottings says "jotting"; the term is Note.',
     ])
+  })
+
+  it('lets an avoid word be when it is part of another term the name says', async () => {
+    const found = await checkWith({
+      'codegraph/terms/note.md': NOTE,
+      'codegraph/terms/memo-board.md': ['---', 'term: Memo board', 'avoid: [pinboard]', '---', 'Where notes are pinned up.', ''].join('\n'),
+      'app/modules/memo-boards.ts': '// codegraph: module memo-boards\nexport const boards = 1\n',
+      'app/modules/memos.ts': '// codegraph: module memos\nexport const memos = 1\n',
+    })
+    expect(says(found)).toEqual(['Module memos says "memo"; the term is Note.'])
   })
 })
 

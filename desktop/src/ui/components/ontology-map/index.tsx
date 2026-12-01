@@ -1,4 +1,4 @@
-// codegraph: component ontology-map
+// codegraph: page canvas
 // The ontology map, two ways: a graph to look at and play with, and a
 // dictionary to write in. Each opens the other where you are. Every edit is
 // written to its file in the repo's working copy, on a branch off the main

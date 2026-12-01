@@ -1,4 +1,4 @@
-// codegraph: component tool-rail
+// codegraph: module tool-rail
 
 /** What pressing a key on the canvas does. */
 export type Hotkey =

@@ -1,12 +1,19 @@
 // codegraph: module agents
 // codegraph: front door useFolder, sayWhere, whereIs, agentsFolder, presenceFolder, agentCursorsFolder, sayInSketch, agentsInSketches, sayLooking, lookingNow, Whereabouts, AgentInSketch, Looking, Seen
-// codegraph: store whereabouts as Whereabouts
-// codegraph: store presence as AgentInSketch
+// codegraph: store whereabouts in files from whereabouts.schema.json
+// codegraph: store presence in files from presence.schema.json
 import { createHash } from 'node:crypto'
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync } from 'node:fs'
 import { join, resolve } from 'node:path'
-import { realFolder } from '../machine/index.js'
+import { realFolder } from '../machine/index.js' // codegraph: wire tells folders apart however they are written
 import { keepWhole } from '../machine/index.js'
+import presenceSchema from './presence.schema.json'
+import whereaboutsSchema from './whereabouts.schema.json'
+import { checkerFor } from '../schemas/index.js' // codegraph: wire checks each record against the store's shape before it is written
+
+/** Hold every write to these two stores to their shapes (ADR 0023). */
+const checkWhereabouts = checkerFor(whereaboutsSchema, 'whereabouts')
+const checkPresence = checkerFor(presenceSchema, 'presence')
 
 /** Where an agent says it is working in one repo, so the canvas can follow
  *  it: the card, by the name a proposal gives it, and a few words. */
@@ -43,6 +50,7 @@ export const sayWhere = (repo: string, card: string, words: string): void => {
   }
   mkdirSync(agentsFolder(), { recursive: true })
   const said: Whereabouts = { repo: resolve(repo), card, words, at: new Date().toISOString() }
+  checkWhereabouts(said)
   keepWhole(file, JSON.stringify(said))
 }
 
@@ -125,7 +133,9 @@ export const sayInSketch = (sketchId: string, said: Omit<AgentInSketch, 'at' | '
     return
   }
   mkdirSync(agentCursorsFolder(), { recursive: true })
-  keepWhole(agentFile(sketchId), JSON.stringify({ ...said, sketchId, at: new Date().toISOString() }))
+  const record: AgentInSketch = { ...said, sketchId, at: new Date().toISOString() }
+  checkPresence(record)
+  keepWhole(agentFile(sketchId), JSON.stringify(record))
 }
 
 /** Every agent at work on a sketch lately, in one library or in all. */
@@ -151,7 +161,9 @@ export const sayLooking = (looking: Omit<Looking, 'at'> | null): void => {
     return
   }
   mkdirSync(presenceFolder(), { recursive: true })
-  keepWhole(lookingFile(), JSON.stringify({ ...looking, at: new Date().toISOString() }))
+  const record: Looking = { ...looking, at: new Date().toISOString() }
+  checkPresence(record)
+  keepWhole(lookingFile(), JSON.stringify(record))
 }
 
 /** What the person is looking at, if a window said so lately. */

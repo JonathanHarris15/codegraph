@@ -1,6 +1,5 @@
-// codegraph: feature list-folders in workspace
-// codegraph: uses sketches
-import { listFolders as kept, SHARED_WITH_ME, tidyFolders, type SketchFolder } from '../modules/sketches/index.js'
+// codegraph: feature list-folders uses sketches
+import { listFolders as kept, SHARED_WITH_ME, tidyFolders, type SketchFolder } from '../modules/sketches/index.js' // codegraph: wire lists the library's folders
 
 export type { SketchFolder } from '../modules/sketches/index.js'
 

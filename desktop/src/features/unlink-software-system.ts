@@ -1,8 +1,7 @@
-// codegraph: feature unlink-software-system in workspace
-// codegraph: uses projects, members, sync
-import { iMay, type Changed } from '../modules/members/index.js'
-import { findProject, removeSoftwareSystem } from '../modules/projects/index.js'
-import { sendProject } from '../modules/sync/index.js'
+// codegraph: feature unlink-software-system uses projects, members, sync
+import { iMay, type Changed } from '../modules/members/index.js' // codegraph: wire checks the member may take a repo off
+import { findProject, removeSoftwareSystem } from '../modules/projects/index.js' // codegraph: wire takes the repo off the project
+import { sendProject } from '../modules/sync/index.js' // codegraph: wire sends the change online
 
 /** Takes a repo off a project, for every member. Whoever may add a repo may
  *  take one off. No folder and no code is touched; linking it again puts it

@@ -1,5 +1,5 @@
 // codegraph: module card-types
-import { isStore, type Level } from '../sketches/schema.js'
+import { isStore, type Level } from '../sketches/schema.js' // codegraph: wire tells which cards are stores
 
 /** The level drawn inside a card of each level. */
 export const levelInside: Record<Level, Level> = {

@@ -1,7 +1,6 @@
-// codegraph: feature delete-folder in workspace
-// codegraph: uses sketches, sync
-import { listFolders, listSketches, mayFileIn, readFolder, readSketch, removeFolder, tidyFolders, writeFolder, writeSketch, type FolderDone } from '../modules/sketches/index.js'
-import { sendFolder, sendSketch } from '../modules/sync/index.js'
+// codegraph: feature delete-folder uses sketches, sync
+import { listFolders, listSketches, mayFileIn, readFolder, readSketch, removeFolder, tidyFolders, writeFolder, writeSketch, type FolderDone } from '../modules/sketches/index.js' // codegraph: wire moves the folder's contents up and removes it
+import { sendFolder, sendSketch } from '../modules/sync/index.js' // codegraph: wire sends the changes online
 
 /** Takes a folder away. What was in it, sketches and folders alike, moves up
  *  to where the folder was, so no sketch goes with it. */

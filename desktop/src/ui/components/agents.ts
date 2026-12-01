@@ -1,11 +1,11 @@
-// codegraph: component together
+// codegraph: module who-is-here
 import { useCallback, useEffect, useRef, useState } from 'react'
-import type { AgentInSketch } from '../../features/show-agents.js'
-import type { Looking } from '../../features/say-looking.js'
-import type { Together } from './map-canvas.js'
-import type { Other } from './together-layer.js'
+import type { AgentInSketch, Looking } from '../../modules/agents/index.js' // codegraph: wire knows where each agent is at work
+import type { Together } from './map-canvas.js' // codegraph: wire fills in who else is on the board
+import type { Other } from './together-layer.js' // codegraph: wire draws agents like other members
 
 /** The colour an agent's cursor is drawn in: one no member is given. */
+// codegraph: exception an agent's cursor colour, set in code beside the members' own
 export const AGENT_COLOR = '#d97757'
 
 /** While a cursor shows, how often the window asks whether it has gone. */
@@ -24,7 +24,7 @@ export const pathTo = (card: { id: string; children: { id: string; children: unk
 /** The agents drawing on a library's sketches, heard as they move, and every
  *  change made to those sketches on this computer. `onChange` is told of each,
  *  so the page can read again whatever it has open. */
-export const useAgents = (library: string, onChange: () => void): AgentInSketch[] => {
+export const useAgents = (library: string, onChange: () => void, act: Pick<Window['codegraph'], 'showAgents' | 'watchSketches'>): AgentInSketch[] => {
   const [agents, setAgents] = useState<AgentInSketch[]>([])
   const told = useRef(onChange)
   told.current = onChange
@@ -34,7 +34,7 @@ export const useAgents = (library: string, onChange: () => void): AgentInSketch[
     let said = ''
     let again: ReturnType<typeof setTimeout> | undefined
     const read = (): void => {
-      void window.codegraph.showAgents(library).then((found) => {
+      void act.showAgents(library).then((found) => {
         if (!live) return
         // A cursor that stops moving goes, though nothing else changes: while
         // one shows, ask again soon. The folder is watched for a new one.
@@ -48,7 +48,7 @@ export const useAgents = (library: string, onChange: () => void): AgentInSketch[
       })
     }
     read()
-    const stop = window.codegraph.watchSketches(library, () => {
+    const stop = act.watchSketches(library, () => {
       read()
       told.current()
     })
@@ -58,7 +58,7 @@ export const useAgents = (library: string, onChange: () => void): AgentInSketch[
       clearTimeout(again)
       setAgents([])
     }
-  }, [library])
+  }, [library, act])
   return agents
 }
 
@@ -97,7 +97,10 @@ const STILL_THERE_MS = 60_000
 /** Tells the person's agent what they are looking at in a sketch, no more than
  *  a few times a second, again every minute while it stays open, and that they
  *  have left it when they go. Hands back what the canvas calls as they look. */
-export const useLooking = (sketch: { library: string; id: string; name: string; trail: string[] } | null): NonNullable<Together['onLooking']> => {
+export const useLooking = (
+  sketch: { library: string; id: string; name: string; trail: string[] } | null,
+  act: Pick<Window['codegraph'], 'sayLooking'>,
+): NonNullable<Together['onLooking']> => {
   const last = useRef<Omit<Looking, 'at'> | null>(null)
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const sentAt = useRef(0)
@@ -112,8 +115,8 @@ export const useLooking = (sketch: { library: string; id: string; name: string; 
     if (now === sent.current && !again) return
     sent.current = now
     sentAt.current = Date.now()
-    void window.codegraph.sayLooking(last.current)
-  }, [])
+    void act.sayLooking(last.current)
+  }, [act])
   const key = sketch ? `${sketch.library}/${sketch.id}` : ''
   useEffect(() => {
     if (!key) return
@@ -124,9 +127,9 @@ export const useLooking = (sketch: { library: string; id: string; name: string; 
       timer.current = null
       last.current = null
       sent.current = ''
-      void window.codegraph.sayLooking(null)
+      void act.sayLooking(null)
     }
-  }, [key, send])
+  }, [key, send, act])
   return useCallback(
     (seen) => {
       const now = about.current

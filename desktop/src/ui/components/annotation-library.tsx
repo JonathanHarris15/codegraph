@@ -1,10 +1,10 @@
-// codegraph: component annotation-layer
+// codegraph: module annotation-layer
 import { ChevronDown, ChevronRight, Eye, EyeOff, Magnet, Plus, Search, Trash2, X } from 'lucide-react'
 import { useState } from 'react'
 import type { Layer } from '../../modules/annotations/index.js'
 import { SHAPE_GROUPS, type AnnotationShape } from './annotation-shapes.js'
-import { Glyph } from './kind-glyph.js'
-import type { WireStyle } from './square-wires.js'
+import { Glyph } from './kind-glyph.js' // codegraph: wire draws each note's icon
+import type { WireStyle } from './square-wires.js' // codegraph: wire knows curved or square wires
 
 /** A shape as its library button draws it. It draws what the board draws —
  *  the outline, the strip and the strokes inside it, the dashed edge and

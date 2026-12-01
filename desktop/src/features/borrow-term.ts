@@ -1,10 +1,8 @@
-// codegraph: feature borrow-term in agent
-// codegraph: uses projects, reader, repo, machine
-// codegraph: command borrow
-import { sameFolder } from '../modules/machine/index.js'
-import { listProjects } from '../modules/projects/index.js'
-import { borrowTerm, live, readMap, termFileFor } from '../modules/reader/index.js'
-import { fileAtHead, headOf, writeWorkingFile } from '../modules/repo/index.js'
+// codegraph: feature borrow-term uses projects, reader, repo, machine
+import { sameFolder } from '../modules/machine/index.js' // codegraph: wire tells whether two folders are the same
+import { listProjects } from '../modules/projects/index.js' // codegraph: wire finds the projects this folder is on
+import { borrowTerm, live, readMap, termFileFor } from '../modules/reader/index.js' // codegraph: wire finds which repo defines the term
+import { fileAtHead, headOf, writeWorkingFile } from '../modules/repo/index.js' // codegraph: wire copies the term in at its commit
 
 /** Copies a term another repo of the project defines into this repo, pinned
  *  to the commit it was taken at, so this repo's code is held to the same word

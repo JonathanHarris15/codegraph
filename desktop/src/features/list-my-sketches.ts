@@ -1,7 +1,6 @@
-// codegraph: feature list-my-sketches in workspace
-// codegraph: uses sketches, members
-import { whoIsIn } from '../modules/members/index.js'
-import { listSketches, LOOSE, readSketch, SHARED_WITH_ME, type Sketch } from '../modules/sketches/index.js'
+// codegraph: feature list-my-sketches uses sketches, members
+import { whoIsIn } from '../modules/members/index.js' // codegraph: wire tells who is signed in
+import { listSketches, LOOSE, readSketch, SHARED_WITH_ME, type Sketch } from '../modules/sketches/index.js' // codegraph: wire lists own and shared sketches
 
 export type LooseListed = Pick<Sketch, 'id' | 'name' | 'createdAt' | 'updatedAt' | 'from' | 'projectId' | 'folderId'> & {
   /** Someone else's: it needs a connection to open, unless copied. */

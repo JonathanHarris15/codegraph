@@ -1,6 +1,6 @@
-// codegraph: component ontology-map
-import type { FileChange, OntologyShown } from '../../../features/show-ontology.js'
-import type { Adr, HowMany, Rule, Term } from '../../../modules/reader/index.js'
+// codegraph: page canvas
+import type { FileChange, OntologyShown } from '../../../features/show-ontology.js' // codegraph: wire shows the terms and decisions it returns
+import type { Adr, HowMany, Rule, Term } from '../../../modules/reader/index.js' // codegraph: wire knows what terms, rules and decisions hold
 
 export type { Adr, HowMany, Rule, Term }
 export type { FileChange }

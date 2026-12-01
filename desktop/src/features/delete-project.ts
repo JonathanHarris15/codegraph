@@ -1,8 +1,7 @@
-// codegraph: feature delete-project in workspace
-// codegraph: uses members, projects, sync
-import { iMay, type Changed } from '../modules/members/index.js'
-import { findProject, removeProject } from '../modules/projects/index.js'
-import { removeEverything } from '../modules/sync/index.js'
+// codegraph: feature delete-project uses members, projects, sync
+import { iMay, type Changed } from '../modules/members/index.js' // codegraph: wire checks the member may delete
+import { findProject, removeProject } from '../modules/projects/index.js' // codegraph: wire removes the project here
+import { removeEverything } from '../modules/sync/index.js' // codegraph: wire removes the project online
 
 /** Deletes a project for everyone. Only its owner may. No repo is touched. */
 export const deleteProject = async (projectId: string): Promise<Changed> => {

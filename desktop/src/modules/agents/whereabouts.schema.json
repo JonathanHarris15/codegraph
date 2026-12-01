@@ -1,0 +1,29 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "description": "Where an agent says it is working in one repo, so the canvas can follow it. One file per repo; it goes when the agent stops.",
+  "type": "object",
+  "required": [
+    "repo",
+    "card",
+    "words",
+    "at"
+  ],
+  "properties": {
+    "repo": {
+      "description": "The repo's folder on this computer.",
+      "type": "string"
+    },
+    "card": {
+      "description": "The card it is on, by the name a proposal gives it.",
+      "type": "string"
+    },
+    "words": {
+      "description": "A few words on what it is doing.",
+      "type": "string"
+    },
+    "at": {
+      "description": "When it said so, as an ISO time; old words mean it has stopped.",
+      "type": "string"
+    }
+  }
+}

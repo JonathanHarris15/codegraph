@@ -1,10 +1,10 @@
-// codegraph: component project-card
+// codegraph: page projects
 import { ArrowRight, FolderPlus, MoreHorizontal } from 'lucide-react'
 import { useRef, useState } from 'react'
 import type { ProjectView } from '../../features/list-projects.js'
-import type { Point } from '../../modules/reader/index.js'
+import type { Point } from '../../modules/reader/index.js' // codegraph: wire knows which branch a system is read from
 import { Button } from '../design-system/kit.js'
-import { CanvasMenu, type MenuItem } from './canvas-menu.js'
+import { CanvasMenu, type MenuItem } from './canvas-menu.js' // codegraph: wire opens a menu on a project
 import { SoftwareSystemRow } from './software-system-row.js'
 
 /** How many repos, which is not how many software systems: one can be kept

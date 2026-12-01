@@ -1,4 +1,4 @@
-// codegraph: component annotation-layer
+// codegraph: module annotation-layer
 
 /** One shape a person can put down as an annotation. Its outline is drawn
  *  in a 100 by 100 box, stretched to whatever size it is given. */

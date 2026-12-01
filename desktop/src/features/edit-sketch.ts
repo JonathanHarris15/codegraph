@@ -1,14 +1,12 @@
-// codegraph: feature edit-sketch in agent
-// codegraph: uses reader, projects, sketches, card-types, sketch-steps, members, sync, agents
-// codegraph: command edit
-import { lookingNow, sayInSketch } from '../modules/agents/index.js'
-import { readCardTypes } from '../modules/card-types/index.js'
-import { iMay, whoIsIn } from '../modules/members/index.js'
-import { listProjects, type Project } from '../modules/projects/index.js'
-import { live, readMap } from '../modules/reader/index.js'
-import { applyStep, type Cursor, type Step } from '../modules/sketch-steps/index.js'
-import { blankCard, listSketches, LOOSE, newSketch, readSketch, SHARED_WITH_ME, writeSketch, type Sketch } from '../modules/sketches/index.js'
-import { oweSketch } from '../modules/sync/index.js'
+// codegraph: feature edit-sketch uses reader, projects, sketches, card-types, sketch-steps, members, sync, agents
+import { lookingNow, sayInSketch } from '../modules/agents/index.js' // codegraph: wire shows the agent's cursor to the person
+import { readCardTypes } from '../modules/card-types/index.js' // codegraph: wire reads the card types
+import { iMay, whoIsIn } from '../modules/members/index.js' // codegraph: wire checks the member may draw
+import { listProjects, type Project } from '../modules/projects/index.js' // codegraph: wire finds the projects
+import { live, readMap } from '../modules/reader/index.js' // codegraph: wire reads which projects the repo serves
+import { applyStep, type Cursor, type Step } from '../modules/sketch-steps/index.js' // codegraph: wire draws one step at a time
+import { blankCard, listSketches, LOOSE, newSketch, readSketch, SHARED_WITH_ME, writeSketch, type Sketch } from '../modules/sketches/index.js' // codegraph: wire reads and keeps the sketch
+import { oweSketch } from '../modules/sync/index.js' // codegraph: wire sends the sketch online later
 
 export type { Step } from '../modules/sketch-steps/index.js'
 

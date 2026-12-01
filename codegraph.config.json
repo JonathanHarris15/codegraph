@@ -1,0 +1,21 @@
+{
+  "projects": ["codegraph"],
+  "setup": "0.7.0",
+  "containers": {
+    "app": {
+      "kind": "desktop app",
+      "dev": "http://localhost:5173",
+      "says": "The window a person opens: their projects, the map of each codebase, their sketches and proposals",
+      "folders": ["desktop/src/main", "desktop/src/preload", "desktop/src/ui", "desktop/src/features", "desktop/src/modules"]
+    },
+    "mcp": {
+      "kind": "server",
+      "says": "What an agent talks to: each of its tools hands to one of the app's features",
+      "folders": ["desktop/src/mcp"]
+    },
+    "files": {
+      "kind": "files on disk",
+      "says": "Codegraph's own files on this computer: projects, sketches, annotations, card types, instructions and where agents are"
+    }
+  }
+}

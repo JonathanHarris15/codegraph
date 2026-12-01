@@ -1,10 +1,10 @@
-// codegraph: component proposal-panel
+// codegraph: page canvas
 import { Trash2, X } from 'lucide-react'
 import { useState } from 'react'
 import type { AgentShown } from '../../features/show-map.js'
 import type { Progress } from '../../modules/reader/index.js'
 import { Button, Sheet } from '../design-system/kit.js'
-import { PromptToCopy } from './hand-to-agent.js'
+import { PromptToCopy } from './hand-to-agent.js' // codegraph: wire copies the prompt for an agent
 
 const MARK: Record<string, { state: string; words: string }> = {
   'to build': { state: 'proposed', words: 'To build' },

@@ -1,23 +1,23 @@
 // codegraph: page sketch at /sketches/:library/:id
-import { levelInside, showLevel } from '../components/levels-help.js'
+import { levelInside, showLevel } from '../components/levels-help.js' // codegraph: wire shows help for each level
 import { Pencil } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
-import type { AgentConnection } from '../../features/connect-agent.js'
-import type { ProjectView } from '../../features/list-projects.js'
-import type { Session } from '../../features/show-session.js'
-import { LOOSE } from '../../modules/sketches/schema.js'
+import type { AgentConnection } from '../../features/connect-agent.js' // codegraph: wire shows the agent it connects
+import type { ProjectView } from '../../features/list-projects.js' // codegraph: wire shows the projects it returns
+import type { Session } from '../../features/show-session.js' // codegraph: wire shows who is signed in
+import { LOOSE } from '../../modules/sketches/schema.js' // codegraph: wire knows a sketch in no project
 import type { Sketch } from '../../modules/sketches/index.js'
-import { sameDoc } from '../../modules/together/index.js'
-import { Button, Problem, ThemeSwitch, Waiting } from '../design-system/kit.js'
-import { MapCanvas } from '../components/map-canvas.js'
+import { sameDoc } from '../../modules/together/index.js' // codegraph: wire tells when a sketch has changed
+import { Button, Problem, ThemeSwitch, Waiting } from '../design-system/kit.js' // codegraph: wire draws its buttons, theme switch and errors
+import { MapCanvas } from '../components/map-canvas.js' // codegraph: wire draws the map
 import { walk } from '../components/map-layout.js'
-import { SketchEditor } from '../components/sketch-editor.js'
-import { togetherOn, useRoom } from '../components/together.js'
+import { SketchEditor } from '../components/sketch-editor.js' // codegraph: wire lets members edit the sketch
+import { togetherOn, useRoom } from '../components/together.js' // codegraph: wire meets the others in the room
 import { agentsAsOthers, pathTo, useAgents, useFollowAgent, useLooking } from '../components/agents.js'
-import { AgentFace } from '../components/together-layer.js'
-import { Trail } from '../components/trail.js'
-import { AgentWindow } from '../components/agent-window.js'
-import { HandToAgent } from '../components/hand-to-agent.js'
+import { AgentFace } from '../components/together-layer.js' // codegraph: wire shows the agent's face
+import { Trail } from '../components/trail.js' // codegraph: wire shows where on the map you are
+import { AgentWindow } from '../components/agent-window.js' // codegraph: wire shows what the agent is doing
+import { HandToAgent } from '../components/hand-to-agent.js' // codegraph: wire hands the sketch to an agent
 
 const SAVE_AFTER_MS = 500
 
@@ -68,7 +68,7 @@ export const SketchPage = ({ library, sketchId, onLeave }: { library: string; sk
       setSketch(opened.sketch)
       setMockups(opened.mockups)
     })
-  })
+  }, window.codegraph)
   const agentHere = agents.find((a) => a.sketchId === sketchId)
   useFollowAgent(agentHere, sketch?.root ?? null, setPath)
 
@@ -115,7 +115,7 @@ export const SketchPage = ({ library, sketchId, onLeave }: { library: string; sk
 
   const me = session?.member?.id ?? ''
   const shared = Boolean(sketch?.memberIds?.length)
-  const room = useRoom(shared && me ? `sketch:${sketchId}` : '', me)
+  const room = useRoom(shared && me ? `sketch:${sketchId}` : '', me, window.codegraph)
   useEffect(() => {
     if (shared) room.say({ sketch: sketchId, dragging: [] })
   }, [shared, sketchId])
@@ -126,7 +126,7 @@ export const SketchPage = ({ library, sketchId, onLeave }: { library: string; sk
   const level = levelInside(trail.at(-1)?.level)
   useEffect(() => showLevel(level), [level])
   useEffect(() => () => showLevel(-1), [])
-  const onLooking = useLooking(sketch ? { library, id: sketch.id, name: sketch.name, trail: trail.map((c) => c.name) } : null)
+  const onLooking = useLooking(sketch ? { library, id: sketch.id, name: sketch.name, trail: trail.map((c) => c.name) } : null, window.codegraph)
   const together = {
     ...togetherOn({
       board: shared ? `sketch:${sketchId}` : '',
@@ -231,12 +231,12 @@ export const SketchPage = ({ library, sketchId, onLeave }: { library: string; sk
         ) : !sketch ? (
           <Waiting what="Opening the sketch…" />
         ) : canDraw ? (
-          <SketchEditor key={sketch.id} sketch={sketch} mockups={mockups} path={path} onPath={setPath} onChange={changed} onAddMockup={(id) => void addMockup(id)} together={together} />
+          <SketchEditor key={sketch.id} sketch={sketch} mockups={mockups} path={path} onPath={setPath} onChange={changed} onAddMockup={(id) => void addMockup(id)} together={together} act={window.codegraph} />
         ) : (
           <MapCanvas key={sketch.id} root={sketch.root as never} path={path} onPath={setPath} annotating={{ layers: sketch.layers ?? [], onChange: () => undefined, frozen: true }} together={together} />
         )}
       </div>
-      {agentSetUp !== false ? <AgentWindow connection={agentSetUp} onClose={() => setAgentSetUp(false)} /> : null}
+      {agentSetUp !== false ? <AgentWindow connection={agentSetUp} onClose={() => setAgentSetUp(false)} act={window.codegraph} /> : null}
     </div>
   )
 }

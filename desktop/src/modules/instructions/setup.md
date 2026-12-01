@@ -39,7 +39,10 @@ Read the whole repo before changing any of it. Decide:
   app container plus one database.
 - **Components**: sort every code file into a module, a feature, a page, a
   trigger, a test or tooling. Name components by what they do, in the
-  repo's own words.
+  repo's own words. Each thing a person or an outside system can ask for is
+  a feature of its own: where a trigger, like an API's handler for each
+  call, does the work itself, move the work into a feature and leave the
+  trigger only handing the ask over.
 - **Types**: where the team already has a word for a kind of thing — a
   queue, a gateway, a worker — write it after the component's name with
   `as`: `module jobs as queue`. The map draws it as that, and the word

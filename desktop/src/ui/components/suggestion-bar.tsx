@@ -1,4 +1,4 @@
-// codegraph: component suggestion-bar
+// codegraph: page canvas
 import { useState } from 'react'
 import type { Card } from '../../features/show-map.js'
 import { Button } from '../design-system/kit.js'

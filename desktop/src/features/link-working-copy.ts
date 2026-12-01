@@ -1,8 +1,7 @@
-// codegraph: feature link-working-copy in workspace
-// codegraph: uses projects, repo, machine
-import { askForFolder } from '../modules/machine/index.js'
-import { findProject, placeWorkingCopy, type Linked } from '../modules/projects/index.js'
-import { folderName, isRepo, isSetUp, readSoftwareSystem, sameRemote } from '../modules/repo/index.js'
+// codegraph: feature link-working-copy uses projects, repo, machine
+import { askForFolder } from '../modules/machine/index.js' // codegraph: wire asks the person for a folder
+import { findProject, placeWorkingCopy, type Linked } from '../modules/projects/index.js' // codegraph: wire links the folder as the working copy
+import { folderName, isRepo, isSetUp, readSoftwareSystem, sameRemote } from '../modules/repo/index.js' // codegraph: wire checks the folder is that repo
 
 /** Makes a folder on this computer the working copy of a repo already on the
  *  project: one linked on another computer, or whose folder has gone. The

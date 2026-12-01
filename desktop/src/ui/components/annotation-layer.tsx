@@ -1,4 +1,5 @@
-// codegraph: component annotation-layer
+// codegraph: module annotation-layer
+// codegraph: front door addLayer, AnnotationBar, AnnotationLayer, AnnotationLibrary, AnnotationPlacer, aroundBox, caughtBy, changeLayer, drawnAmong, drawnOn, layerOf, LayersPanel, placeAnnotation, removeLayer, shapeOf
 import { Copy as CopyIcon, Trash2 } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState, type PointerEvent, type ReactElement } from 'react'
 import type { Annotation, AnnotationEnd, Layer } from '../../modules/annotations/index.js'
@@ -21,9 +22,9 @@ import {
   type Side,
 } from './annotation-edits.js'
 import { COLOR_NAMES, COLORS, shapeOf, type AnnotationShape } from './annotation-shapes.js'
-import { FloatingBar, LayerChip } from './context-bar.js'
-import { keysFor } from './hotkeys.js'
-import { meetOutline, seamFacing, seamOf, seamsOf, textAreaOf, type Seam } from './shape-outline.js'
+import { FloatingBar, LayerChip } from './context-bar.js' // codegraph: wire floats a bar over the picked note
+import { keysFor } from './hotkeys.js' // codegraph: wire shows the keys for each action
+import { meetOutline, seamFacing, seamOf, seamsOf, textAreaOf, type Seam } from './shape-outline.js' // codegraph: wire meets arrows to the card's outline
 
 type Spot = { x: number; y: number }
 type Card = { id: string; box: Box; d?: string }
@@ -513,7 +514,7 @@ export const AnnotationLayer = ({
     if (Boolean(kind.behind) === front || d.a.from) return null
     const b = boxOf(d)
     const picked = selected.includes(d.a.id)
-    // What is picked is in hand, even out around the card open now (ADR 0017).
+    // What is picked is in hand, even out around the card open now (ADR 0042).
     const classes = [`map-anno map-anno--${d.a.kind}${picked ? '' : upped}`]
     if (d.a.color) classes.push(`map-anno-fill--${d.a.color}`)
     if (kind.behind) classes.push('map-anno--behind')

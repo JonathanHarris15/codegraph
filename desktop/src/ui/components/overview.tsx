@@ -1,7 +1,8 @@
-// codegraph: component overview
-import { lookOf } from './card-looks.js'
-import { Glyph, kindClass, lookClass } from './kind-glyph.js'
-import { boundsOf, type Box, type Placed } from './map-layout.js'
+// codegraph: module overview
+// codegraph: front door Overview
+import { lookOf } from './card-looks.js' // codegraph: wire draws each card in its look
+import { Glyph, kindClass, lookClass } from './kind-glyph.js' // codegraph: wire draws each card's icon
+import { boundsOf, type Box, type Placed } from './map-layout.js' // codegraph: wire fits the whole map in the box
 
 const H = 128
 const PAD = 8

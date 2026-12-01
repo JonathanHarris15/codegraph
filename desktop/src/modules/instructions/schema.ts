@@ -1,5 +1,5 @@
 // codegraph: module instructions
-// codegraph: store instructions as Instructions
+// codegraph: store instructions in files from instructions.schema.json
 
 /** One saved state of what codegraph tells an agent about a topic: the words
  *  as they stood, when they were kept, and whether a person wrote them or put

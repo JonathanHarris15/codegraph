@@ -1,9 +1,8 @@
-// codegraph: feature add-mockup in workspace
-// codegraph: uses sketches, machine, members, projects
-import { iMay } from '../modules/members/index.js'
-import { findProject } from '../modules/projects/index.js'
-import { askForPicture } from '../modules/machine/index.js'
-import { keepMockup, mockupUrl } from '../modules/sketches/index.js'
+// codegraph: feature add-mockup uses sketches, machine, members, projects
+import { iMay } from '../modules/members/index.js' // codegraph: wire checks the member may draw
+import { findProject } from '../modules/projects/index.js' // codegraph: wire finds the project
+import { askForPicture } from '../modules/machine/index.js' // codegraph: wire asks the person for a picture
+import { keepMockup, mockupUrl } from '../modules/sketches/index.js' // codegraph: wire keeps the mockup with the sketch
 
 export type MockupAdded = { ok: boolean; name: string; url: string }
 

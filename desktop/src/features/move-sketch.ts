@@ -1,10 +1,8 @@
-// codegraph: feature move-sketch in workspace
-// codegraph: uses sketches, projects, members, sync
-import { cpSync, existsSync } from 'node:fs'
-import { iMay, type Changed } from '../modules/members/index.js'
-import { findProject } from '../modules/projects/index.js'
-import { LOOSE, readSketch, removeSketch, sketchesFolder, writeSketch } from '../modules/sketches/index.js'
-import { sendSketch, sendUp, sketchPath } from '../modules/sync/index.js'
+// codegraph: feature move-sketch uses sketches, projects, members, sync
+import { iMay, type Changed } from '../modules/members/index.js' // codegraph: wire checks the member may draw
+import { findProject } from '../modules/projects/index.js' // codegraph: wire finds the project
+import { copySketchFiles, LOOSE, readSketch, removeSketch, writeSketch } from '../modules/sketches/index.js' // codegraph: wire moves the sketch and its files
+import { sendSketch, sendUp, sketchPath } from '../modules/sync/index.js' // codegraph: wire sends the move online
 
 /** Moves a loose sketch into a project's library, for all its members. Anyone it
  *  was shared with who is not on the project loses it. It only goes this way. */
@@ -15,9 +13,7 @@ export const moveSketch = async (sketchId: string, projectId: string): Promise<C
   if (!project) return { ok: false, problem: 'That project is not on this computer.' }
   if (!iMay(project, 'draw')) return { ok: false, problem: 'A viewer cannot add a sketch to this project.' }
   const wasOnline = sketchPath(sketch)
-  const from = sketchesFolder(LOOSE, sketchId)
-  const to = sketchesFolder(projectId, sketchId)
-  if (existsSync(from)) cpSync(from, to, { recursive: true })
+  copySketchFiles({ projectId: LOOSE, sketchId }, { projectId, sketchId })
   const { ownerId: _o, members: _m, memberIds: _i, roles: _r, ...rest } = sketch
   // Its folder was in the library it left.
   const moved = { ...rest, projectId, folderId: '', updatedAt: new Date().toISOString() }

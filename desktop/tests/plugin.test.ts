@@ -69,14 +69,9 @@ describe('the plugin', () => {
     expect(config.mcpServers['codegraph']).toEqual({ command: 'node', args: ['${CLAUDE_PLUGIN_ROOT}/launch.mjs'] })
   })
 
-  it('is listed in the marketplace beside the legacy plugin', () => {
+  it('is the only plugin in the marketplace, now the legacy one is retired (ADR 0040)', () => {
     const market = read<{ plugins: { name: string; source: string }[] }>(join(DESKTOP, '..', '.claude-plugin', 'marketplace.json'))
-    expect(market.plugins).toEqual(
-      expect.arrayContaining([
-        expect.objectContaining({ name: 'codegraph', source: './legacy' }),
-        expect.objectContaining({ name: 'codegraph-app', source: './desktop/plugin' }),
-      ]),
-    )
+    expect(market.plugins).toEqual([expect.objectContaining({ name: 'codegraph-app', source: './desktop/plugin' })])
   })
 
   it('has the skills ADR 0037 names, each saying when to use it', () => {

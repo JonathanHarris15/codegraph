@@ -1,5 +1,5 @@
-// codegraph: component map-canvas
-import type { Card } from '../../features/show-map.js'
+// codegraph: module map-canvas
+import type { Card } from '../../modules/cards/index.js' // codegraph: wire lays out the cards it is given
 import { hubOf, isStore, type CardLook } from '../../modules/sketches/schema.js'
 import { CARD_SHAPES, drawnShape } from './card-looks.js'
 import { polygonsOf } from './shape-outline.js'
@@ -1107,7 +1107,7 @@ const inPolygon = (at: Spot, poly: Spot[]): boolean => {
  *  Where nowhere along the wire is clear, it sits beside the wire with the
  *  wire still touching its edge, before it settles for covering something. It
  *  never leaves the wire, so the wire stays a smooth curve from card to card
- *  (ADR 0016). */
+ *  (ADR 0041). */
 export const spread = (
   chips: {
     at: { x: number; y: number }

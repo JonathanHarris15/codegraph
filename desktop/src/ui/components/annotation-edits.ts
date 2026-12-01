@@ -1,5 +1,5 @@
-// codegraph: component annotation-layer
-import type { Annotation, AnnotationEnd, Layer, Pointer } from '../../modules/annotations/index.js'
+// codegraph: module annotation-layer
+import type { Annotation, AnnotationEnd, Layer, Pointer } from '../../modules/annotations/index.js' // codegraph: wire knows what a note or arrow holds
 import { shapeOf } from './annotation-shapes.js'
 
 export type Box = { x: number; y: number; w: number; h: number }

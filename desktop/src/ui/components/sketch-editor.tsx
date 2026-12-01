@@ -1,15 +1,16 @@
-// codegraph: component sketch-editor
+// codegraph: module sketch-editor
+// codegraph: front door Alignment, Arrangement, CardChoice, choicesIn, endsAtHub, hubOfWire, levelIn, levelInside, ownTypesAt, SketchEditor, wireKinds
 import { useCallback, useEffect, useRef, useState } from 'react'
-import type { Sketch, SketchCard, SketchField } from '../../modules/sketches/index.js'
-import { undoStep } from '../../modules/together/index.js'
-import { sentenceOf } from '../../modules/wording/index.js'
-import { Button, Field } from '../design-system/kit.js'
-import type { CardType } from '../../modules/card-types/schema.js'
+import type { Sketch, SketchCard, SketchField } from '../../modules/sketches/index.js' // codegraph: wire knows what a sketch holds
+import { undoStep } from '../../modules/together/index.js' // codegraph: wire undoes a step
+import { sentenceOf } from '../../modules/wording/index.js' // codegraph: wire reads a wire as a sentence
+import { Button, Field } from '../design-system/kit.js' // codegraph: wire draws its buttons and fields
+import type { CardType } from '../../modules/card-types/schema.js' // codegraph: wire knows the card types a sketch has
 import { isStore, wireOfHub, type CardLook } from '../../modules/sketches/schema.js'
-import { CardLookEditor } from './card-look-editor.js'
-import { BLANK_LOOK, TEMPLATES, lookOf } from './card-looks.js'
-import { Glyph } from './kind-glyph.js'
-import { MapCanvas, remember, remembered, type Together } from './map-canvas.js'
+import { CardLookEditor } from './card-look-editor.js' // codegraph: wire lets members change a card's look
+import { BLANK_LOOK, TEMPLATES, lookOf } from './card-looks.js' // codegraph: wire starts cards from looks and templates
+import { Glyph } from './kind-glyph.js' // codegraph: wire draws its icons
+import { MapCanvas, remember, remembered, type Together } from './map-canvas.js' // codegraph: wire draws the sketch on the map
 import { StoreEditor, StoreFields, StoresInside } from './store-fields.js'
 import { walk } from './map-layout.js'
 import {
@@ -71,6 +72,7 @@ export const SketchEditor = ({
   onChange,
   onAddMockup,
   together,
+  act,
 }: {
   sketch: Sketch
   mockups: Record<string, string>
@@ -80,16 +82,18 @@ export const SketchEditor = ({
   onAddMockup: (cardId: string) => void
   /** Who else is drawing here, if anyone. */
   together?: Together
+  /** Reads and keeps the card types a person has saved. */
+  act: Pick<Window['codegraph'], 'showCardTypes' | 'saveCardTypes'>
 }) => {
   const [selected, setSelected] = useState<string[]>([])
   /** The types of card a person has saved, for every sketch. */
   const [cardTypes, setCardTypes] = useState<CardType[]>([])
   useEffect(() => {
-    void window.codegraph.showCardTypes().then(setCardTypes)
-  }, [])
+    void act.showCardTypes().then(setCardTypes)
+  }, [act])
   const keepCardTypes = (types: CardType[]): void => {
     setCardTypes(types)
-    void window.codegraph.saveCardTypes(types)
+    void act.saveCardTypes(types)
   }
   /** Each step keeps how the sketch stood either side of it, so undoing it takes
    *  back only what it changed, and whatever another member did since stays. */

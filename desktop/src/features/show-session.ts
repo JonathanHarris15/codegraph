@@ -1,10 +1,9 @@
-// codegraph: feature show-session in workspace
-// codegraph: uses cloud, members, machine, session, sync
-import { isConnected, type Member } from '../modules/cloud/index.js'
-import { githubClientId } from '../modules/machine/index.js'
-import { whoIsIn } from '../modules/members/index.js'
-import { whySignedOut } from '../modules/session/index.js'
-import { pendingCount } from '../modules/sync/index.js'
+// codegraph: feature show-session uses cloud, members, machine, session, sync
+import { isConnected, type Member } from '../modules/cloud/index.js' // codegraph: wire tells whether there is an online side
+import { githubClientId } from '../modules/machine/index.js' // codegraph: wire tells whether code sign-in is set up
+import { whoIsIn } from '../modules/members/index.js' // codegraph: wire tells who is signed in
+import { whySignedOut } from '../modules/session/index.js' // codegraph: wire says why the person was signed out
+import { pendingCount } from '../modules/sync/index.js' // codegraph: wire counts changes waiting to go up
 
 export type Session = {
   /** The online side is set up. With none, the app runs on this computer alone. */

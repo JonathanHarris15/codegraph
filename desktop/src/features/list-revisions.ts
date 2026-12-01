@@ -1,6 +1,5 @@
-// codegraph: feature list-revisions in workspace
-// codegraph: uses sync
-import { listRevisions as listed, type Revision } from '../modules/sync/index.js'
+// codegraph: feature list-revisions uses sync
+import { listRevisions as listed, type Revision } from '../modules/sync/index.js' // codegraph: wire reads the project's history
 
 export type { Revision } from '../modules/sync/index.js'
 

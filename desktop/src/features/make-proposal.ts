@@ -1,11 +1,9 @@
-// codegraph: feature make-proposal in agent
-// codegraph: uses reader, projects, sketches, repo, machine, card-types
-// codegraph: command propose
+// codegraph: feature make-proposal uses reader, projects, sketches, repo, machine, card-types
 import { extname } from 'node:path'
-import { rememberLooks } from '../modules/card-types/index.js'
-import { sameFolder } from '../modules/machine/index.js'
-import { listProjects, type Project, type SoftwareSystem } from '../modules/projects/index.js'
-import {
+import { rememberLooks } from '../modules/card-types/index.js' // codegraph: wire remembers how drawn cards look
+import { sameFolder } from '../modules/machine/index.js' // codegraph: wire tells whether two folders are the same
+import { listProjects, type Project, type SoftwareSystem } from '../modules/projects/index.js' // codegraph: wire finds the project and its repos
+import { // codegraph: wire works out what the sketch changes
   changesAnything,
   live,
   PROPOSAL,
@@ -17,8 +15,8 @@ import {
   type ProposedStore,
   type SystemMap,
 } from '../modules/reader/index.js'
-import { headOf, readSoftwareSystem, writeProposal, type Picture } from '../modules/repo/index.js'
-import { looksDrawn, listSketches, mockupFile, readSketch, type Sketch, type SketchCard } from '../modules/sketches/index.js'
+import { headOf, readSoftwareSystem, writeProposal, type Picture } from '../modules/repo/index.js' // codegraph: wire writes the proposal on the branch
+import { looksDrawn, listSketches, mockupFile, readSketch, type Sketch, type SketchCard } from '../modules/sketches/index.js' // codegraph: wire reads the sketch and its mockups
 
 /** The system card a sketch draws for one software system: by the id a
  *  snapshot of the map kept, or else by name. A repo that is part of a

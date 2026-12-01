@@ -1,4 +1,4 @@
-// codegraph: component sketch-editor
+// codegraph: module sketch-editor
 import { useState } from 'react'
 import { isStore, type SketchCard, type SketchField } from '../../modules/sketches/schema.js'
 import { Button, Select } from '../design-system/kit.js'

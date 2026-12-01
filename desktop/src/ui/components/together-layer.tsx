@@ -1,6 +1,7 @@
-// codegraph: component together-layer
-import { AGENT_COLOR } from './agents.js'
-import type { DrawnCard } from './map-layout.js'
+// codegraph: module together-layer
+// codegraph: front door AgentFace, Other, TogetherLayer
+import { AGENT_COLOR } from './agents.js' // codegraph: wire colours each agent's cursor
+import type { DrawnCard } from './map-layout.js' // codegraph: wire knows where each card is drawn
 
 /** An agent drawing here, in the bar, the way a member who is here shows:
  *  its face, then what it is doing. */

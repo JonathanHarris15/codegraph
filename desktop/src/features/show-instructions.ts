@@ -1,6 +1,5 @@
-// codegraph: feature show-instructions in workspace
-// codegraph: uses instructions
-import { defaultFor, editsOf, instructionsFor, topics, type Edit } from '../modules/instructions/index.js'
+// codegraph: feature show-instructions uses instructions
+import { defaultFor, editsOf, instructionsFor, topics, type Edit } from '../modules/instructions/index.js' // codegraph: wire reads each topic and its edits
 
 /** One topic of what codegraph tells an agent, as the settings page shows it:
  *  what the topic is for, the words in force now, the words codegraph ships

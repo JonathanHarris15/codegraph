@@ -1,7 +1,7 @@
 // codegraph: module rooms
 // codegraph: front door enterRoom, sayInRoom, holdAll, letGoOf, leaveRoom, RoomNow
-import { theCloud, type Doc, type Room, type RoomNow } from '../cloud/index.js'
-import { whoIsIn } from '../members/index.js'
+import { theCloud, type Doc, type Room, type RoomNow } from '../cloud/index.js' // codegraph: wire meets others in a room online
+import { whoIsIn } from '../members/index.js' // codegraph: wire knows who is signed in
 
 export type { RoomNow } from '../cloud/index.js'
 

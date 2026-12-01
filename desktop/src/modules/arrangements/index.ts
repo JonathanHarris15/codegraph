@@ -3,7 +3,7 @@
 import { existsSync, readdirSync, readFileSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
 import type { Arrangement } from './schema.js'
-import { keepWhole } from '../machine/index.js'
+import { keepWhole } from '../machine/index.js' // codegraph: wire writes each file whole
 
 export { forgetting, movedTo, roomKey } from './schema.js'
 export type { Arrangement, Spot } from './schema.js'

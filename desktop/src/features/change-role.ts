@@ -1,8 +1,7 @@
-// codegraph: feature change-role in workspace
-// codegraph: uses members, projects, sync
-import { iMay, whoIsIn, type Changed, type Role } from '../modules/members/index.js'
-import { findProject, keepProject } from '../modules/projects/index.js'
-import { sendProject } from '../modules/sync/index.js'
+// codegraph: feature change-role uses members, projects, sync
+import { iMay, whoIsIn, type Changed, type Role } from '../modules/members/index.js' // codegraph: wire checks the member may change roles
+import { findProject, keepProject } from '../modules/projects/index.js' // codegraph: wire keeps the new role
+import { sendProject } from '../modules/sync/index.js' // codegraph: wire sends the change online
 
 /** Changes what a member may do on a project. The owner's role does not change
  *  here: that is handing over. */

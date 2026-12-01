@@ -1,8 +1,7 @@
-// codegraph: feature change-token in workspace
-// codegraph: uses projects, reader, repo
-import { findProject } from '../modules/projects/index.js'
-import { changeToken as changed, DESIGN } from '../modules/reader/index.js'
-import { leaveMainLine, readWorkingFile, writeWorkingFile } from '../modules/repo/index.js'
+// codegraph: feature change-token uses projects, reader, repo
+import { findProject } from '../modules/projects/index.js' // codegraph: wire finds the software system's folder
+import { changeToken as changed, DESIGN } from '../modules/reader/index.js' // codegraph: wire changes the token's value
+import { leaveMainLine, readWorkingFile, writeWorkingFile } from '../modules/repo/index.js' // codegraph: wire writes the change on a new branch
 
 export type TokenChanged = {
   ok: boolean

@@ -1,6 +1,5 @@
-// codegraph: feature say-looking in workspace
-// codegraph: uses agents
-import { sayLooking as keepLooking, type Looking } from '../modules/agents/index.js'
+// codegraph: feature say-looking uses agents
+import { sayLooking as keepLooking, type Looking } from '../modules/agents/index.js' // codegraph: wire keeps what the person has open
 
 export type { Looking, Seen } from '../modules/agents/index.js'
 

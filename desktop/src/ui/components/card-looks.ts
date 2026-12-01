@@ -1,5 +1,6 @@
-// codegraph: component card-looks
-import type { CardLook, CardShape } from '../../modules/sketches/schema.js'
+// codegraph: module card-looks
+// codegraph: front door BLANK_LOOK, CARD_SHAPES, CardLook, drawnShape, LOOK_COLORS, lookOf, SHAPE_NAMES, TEMPLATES
+import type { CardLook, CardShape } from '../../modules/sketches/schema.js' // codegraph: wire knows what a card's look holds
 
 export type { CardLook, CardShape }
 

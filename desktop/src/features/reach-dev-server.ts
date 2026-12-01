@@ -1,6 +1,5 @@
-// codegraph: feature reach-dev-server in workspace
-// codegraph: uses dev-server
-import { answers, isOnThisComputer } from '../modules/dev-server/index.js'
+// codegraph: feature reach-dev-server uses dev-server
+import { answers, isOnThisComputer } from '../modules/dev-server/index.js' // codegraph: wire checks the dev server answers
 
 export type DevServerReached = { up: boolean; problem: string }
 

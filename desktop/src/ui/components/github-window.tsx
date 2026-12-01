@@ -1,7 +1,7 @@
-// codegraph: component github-window
+// codegraph: page projects
 import { useState } from 'react'
-import type { CloudView } from '../../features/list-github-software-systems.js'
-import { Badge, Button, Card, Field, Sheet } from '../design-system/kit.js'
+import type { CloudView } from '../../features/list-github-software-systems.js' // codegraph: wire shows the GitHub systems it returns
+import { Badge, Button, Card, Field, Sheet } from '../design-system/kit.js' // codegraph: wire draws its buttons, cards and sheets
 
 /** GitHub, in a small window: sign in with a token, then the repos set up
  *  for codegraph that are not on this computer. */

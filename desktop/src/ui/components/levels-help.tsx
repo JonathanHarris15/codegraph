@@ -1,4 +1,5 @@
-// codegraph: component levels-help
+// codegraph: module levels-help
+// codegraph: front door levelInside, LevelsHelp, showLevel
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 
 /** The four levels codegraph draws, from the outside in, as C4 names them,

@@ -1,15 +1,14 @@
-// codegraph: feature show-map in workspace
-// codegraph: uses projects, reader, agents, cards, card-types, repo, github, places, sketches, members
-import { whereIs } from '../modules/agents/index.js'
-import { readCardTypes } from '../modules/card-types/index.js'
-import { card, join, systemCard, withLooks, type Card } from '../modules/cards/index.js'
-import { savedToken } from '../modules/github/index.js'
-import { roleOf, whoIsIn, type Role } from '../modules/members/index.js'
-import { mapKey, readingFolder } from '../modules/places/index.js'
-import { chooseBranch, findProject, type Project, type ProjectMember, type SoftwareSystem } from '../modules/projects/index.js'
-import { idOfName, pointFor, PROPOSAL, proposalProgress, readMap, type DesignSystem, type Point, type Progress, type Recipe, type SystemMap, type UiBlock } from '../modules/reader/index.js'
-import { fetchMirror, mainLineRef, proposalsOnBranches, type Reach } from '../modules/repo/index.js'
-import { listSketches } from '../modules/sketches/index.js'
+// codegraph: feature show-map uses projects, reader, agents, cards, card-types, repo, github, places, sketches, members
+import { whereIs } from '../modules/agents/index.js' // codegraph: wire finds where an agent is working
+import { readCardTypes } from '../modules/card-types/index.js' // codegraph: wire reads the card types
+import { card, join, systemCard, withLooks, type Card } from '../modules/cards/index.js' // codegraph: wire draws the map's cards
+import { savedToken } from '../modules/github/index.js' // codegraph: wire gets the github token
+import { roleOf, whoIsIn, type Role } from '../modules/members/index.js' // codegraph: wire tells what the person may do
+import { mapKey, readingFolder } from '../modules/places/index.js' // codegraph: wire finds the folder to read
+import { chooseBranch, findProject, type Project, type ProjectMember, type SoftwareSystem } from '../modules/projects/index.js' // codegraph: wire finds the project and its repos
+import { idOfName, pointFor, PROPOSAL, proposalProgress, readMap, type DesignSystem, type Point, type Progress, type Recipe, type SystemMap, type UiBlock } from '../modules/reader/index.js' // codegraph: wire reads each repo's map
+import { fetchMirror, mainLineRef, proposalsOnBranches, type Reach } from '../modules/repo/index.js' // codegraph: wire fetches from github and finds the main line
+import { listSketches } from '../modules/sketches/index.js' // codegraph: wire finds the sketch behind a proposal
 
 export type { Card, CardState, CardWire, Level, WireEnds } from '../modules/cards/index.js'
 export type { DesignSystem, Token, TokenGroup, TokenPart, TokenTier, UiBlock, UiOption, UiState } from '../modules/reader/index.js'

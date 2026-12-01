@@ -1,10 +1,9 @@
-// codegraph: feature save-sketch in workspace
-// codegraph: uses projects, sketches, members, sync, together
-import { iMay, whoIsIn } from '../modules/members/index.js'
-import { findProject } from '../modules/projects/index.js'
-import { LOOSE, readSketch, SHARED_WITH_ME, writeSketch, type Sketch } from '../modules/sketches/index.js'
-import { sendSketch } from '../modules/sync/index.js'
-import { mergeDoc } from '../modules/together/index.js'
+// codegraph: feature save-sketch uses projects, sketches, members, sync, together
+import { iMay, whoIsIn } from '../modules/members/index.js' // codegraph: wire checks the member may draw
+import { findProject } from '../modules/projects/index.js' // codegraph: wire finds the project
+import { LOOSE, readSketch, SHARED_WITH_ME, writeSketch, type Sketch } from '../modules/sketches/index.js' // codegraph: wire reads and keeps the sketch
+import { sendSketch } from '../modules/sync/index.js' // codegraph: wire sends the sketch online
+import { mergeDoc } from '../modules/together/index.js' // codegraph: wire keeps what others changed meanwhile
 
 /** Whether this person may change this sketch at all. */
 const mayDraw = (sketch: Sketch): boolean => {

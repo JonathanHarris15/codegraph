@@ -1,4 +1,16 @@
-// codegraph: design system
+// codegraph: module design-system
+// codegraph: front door Badge, Button, Card, Field, Lines, Problem, Prose, Select, Sheet, ThemeSwitch, Tool, Waiting, wearTheme
+// codegraph: ui block actions/Button
+// codegraph: ui block actions/Tool
+// codegraph: ui block actions/ThemeSwitch
+// codegraph: ui block layout/Card
+// codegraph: ui block layout/Sheet
+// codegraph: ui block forms/Field
+// codegraph: ui block forms/Lines
+// codegraph: ui block forms/Select
+// codegraph: ui block feedback/Badge
+// codegraph: ui block feedback/Waiting
+// codegraph: ui block feedback/Problem
 import { Moon, Sun, X } from 'lucide-react'
 import { useEffect, useState, type ReactNode } from 'react'
 import { whileWaiting } from './waiting.js'
@@ -18,11 +30,30 @@ const toneNow: Record<Tone, string> = {
   bad: 'problem',
 }
 
-export const Badge = ({ tone = 'plain', children }: { tone?: Tone; children: ReactNode }) => {
+/** A short word or two about a thing's state, set beside its name, like
+ *  "needs setup" on a codebase or "Yours" on edited words. */
+export const Badge = ({
+  tone = 'plain',
+  children,
+}: {
+  /**
+   * What the state is.
+   * plain: a fact, neither good nor bad
+   * good: done, ready or in force
+   * waiting: needs something before it is ready, like setup or an update
+   * problem: something is wrong
+   * warn: the old name for waiting
+   * bad: the old name for problem
+   */
+  tone?: 'plain' | 'good' | 'waiting' | 'problem' | 'warn' | 'bad'
+  /** The words it shows. Every tone shows words, so none leans on colour alone. */
+  children: ReactNode
+}) => {
   const now = toneNow[tone]
   return <span className={now === 'plain' ? 'ds-badge' : `ds-badge ds-badge--${now}`}>{children}</span>
 }
 
+/** A thing a person presses to do something, with words on it. */
 export const Button = ({
   look = 'normal',
   onClick,
@@ -31,11 +62,23 @@ export const Button = ({
   label,
   children,
 }: {
+  /**
+   * How much it stands out.
+   * normal: most buttons
+   * loud: the one main action on a sheet or page, like Save or Make it
+   * bare: a quiet action beside others, like Cancel, or a row's small actions
+   * danger: an action that throws something away for good, like Delete
+   */
   look?: 'normal' | 'loud' | 'bare' | 'danger'
+  /** What happens when it is pressed. */
   onClick?: () => void
+  /** Greys it out and stops it being pressed, while it cannot be done yet. */
   disabled?: boolean
+  /** A hint shown when the pointer rests on it. */
   title?: string
+  /** What a screen reader calls it, where its words or icon do not say. */
   label?: string
+  /** What it shows: its words, and an icon if it has one. */
   children: ReactNode
 }) => (
   <button
@@ -62,12 +105,19 @@ export const Tool = ({
   onPick,
   children,
 }: {
+  /** Its name, shown under the glyph. */
   name: string
+  /** It is the tool in use, drawn in ink. */
   on: boolean
+  /** Its panel is showing, drawn sunken. For tools that open a panel. */
   open?: boolean
+  /** What it does and its key, shown when the pointer rests on it. */
   hint?: string
+  /** Greys it out, where it cannot be used here. */
   disabled?: boolean
+  /** What happens when it is picked. */
   onPick: () => void
+  /** Its glyph. */
   children: ReactNode
 }) => (
   <button
@@ -83,14 +133,18 @@ export const Tool = ({
   </button>
 )
 
+/** A box that holds one thing, or one part of a page, apart from the rest. */
 export const Card = ({
   quiet = false,
   children,
 }: {
+  /** Drawn with a dashed edge and no fill, for what sits second, like a history under the thing itself. */
   quiet?: boolean
+  /** What it holds. */
   children: ReactNode
 }) => <div className={quiet ? 'ds-card ds-card--quiet' : 'ds-card'}>{children}</div>
 
+/** A one-line box a person types into, with its name above it. */
 export const Field = ({
   label,
   value,
@@ -100,12 +154,19 @@ export const Field = ({
   password = false,
   focus = false,
 }: {
+  /** Its name, shown above the box. */
   label: string
+  /** What is typed in it now. */
   value: string
+  /** Pale words shown while it is empty, as an example of what goes in. */
   placeholder?: string
+  /** Hears each change as it is typed. */
   onChange: (value: string) => void
+  /** What happens when Enter is pressed in it, usually the sheet's main action. */
   onEnter?: () => void
+  /** Hides what is typed, for a token or a password. */
   password?: boolean
+  /** Puts the cursor in it as soon as it shows. */
   focus?: boolean
 }) => (
   <label className="ds-field">
@@ -135,11 +196,17 @@ export const Lines = ({
   mono = false,
   readOnly = false,
 }: {
+  /** Its name, shown above the box. */
   label: string
+  /** The words in it now. */
   value: string
+  /** Hears each change as it is typed. Left out where it is only read. */
   onChange?: (value: string) => void
+  /** How many lines tall it is. */
   rows?: number
+  /** Shows the words in the fixed-width font, for Markdown. */
   mono?: boolean
+  /** The words can be read and copied but not changed, like an old version. */
   readOnly?: boolean
 }) => (
   <label className="ds-field">
@@ -163,9 +230,13 @@ export const Select = ({
   options,
   onChange,
 }: {
+  /** Its name, shown above the list. */
   label: string
+  /** The choice picked now. */
   value: string
+  /** Every choice, in the order shown. */
   options: string[]
+  /** Hears the new choice when one is picked. */
   onChange: (value: string) => void
 }) => (
   <label className="ds-field">
@@ -193,9 +264,13 @@ export const Sheet = ({
   onClose,
   wide = false,
 }: {
+  /** What the sheet holds: its words, fields and buttons. */
   children: ReactNode
+  /** Its heading. Without one it shows no head and no close button. */
   title?: string
+  /** Closes it. Given one, Escape, a click outside and the close button close it. */
   onClose?: () => void
+  /** Makes it wider, for a sheet with a lot in it, like the GitHub or agent window. */
   wide?: boolean
 }) => {
   useEffect(() => {
@@ -234,7 +309,15 @@ export const Sheet = ({
  *  is waiting on, keeps a bar moving so it never reads as stalled, counts the
  *  seconds once a person has started to wonder, and says plainly when it is
  *  taking a while. */
-export const Waiting = ({ what, slow }: { what: string; slow?: string }) => {
+export const Waiting = ({
+  what,
+  slow,
+}: {
+  /** What it is waiting on, like "Reading the code…". */
+  what: string
+  /** Said once it has taken a while, to say nothing is stuck. */
+  slow?: string
+}) => {
   const [seconds, setSeconds] = useState(0)
   useEffect(() => {
     const every = setInterval(() => setSeconds((so) => so + 1), 1000)
@@ -268,7 +351,15 @@ export const Waiting = ({ what, slow }: { what: string; slow?: string }) => {
 /** Something did not work. It says what in a few plain words, in the problem
  *  tone but without shouting, and offers to try again when there is
  *  something to try. It sits where the thing that failed would have been. */
-export const Problem = ({ children, onRetry }: { children: ReactNode; onRetry?: () => void }) => (
+export const Problem = ({
+  children,
+  onRetry,
+}: {
+  /** What did not work, in a few plain words. */
+  children: ReactNode
+  /** Tries again. Given one, it shows a Try again button. */
+  onRetry?: () => void
+}) => (
   <div className="ds-problem-box" role="alert">
     <div className="ds-problem-words">{children}</div>
     {onRetry ? <Button onClick={onRetry}>Try again</Button> : null}

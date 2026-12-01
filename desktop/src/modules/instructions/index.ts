@@ -13,15 +13,20 @@ import tags from './tags.md?raw'
 import terms from './terms.md?raw'
 import workingHere from './working-here.md?raw'
 import type { Edit, Instructions } from './schema.js'
-import { keepWhole } from '../machine/index.js'
+import { keepWhole } from '../machine/index.js' // codegraph: wire writes each file whole
+import schema from './instructions.schema.json'
+import { checkerFor } from '../schemas/index.js' // codegraph: wire checks each record against the store's shape before it is written
 
 export type { Edit } from './schema.js'
+
+/** Holds every write to the instructions file to its shape (ADR 0023). */
+const check = checkerFor(schema, 'instructions')
 
 /** The setup these instructions give, written into a repo's config as
  *  `"setup"` when it is set up. It moves only when what setup asks of a repo
  *  changes, so the app can say which repos an older setup left behind
  *  (ADR 0039). */
-export const SETUP = '0.6.0'
+export const SETUP = '0.7.0'
 
 /** Everything codegraph tells an agent lives here, and only here, so it is
  *  served the same way to whichever agent asks (ADR 0004). A person may write
@@ -83,8 +88,8 @@ const kept = (): Instructions => {
 
 /** Written to a neighbour first, then moved over, so a crash cannot shred it. */
 const write = (all: Instructions): void => {
-  const file = fileOf()
-  keepWhole(file, JSON.stringify(all, null, 2))
+  check(all)
+  keepWhole(fileOf(), JSON.stringify(all, null, 2))
 }
 
 /** Every edit a person has made to a topic, oldest first. */

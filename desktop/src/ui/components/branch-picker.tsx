@@ -1,7 +1,8 @@
-// codegraph: component branch-picker
+// codegraph: module branch-picker
+// codegraph: front door BranchPicker
 import { ArrowUp, ChevronDown, Cloud, GitBranch, GitCommitHorizontal, Laptop, TriangleAlert } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
-import type { Point } from '../../modules/reader/index.js'
+import type { Point } from '../../modules/reader/index.js' // codegraph: wire knows which branches it can read from
 
 type BranchPoint = Extract<Point, { kind: 'branch' }>
 

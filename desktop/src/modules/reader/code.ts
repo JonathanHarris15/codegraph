@@ -10,6 +10,33 @@ export type FileCode = {
   imports: { from: string; line: number; names: string[] }[]
   /** Strings that look like an address in the app, for leads-to. */
   addresses: string[]
+  /** Where it reaches out of its container in the code itself, in words, by
+   *  the line the statement starts on: `imports node:fs`, `calls fetch`. */
+  reaches: { what: string; line: number }[]
+}
+
+/** Node's own libraries that reach the disk, a process or the network. */
+const BUILTINS = new Set(['child_process', 'cluster', 'dgram', 'dns', 'fs', 'fs/promises', 'http', 'http2', 'https', 'net', 'tls', 'worker_threads'])
+/** Libraries whose whole job is to reach something outside: the desktop the
+ *  app runs on, a database, a service on the network. */
+const PACKAGES = [
+  /^electron$/, /^firebase(\/|$)/, /^firebase-admin(\/|$)/, /^@anthropic-ai\/sdk/, /^openai(\/|$)/, /^axios$/, /^node-fetch$/, /^got$/,
+  /^execa$/, /^pg$/, /^postgres$/, /^mysql2(\/|$)/, /^mongodb$/, /^mongoose$/, /^redis$/, /^ioredis$/, /^better-sqlite3$/, /^sqlite3$/,
+  /^@prisma\/client/, /^@aws-sdk\//, /^@google-cloud\//, /^@supabase\//, /^@octokit\//,
+]
+const reachesOut = (specifier: string): boolean => BUILTINS.has(specifier.replace(/^node:/, '')) || PACKAGES.some((p) => p.test(specifier))
+/** What a page, a feature or a trigger may not do itself, called or made new. */
+const OUTSIDE_CALLS = new Set(['fetch'])
+const OUTSIDE_MADE = new Set(['WebSocket', 'XMLHttpRequest', 'EventSource'])
+
+/** An import that only takes types reaches nothing when the program runs. */
+const onlyTypes = (statement: ts.ImportDeclaration | ts.ExportDeclaration): boolean => {
+  if (ts.isExportDeclaration(statement)) return statement.isTypeOnly
+  const clause = statement.importClause
+  if (!clause) return false
+  if (clause.isTypeOnly) return true
+  const bound = clause.namedBindings
+  return !clause.name && !!bound && ts.isNamedImports(bound) && bound.elements.length > 0 && bound.elements.every((e) => e.isTypeOnly)
 }
 
 const SCRIPT = /\.(ts|tsx|js|jsx|mjs|cjs|mts|cts)$/i
@@ -20,10 +47,13 @@ const kindOf = (path: string): ts.ScriptKind =>
 /** Only TypeScript and JavaScript are read for now; other files still count
  *  by their tags, with no names inside. */
 export const readCode = (path: string, text: string): FileCode => {
-  const code: FileCode = { names: [], imports: [], addresses: [] }
+  const code: FileCode = { names: [], imports: [], addresses: [], reaches: [] }
   if (!SCRIPT.test(path)) return code
   const file = ts.createSourceFile(path, text, ts.ScriptTarget.Latest, false, kindOf(path))
   const lineOf = (node: ts.Node): number => file.getLineAndCharacterOfPosition(node.getStart(file)).line + 1
+  const reach = (what: string, line: number): void => {
+    if (!code.reaches.some((r) => r.what === what && r.line === line)) code.reaches.push({ what, line })
+  }
 
   for (const statement of file.statements) {
     if (
@@ -43,8 +73,11 @@ export const readCode = (path: string, text: string): FileCode => {
       (ts.isImportDeclaration(statement) || ts.isExportDeclaration(statement)) &&
       statement.moduleSpecifier &&
       ts.isStringLiteral(statement.moduleSpecifier)
-    )
-      code.imports.push({ from: statement.moduleSpecifier.text, line: lineOf(statement), names: takenBy(statement) })
+    ) {
+      const from = statement.moduleSpecifier.text
+      code.imports.push({ from, line: lineOf(statement), names: takenBy(statement) })
+      if (reachesOut(from) && !onlyTypes(statement)) reach(`imports ${from}`, lineOf(statement))
+    }
   }
 
   // A statement's own first line, so a require deep in a file reports the
@@ -69,10 +102,20 @@ export const readCode = (path: string, text: string): FileCode => {
       if (from) {
         bound.add(call)
         code.imports.push({ from, line, names: pickedOut(node.name) })
+        if (reachesOut(from)) reach(`imports ${from}`, line)
       }
     }
     const from = asksFor(node)
-    if (from && !bound.has(node)) code.imports.push({ from, line, names: ['*'] })
+    if (from && !bound.has(node)) {
+      code.imports.push({ from, line, names: ['*'] })
+      if (reachesOut(from)) reach(`imports ${from}`, line)
+    }
+    if (ts.isCallExpression(node) && ts.isIdentifier(node.expression) && OUTSIDE_CALLS.has(node.expression.text))
+      reach(`calls ${node.expression.text}`, line)
+    if (ts.isNewExpression(node) && ts.isIdentifier(node.expression) && OUTSIDE_MADE.has(node.expression.text))
+      reach(`makes a ${node.expression.text}`, line)
+    if (ts.isPropertyAccessExpression(node) && node.name.text === 'env' && ts.isIdentifier(node.expression) && node.expression.text === 'process')
+      reach('reads the environment', line)
     node.forEachChild((child) => walk(child, line))
   }
   walk(file, 1)

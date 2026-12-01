@@ -1,8 +1,6 @@
-// codegraph: feature give-instructions in agent
-// codegraph: uses instructions, machine
-// codegraph: command instructions
-import { instructionsFor, SETUP, topics } from '../modules/instructions/index.js'
-import { olderVersion } from '../modules/machine/index.js'
+// codegraph: feature give-instructions uses instructions, machine
+import { instructionsFor, SETUP, topics } from '../modules/instructions/index.js' // codegraph: wire reads the words for the topic
+import { olderVersion } from '../modules/machine/index.js' // codegraph: wire tells whether the skills are older
 
 /** What codegraph tells an agent about one topic, or the list of topics
  *  when it asks for one there is none of. Skills older than the app are told

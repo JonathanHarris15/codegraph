@@ -1,9 +1,7 @@
-// codegraph: feature show-looking in agent
-// codegraph: uses agents, projects, sketches
-// codegraph: command looking
-import { lookingNow } from '../modules/agents/index.js'
-import { listProjects } from '../modules/projects/index.js'
-import { LOOSE, readSketch, SHARED_WITH_ME } from '../modules/sketches/index.js'
+// codegraph: feature show-looking uses agents, projects, sketches
+import { lookingNow } from '../modules/agents/index.js' // codegraph: wire reads what the person has open
+import { listProjects } from '../modules/projects/index.js' // codegraph: wire names the project
+import { LOOSE, readSketch, SHARED_WITH_ME } from '../modules/sketches/index.js' // codegraph: wire reads the open sketch
 
 /** What the person has open in the app and where they are pointing, in words an
  *  agent reads: the sketch and the level of it they are on, what is under their

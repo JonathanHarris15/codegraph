@@ -32,6 +32,42 @@ const plain = (value: string): string => {
 /** Code with its comments taken out, so a colour named in words is not one. */
 const withoutComments = (line: string): string => line.replace(/\/\*.*?\*\//g, '').replace(/(^|\s)\/\/.*$/, '$1').replace(/<!--.*?-->/g, '')
 
+/** Where a block comment opens: at the start of a line, or after a space or
+ *  a mark code puts before one, never in the middle of a path of globs. */
+const OPENS = /(^|[\s;{},(])\/\*/
+
+/** Takes the comments out of a file line by line, following a block comment
+ *  over the lines it runs across. */
+const commentReader = (): ((line: string) => string) => {
+  let open = false
+  return (line) => {
+    let kept = ''
+    let rest = line
+    while (rest) {
+      if (open) {
+        const end = rest.indexOf('*/')
+        if (end < 0) return withoutComments(kept)
+        open = false
+        rest = rest.slice(end + 2)
+        continue
+      }
+      const start = rest.match(OPENS)
+      if (!start) break
+      const at = start.index! + start[1]!.length
+      const end = rest.indexOf('*/', at + 2)
+      if (end >= 0) {
+        kept += rest.slice(0, at)
+        rest = rest.slice(end + 2)
+        continue
+      }
+      kept += rest.slice(0, at)
+      open = true
+      rest = ''
+    }
+    return withoutComments(kept + rest)
+  }
+}
+
 /** The token that has a value, preferring one that says what it is for. */
 const tokenWith = (design: DesignSystem, group: string, value: string): Token | undefined => {
   const same = design.tokens.filter((t) => t.group === group && t.value && plain(t.value) === plain(value))
@@ -117,6 +153,7 @@ export const checkDesign = (
   for (const [path, text] of files) {
     if (path === theme || !STYLED.test(path) || !componentOf.has(path)) continue
     const tags = tagsOf.get(path)!
+    const uncomment = commentReader()
     text.split(/\r?\n/).forEach((raw, i) => {
       const line = i + 1
       const why = tags.exceptions.get(line)
@@ -124,7 +161,7 @@ export const checkDesign = (
       const add = (says: string): void => {
         found.push(why ? { file: path, line, says, onPurpose: why } : { file: path, line, says })
       }
-      const code = withoutComments(raw)
+      const code = uncomment(raw)
 
       for (const colour of [...code.matchAll(HEX), ...code.matchAll(FUNCTIONAL)].map((m) => m[0])) {
         const same = tokenWith(design, 'colors', colour)

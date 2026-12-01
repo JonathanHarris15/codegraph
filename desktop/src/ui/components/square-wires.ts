@@ -1,4 +1,4 @@
-// codegraph: component map-canvas
+// codegraph: module map-canvas
 import type { Box, Side, Spot } from './map-layout.js'
 import { polygonsOf } from './shape-outline.js'
 

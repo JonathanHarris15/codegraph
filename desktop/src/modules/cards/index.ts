@@ -1,7 +1,7 @@
 // codegraph: module cards
 // codegraph: front door card, join, systemCard, withLooks, holdsWords, Card, CardField, CardWire, CardState, Level, WireEnds
-import type { CardType } from '../card-types/index.js'
-import { holdsWords, idOfName, shapeGaps, storeId, type Shape, type Store, type SystemMap } from '../reader/index.js'
+import type { CardType } from '../card-types/index.js' // codegraph: wire gives each card its type
+import { holdsWords, idOfName, shapeGaps, storeId, type Shape, type Store, type SystemMap } from '../reader/index.js' // codegraph: wire reads the map and its stores
 
 export { holdsWords }
 

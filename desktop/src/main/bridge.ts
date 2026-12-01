@@ -1,77 +1,77 @@
-// codegraph: shell
-import { ipcMain } from 'electron'
-import { addMockup } from '../features/add-mockup.js'
-import { addToMap } from '../features/add-to-map.js'
-import { agreeShallowSystem } from '../features/agree-shallow-system.js'
-import { removeFromMap } from '../features/remove-from-map.js'
-import { renameOnMap } from '../features/rename-on-map.js'
-import { changeRole } from '../features/change-role.js'
-import { changeToken } from '../features/change-token.js'
-import { commitOntology } from '../features/commit-ontology.js'
-import { saveAdr, saveTerm } from '../features/save-ontology.js'
-import { showOntology } from '../features/show-ontology.js'
-import { checkForUpdate } from '../features/check-for-update.js'
-import { reachDevServer } from '../features/reach-dev-server.js'
-import { chooseBranch } from '../features/choose-branch.js'
-import { cleanUpAgent } from '../features/clean-up-agent.js'
-import { connectAgent } from '../features/connect-agent.js'
-import { connectGithub } from '../features/connect-github.js'
-import { copySketch } from '../features/copy-sketch.js'
-import { createProject } from '../features/create-project.js'
-import { deleteFolder } from '../features/delete-folder.js'
-import { deleteProject } from '../features/delete-project.js'
-import { deleteSketch } from '../features/delete-sketch.js'
-import { dropProposal } from '../features/drop-proposal.js'
-import { editInstructions } from '../features/edit-instructions.js'
-import { fileSketch } from '../features/file-sketch.js'
-import { finishSignIn } from '../features/finish-sign-in.js'
-import { handOverProject } from '../features/hand-over-project.js'
-import { holdThings, letGoOfThings } from '../features/hold-thing.js'
-import { inviteMember } from '../features/invite-member.js'
-import { joinRoom } from '../features/join-room.js'
-import { cloneWorkingCopy } from '../features/clone-working-copy.js'
-import { forgetWorkingCopy } from '../features/forget-working-copy.js'
-import { linkSoftwareSystem } from '../features/link-software-system.js'
-import { linkWorkingCopy } from '../features/link-working-copy.js'
-import { unlinkSoftwareSystem } from '../features/unlink-software-system.js'
-import { listFolders } from '../features/list-folders.js'
-import { listGithubSoftwareSystems } from '../features/list-github-software-systems.js'
-import { listMySketches } from '../features/list-my-sketches.js'
-import { listPoints } from '../features/list-points.js'
-import { listProjects } from '../features/list-projects.js'
-import { listRevisions } from '../features/list-revisions.js'
-import { listSketches } from '../features/list-sketches.js'
-import { makeFolder } from '../features/make-folder.js'
-import { moveFolder } from '../features/move-folder.js'
-import { moveSketch } from '../features/move-sketch.js'
-import { openSketch } from '../features/open-sketch.js'
-import { putProjectOnline } from '../features/put-project-online.js'
-import { refreshGithub } from '../features/refresh-github.js'
-import { removeMember } from '../features/remove-member.js'
-import { renameFolder } from '../features/rename-folder.js'
-import { renameProject } from '../features/rename-project.js'
-import { resetInstructions } from '../features/reset-instructions.js'
-import { restoreRevision } from '../features/restore-revision.js'
-import { saveAnnotations } from '../features/save-annotations.js'
-import { saveArrangement } from '../features/save-arrangement.js'
-import { saveCardTypes } from '../features/save-card-types.js'
-import { saveSketch } from '../features/save-sketch.js'
-import { sayWhere } from '../features/say-where.js'
-import { shareSketch } from '../features/share-sketch.js'
-import { showAnnotations } from '../features/show-annotations.js'
-import { showArrangement } from '../features/show-arrangement.js'
-import { showCardTypes } from '../features/show-card-types.js'
-import { showInstructions } from '../features/show-instructions.js'
-import { showMap } from '../features/show-map.js'
-import { showSession } from '../features/show-session.js'
-import { signOutGithub } from '../features/sign-out-github.js'
-import { startSignIn } from '../features/start-sign-in.js'
-import { startSketch } from '../features/start-sketch.js'
-import { switchBranch } from '../features/switch-branch.js'
-import { watchProject } from '../features/watch-project.js'
-import { watchSketches } from '../features/watch-sketches.js'
-import { sayLooking } from '../features/say-looking.js'
-import { showAgents } from '../features/show-agents.js'
+// codegraph: trigger bridge event
+import type { IpcMain } from 'electron'
+import { addMockup } from '../features/add-mockup.js' // codegraph: wire when the window asks
+import { addToMap } from '../features/add-to-map.js' // codegraph: wire when the window asks
+import { agreeShallowSystem } from '../features/agree-shallow-system.js' // codegraph: wire when the window asks
+import { removeFromMap } from '../features/remove-from-map.js' // codegraph: wire when the window asks
+import { renameOnMap } from '../features/rename-on-map.js' // codegraph: wire when the window asks
+import { changeRole } from '../features/change-role.js' // codegraph: wire when the window asks
+import { changeToken } from '../features/change-token.js' // codegraph: wire when the window asks
+import { commitOntology } from '../features/commit-ontology.js' // codegraph: wire when the window asks
+import { saveAdr, saveTerm } from '../features/save-ontology.js' // codegraph: wire when the window asks
+import { showOntology } from '../features/show-ontology.js' // codegraph: wire when the window asks
+import { checkForUpdate } from '../features/check-for-update.js' // codegraph: wire when the window asks
+import { reachDevServer } from '../features/reach-dev-server.js' // codegraph: wire when the window asks
+import { chooseBranch } from '../features/choose-branch.js' // codegraph: wire when the window asks
+import { cleanUpAgent } from '../features/clean-up-agent.js' // codegraph: wire when the window asks
+import { connectAgent } from '../features/connect-agent.js' // codegraph: wire when the window asks
+import { connectGithub } from '../features/connect-github.js' // codegraph: wire when the window asks
+import { copySketch } from '../features/copy-sketch.js' // codegraph: wire when the window asks
+import { createProject } from '../features/create-project.js' // codegraph: wire when the window asks
+import { deleteFolder } from '../features/delete-folder.js' // codegraph: wire when the window asks
+import { deleteProject } from '../features/delete-project.js' // codegraph: wire when the window asks
+import { deleteSketch } from '../features/delete-sketch.js' // codegraph: wire when the window asks
+import { dropProposal } from '../features/drop-proposal.js' // codegraph: wire when the window asks
+import { editInstructions } from '../features/edit-instructions.js' // codegraph: wire when the window asks
+import { fileSketch } from '../features/file-sketch.js' // codegraph: wire when the window asks
+import { finishSignIn } from '../features/finish-sign-in.js' // codegraph: wire when the window asks
+import { handOverProject } from '../features/hand-over-project.js' // codegraph: wire when the window asks
+import { holdThings, letGoOfThings } from '../features/hold-thing.js' // codegraph: wire when the window asks
+import { inviteMember } from '../features/invite-member.js' // codegraph: wire when the window asks
+import { joinRoom } from '../features/join-room.js' // codegraph: wire when the window asks
+import { cloneWorkingCopy } from '../features/clone-working-copy.js' // codegraph: wire when the window asks
+import { forgetWorkingCopy } from '../features/forget-working-copy.js' // codegraph: wire when the window asks
+import { linkSoftwareSystem } from '../features/link-software-system.js' // codegraph: wire when the window asks
+import { linkWorkingCopy } from '../features/link-working-copy.js' // codegraph: wire when the window asks
+import { unlinkSoftwareSystem } from '../features/unlink-software-system.js' // codegraph: wire when the window asks
+import { listFolders } from '../features/list-folders.js' // codegraph: wire when the window asks
+import { listGithubSoftwareSystems } from '../features/list-github-software-systems.js' // codegraph: wire when the window asks
+import { listMySketches } from '../features/list-my-sketches.js' // codegraph: wire when the window asks
+import { listPoints } from '../features/list-points.js' // codegraph: wire when the window asks
+import { listProjects } from '../features/list-projects.js' // codegraph: wire when the window asks
+import { listRevisions } from '../features/list-revisions.js' // codegraph: wire when the window asks
+import { listSketches } from '../features/list-sketches.js' // codegraph: wire when the window asks
+import { makeFolder } from '../features/make-folder.js' // codegraph: wire when the window asks
+import { moveFolder } from '../features/move-folder.js' // codegraph: wire when the window asks
+import { moveSketch } from '../features/move-sketch.js' // codegraph: wire when the window asks
+import { openSketch } from '../features/open-sketch.js' // codegraph: wire when the window asks
+import { putProjectOnline } from '../features/put-project-online.js' // codegraph: wire when the window asks
+import { refreshGithub } from '../features/refresh-github.js' // codegraph: wire when the window asks
+import { removeMember } from '../features/remove-member.js' // codegraph: wire when the window asks
+import { renameFolder } from '../features/rename-folder.js' // codegraph: wire when the window asks
+import { renameProject } from '../features/rename-project.js' // codegraph: wire when the window asks
+import { resetInstructions } from '../features/reset-instructions.js' // codegraph: wire when the window asks
+import { restoreRevision } from '../features/restore-revision.js' // codegraph: wire when the window asks
+import { saveAnnotations } from '../features/save-annotations.js' // codegraph: wire when the window asks
+import { saveArrangement } from '../features/save-arrangement.js' // codegraph: wire when the window asks
+import { saveCardTypes } from '../features/save-card-types.js' // codegraph: wire when the window asks
+import { saveSketch } from '../features/save-sketch.js' // codegraph: wire when the window asks
+import { sayWhere } from '../features/say-where.js' // codegraph: wire when the window asks
+import { shareSketch } from '../features/share-sketch.js' // codegraph: wire when the window asks
+import { showAnnotations } from '../features/show-annotations.js' // codegraph: wire when the window asks
+import { showArrangement } from '../features/show-arrangement.js' // codegraph: wire when the window asks
+import { showCardTypes } from '../features/show-card-types.js' // codegraph: wire when the window asks
+import { showInstructions } from '../features/show-instructions.js' // codegraph: wire when the window asks
+import { showMap } from '../features/show-map.js' // codegraph: wire when the window asks
+import { showSession } from '../features/show-session.js' // codegraph: wire when the window asks
+import { signOutGithub } from '../features/sign-out-github.js' // codegraph: wire when the window asks
+import { startSignIn } from '../features/start-sign-in.js' // codegraph: wire when the window asks
+import { startSketch } from '../features/start-sketch.js' // codegraph: wire when the window asks
+import { switchBranch } from '../features/switch-branch.js' // codegraph: wire when the window asks
+import { watchProject } from '../features/watch-project.js' // codegraph: wire when the window asks
+import { watchSketches } from '../features/watch-sketches.js' // codegraph: wire when the window asks
+import { sayLooking } from '../features/say-looking.js' // codegraph: wire when the window asks
+import { showAgents } from '../features/show-agents.js' // codegraph: wire when the window asks
 
 /** Every feature the window may ask for, by the name it asks with. Each is
  *  its own channel, and nothing is done on the way but handing the call over;
@@ -153,7 +153,7 @@ export const FEATURES = {
 export type Features = typeof FEATURES
 
 /** The only crossing between the window and the features. */
-export const openBridge = (): void => {
+export const openBridge = (ipcMain: IpcMain): void => {
   for (const [name, feature] of Object.entries(FEATURES))
     ipcMain.handle(name, (_event, ...args: unknown[]) => (feature as (...args: unknown[]) => unknown)(...args))
   // One watch a window at a time: the project it has open.

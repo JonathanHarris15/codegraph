@@ -1,6 +1,5 @@
-// codegraph: feature open-sketch in workspace
-// codegraph: uses sketches
-import { mockupUrl, readSketch, wireStores, withNotesAsAnnotations, type Sketch, type SketchCard } from '../modules/sketches/index.js'
+// codegraph: feature open-sketch uses sketches
+import { mockupUrl, readSketch, wireStores, withNotesAsAnnotations, type Sketch, type SketchCard } from '../modules/sketches/index.js' // codegraph: wire reads the sketch and its mockups
 
 export type SketchOpened = {
   sketch: Sketch
