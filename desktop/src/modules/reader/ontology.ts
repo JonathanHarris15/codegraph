@@ -22,6 +22,28 @@ export type PointsAt = {
   says: string
 }
 
+/** One point a record can sit at, with its sentence. An end is a status
+ *  nothing moves a record out of (ADR 0043). */
+export type Status = { name: string; says: string; end: boolean }
+
+/** One named way a record goes from some statuses to others: `new` for a
+ *  record not yet made. */
+export type Move = { name: string; from: string[]; to: string[] }
+
+/** The statuses an entity's records can be in, the field that holds the
+ *  status, and the moves between them (ADR 0043). */
+export type Lifecycle = { field: string; statuses: Status[]; moves: Move[] }
+
+/** `cutting, tagging -> failed`, as a move's from and to. */
+export const readMove = (written: string): { from: string[]; to: string[] } | null => {
+  const sides = written.split('->')
+  if (sides.length !== 2) return null
+  const [from, to] = sides.map((side) => side.split(',').map((s) => s.trim()).filter(Boolean)) as [string[], string[]]
+  return from.length && to.length ? { from, to } : null
+}
+
+export const moveWords = (move: { from: string[]; to: string[] }): string => `${move.from.join(', ')} -> ${move.to.join(', ')}`
+
 /** One word a project uses for one thing (ADR 0035). */
 export type Term = {
   name: string
@@ -39,6 +61,8 @@ export type Term = {
   /** Where a copy of another repo's term came from (ADR 0036); null for a
    *  term this repo defines. */
   borrowed: { from: string; commit: string; sum: string } | null
+  /** What makes the term an entity (ADR 0043); null for a term without one. */
+  lifecycle: Lifecycle | null
 }
 
 /** A component as a rule names it: `module wardrobe`, `any queue`, `any page`. */
@@ -169,6 +193,7 @@ export const readTerm = (path: string, text: string, problems: OntologyProblem[]
     pointsAt.push({ term, howMany: HOW_MANY.includes(howMany) ? howMany : 'one', says: words(l.says) })
   }
   const from = words(h['borrowed from'])
+  const lifecycle = h.lifecycle == null ? null : readLifecycle(name, h.lifecycle, (says) => problems.push({ file: path, says }))
   const at = from.match(/^(.+?)\s*@\s*(\S+)$/)
   return {
     name,
@@ -180,6 +205,42 @@ export const readTerm = (path: string, text: string, problems: OntologyProblem[]
     settledBy: numbers(h['settled by']),
     sum: fingerprint(text),
     borrowed: from ? { from: at ? at[1]! : from, commit: at ? at[2]! : '', sum: words(h.sum) } : null,
+    lifecycle,
+  }
+}
+
+const mapping = (value: unknown): Record<string, unknown> =>
+  value && typeof value === 'object' && !Array.isArray(value) ? (value as Record<string, unknown>) : {}
+
+/** A term's lifecycle as its head writes it: the field, each status with its
+ *  sentence, the ends, and each move as `from -> to`. Only what cannot be
+ *  read is told here; whether it holds together is the check's to say. */
+const readLifecycle = (term: string, raw: unknown, tell: (says: string) => void): Lifecycle => {
+  const l = mapping(raw)
+  const field = words(l.field)
+  if (!field) tell(`${term} has a lifecycle without the field that holds its status.`)
+  const ends = wordsList(l.ends)
+  const moves: Move[] = []
+  for (const [name, written] of Object.entries(mapping(l.moves))) {
+    const move = readMove(words(written))
+    if (move) moves.push({ name, ...move })
+    else tell(`${term}'s move ${name} is not written as from -> to, like "planned -> worn".`)
+  }
+  return {
+    field,
+    statuses: Object.entries(mapping(l.statuses)).map(([name, says]) => ({ name, says: words(says), end: ends.includes(name) })),
+    moves,
+  }
+}
+
+/** A lifecycle as a term's head holds it, in the order it reads. */
+const lifecycleHead = (l: Lifecycle): Record<string, unknown> => {
+  const ends = l.statuses.filter((s) => s.end).map((s) => s.name)
+  return {
+    field: l.field,
+    statuses: Object.fromEntries(l.statuses.map((s) => [s.name, s.says])),
+    ...(ends.length ? { ends } : {}),
+    moves: Object.fromEntries(l.moves.map((m) => [m.name, moveWords(m)])),
   }
 }
 
@@ -345,6 +406,7 @@ export const writeTerm = (term: Omit<Term, 'file' | 'sum' | 'borrowed'>): string
     ['term', term.name],
     ['store', term.store],
     ['points at', term.pointsAt.map((l) => ({ term: l.term, 'how many': l.howMany, ...(l.says ? { says: l.says } : {}) }))],
+    ['lifecycle', term.lifecycle ? lifecycleHead(term.lifecycle) : null],
     ['avoid', term.avoid],
     ['settled by', term.settledBy],
   ])}\n---\n${term.says.trim()}\n`

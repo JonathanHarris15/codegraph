@@ -1,4 +1,5 @@
 // codegraph: module reader
+import { readMove } from './ontology.js'
 import type { ComponentKind } from './schema.js'
 
 /** What a file's own tags say about it (ADR 0008). */
@@ -18,6 +19,9 @@ export type FileTags = {
   /** `store X in Y`, then `inside Z` for an inner store and `from P` for
    *  the schema its shape is read from, beside this file. */
   stores: { name: string; in: string; inside: string; from: string; line: number }[]
+  /** The moves written in the file, each where its tag is (ADR 0043):
+   *  `move saveTags tagging -> staged`. */
+  moves: { name: string; from: string[]; to: string[]; line: number }[]
   /** Words for the wire made on a line, by line number from 1. */
   wires: Map<number, { to: string; words: string }>
   /** The file is where the code makes DESIGN.md's tokens (ADR 0024). */
@@ -52,6 +56,7 @@ export const readTags = (path: string, text: string): FileTags => {
     uiBlocks: [],
     frontDoor: [],
     stores: [],
+    moves: [],
     wires: new Map(),
     theme: false,
     exceptions: new Map(),
@@ -99,6 +104,10 @@ export const readTags = (path: string, text: string): FileTags => {
     else if ((match = said.match(/^front door\s+(.+)$/))) tags.frontDoor.push(...list(match[1]!))
     else if ((match = said.match(/^store\s+(\S+)\s+in\s+(\S+)(?:\s+inside\s+(\S+))?(?:\s+from\s+(\S+))?$/)))
       tags.stores.push({ name: match[1]!, in: match[2]!, inside: match[3] ?? '', from: match[4] ?? '', line: index + 1 })
+    else if ((match = said.match(/^move\s+(\S+)\s+(.+)$/)) && readMove(match[2]!))
+      tags.moves.push({ name: match[1]!, ...readMove(match[2]!)!, line: index + 1 })
+    else if (/^move\b/.test(said))
+      tags.problems.push(`${path} has a move tag the reader cannot read: "${said}". It is written move <name> <from> -> <to>.`)
     else if ((match = said.match(/^feature\s+(\S+)(?:\s+as\s+(.+?))?(?:\s+uses\s+(.+))?$/)))
       component('feature', match[1]!, { type: match[2] ?? '', uses: list(match[3] ?? '') })
     else if ((match = said.match(/^(start\s+)?page\s+(\S+)(?:\s+as\s+(.+?))?(?:\s+at\s+(\S+))?(?:\s+follows\s+(\S+))?$/)))

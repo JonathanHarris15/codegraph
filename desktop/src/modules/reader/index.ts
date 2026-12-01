@@ -1,5 +1,5 @@
 // codegraph: module reader
-// codegraph: front door DESIGN, changeToken, readDesign, DesignSystem, UiBlock, UiOption, UiState, RECIPES, Recipe, Token, TokenGroup, TokenPart, TokenTier, readMap, listPoints, pointFor, checkRepo, checkOntologyOf, checkAcrossRepos, checkAcross, borrowTerm, ONTOLOGY, termFileFor, adrFileFor, writeTerm, writeAdr, ADR_SECTIONS, OntologyMap, Term, PointsAt, HowMany, Adr, AdrSection, AdrStatus, Alternative, Rule, RepoMap, proposalProgress, measure, proposalFrom, changesAnything, blankProposal, idOfName, componentName, live, outsideId, storeId, holdsWords, PROPOSAL, PROPOSAL_FOLDER, storeName, shapeGaps, ProposedStore, ProposedField, Point, SystemMap, Component, Container, CodeFile, Store, Shape, Field, Holds, Wire, WireKind, ComponentKind, Mismatch, Proposal, ProposedContainer, ProposedComponent, ProposedWire, Progress, ProposalItem, ItemState, DrawnCard, FromDrawing
+// codegraph: front door DESIGN, changeToken, readDesign, DesignSystem, UiBlock, UiOption, UiState, RECIPES, Recipe, Token, TokenGroup, TokenPart, TokenTier, readMap, listPoints, pointFor, checkRepo, checkOntologyOf, checkAcrossRepos, checkAcross, borrowTerm, ONTOLOGY, termFileFor, adrFileFor, writeTerm, writeAdr, ADR_SECTIONS, OntologyMap, Term, PointsAt, Lifecycle, Status, Move, Entity, MoveInCode, moveWords, HowMany, Adr, AdrSection, AdrStatus, Alternative, Rule, RepoMap, proposalProgress, measure, proposalFrom, changesAnything, blankProposal, idOfName, componentName, live, outsideId, storeId, holdsWords, PROPOSAL, PROPOSAL_FOLDER, storeName, shapeGaps, ProposedStore, ProposedField, Point, SystemMap, Component, Container, CodeFile, Store, Shape, Field, Holds, Wire, WireKind, ComponentKind, Mismatch, Proposal, ProposedContainer, ProposedComponent, ProposedWire, Progress, ProposalItem, ItemState, DrawnCard, FromDrawing
 import { existsSync, readFileSync } from 'node:fs'
 import { extname, join } from 'node:path'
 import { buildMap, readFacts, type Mismatch } from './build.js'
@@ -20,9 +20,9 @@ export type { Mismatch } from './build.js'
 export { changeToken, DESIGN, readDesign } from './design.js'
 export type { UiBlock, UiOption, UiState } from './blocks.js'
 export { RECIPES } from './recipes.js'
-export { adrFileFor, borrowTerm, ONTOLOGY, termFileFor, writeAdr, writeTerm } from './ontology.js'
+export { adrFileFor, borrowTerm, moveWords, ONTOLOGY, termFileFor, writeAdr, writeTerm } from './ontology.js'
 export { ADR_SECTIONS } from './ontology.js'
-export type { Adr, AdrSection, AdrStatus, Alternative, HowMany, OntologyMap, Rule, Term, PointsAt } from './ontology.js'
+export type { Adr, AdrSection, AdrStatus, Alternative, HowMany, Lifecycle, Move, OntologyMap, Rule, Status, Term, PointsAt } from './ontology.js'
 export type { RepoMap } from './ontology-check.js'
 export type { Recipe } from './recipes.js'
 export type { DesignSystem, Token, TokenGroup, TokenPart, TokenTier } from './design.js'
@@ -31,8 +31,10 @@ export type {
   Component,
   ComponentKind,
   Container,
+  Entity,
   Field,
   Holds,
+  MoveInCode,
   Point,
   Shape,
   Store,

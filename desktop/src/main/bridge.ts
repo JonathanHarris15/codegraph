@@ -10,6 +10,7 @@ import { changeToken } from '../features/change-token.js' // codegraph: wire whe
 import { commitOntology } from '../features/commit-ontology.js' // codegraph: wire when the window asks
 import { saveAdr, saveTerm } from '../features/save-ontology.js' // codegraph: wire when the window asks
 import { showOntology } from '../features/show-ontology.js' // codegraph: wire when the window asks
+import { showEntity } from '../features/show-entity.js' // codegraph: wire when the window asks
 import { checkForUpdate } from '../features/check-for-update.js' // codegraph: wire when the window asks
 import { reachDevServer } from '../features/reach-dev-server.js' // codegraph: wire when the window asks
 import { chooseBranch } from '../features/choose-branch.js' // codegraph: wire when the window asks
@@ -100,6 +101,7 @@ export const FEATURES = {
   chooseBranch,
   changeToken,
   showOntology,
+  showEntity,
   saveTerm,
   saveAdr,
   commitOntology,

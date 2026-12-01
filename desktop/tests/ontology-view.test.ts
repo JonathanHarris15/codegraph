@@ -98,7 +98,7 @@ describe("showing a project's ontology map", () => {
 
 describe('writing the ontology map from the app', () => {
   it('writes a term on a branch of its own, never on the main line', async () => {
-    const done = await saveTerm(projectId, systemOf(web), { name: 'Pin', says: 'A note kept on top.', store: '', pointsAt: [], avoid: ['sticky'], settledBy: [] })
+    const done = await saveTerm(projectId, systemOf(web), { name: 'Pin', says: 'A note kept on top.', store: '', pointsAt: [], avoid: ['sticky'], settledBy: [], lifecycle: null })
     expect(done).toEqual({ ok: true, branch: 'ontology', file: 'codegraph/terms/pin.md', problem: '' })
     expect(git(web, 'rev-parse', '--abbrev-ref', 'HEAD')).toBe('ontology')
     expect((await showOntology(projectId)).repos[1]!.terms[0]).toEqual(
@@ -107,15 +107,15 @@ describe('writing the ontology map from the app', () => {
   })
 
   it('moves the file when a term is renamed', async () => {
-    await saveTerm(projectId, systemOf(web), { name: 'Pin', says: 'x', store: '', pointsAt: [], avoid: [], settledBy: [] })
-    await saveTerm(projectId, systemOf(web), { name: 'Pinned note', says: 'x', store: '', pointsAt: [], avoid: [], settledBy: [] }, 'Pin')
+    await saveTerm(projectId, systemOf(web), { name: 'Pin', says: 'x', store: '', pointsAt: [], avoid: [], settledBy: [], lifecycle: null })
+    await saveTerm(projectId, systemOf(web), { name: 'Pinned note', says: 'x', store: '', pointsAt: [], avoid: [], settledBy: [], lifecycle: null }, 'Pin')
     expect(existsSync(join(web, 'codegraph', 'terms', 'pin.md'))).toBe(false)
     expect(existsSync(join(web, 'codegraph', 'terms', 'pinned-note.md'))).toBe(true)
   })
 
   it('will not change a borrowed copy', async () => {
     await borrow(web, 'Note')
-    const done = await saveTerm(projectId, systemOf(web), { name: 'Note', says: 'changed', store: '', pointsAt: [], avoid: [], settledBy: [] })
+    const done = await saveTerm(projectId, systemOf(web), { name: 'Note', says: 'changed', store: '', pointsAt: [], avoid: [], settledBy: [], lifecycle: null })
     expect(done.ok).toBe(false)
     expect(done.problem).toBe('Note is borrowed from api. Change it there, then borrow it again.')
   })
@@ -130,7 +130,7 @@ describe('writing the ontology map from the app', () => {
   })
 
   it('commits what changed in codegraph/ and nothing else, and says so', async () => {
-    await saveTerm(projectId, systemOf(web), { name: 'Pin', says: 'x', store: '', pointsAt: [], avoid: [], settledBy: [] })
+    await saveTerm(projectId, systemOf(web), { name: 'Pin', says: 'x', store: '', pointsAt: [], avoid: [], settledBy: [], lifecycle: null })
     writeFileSync(join(web, 'app', 'loose.ts'), '// codegraph: tooling\n')
     const done = await commitOntology(projectId, systemOf(web), 'Pin is a term')
     expect(done.ok).toBe(true)

@@ -2,7 +2,7 @@
 import { annotationWords, readAnnotations } from '../modules/annotations/index.js' // codegraph: wire reads what people drew over the map
 import { isThere, sameFolder } from '../modules/machine/index.js' // codegraph: wire tells whether a folder is there
 import { listProjects } from '../modules/projects/index.js' // codegraph: wire finds which project links this folder
-import { DESIGN, holdsWords, live, readMap, RECIPES, type DesignSystem, type Point, type Store, type SystemMap } from '../modules/reader/index.js' // codegraph: wire reads the map
+import { DESIGN, holdsWords, live, moveWords, readMap, RECIPES, type DesignSystem, type Point, type Store, type SystemMap } from '../modules/reader/index.js' // codegraph: wire reads the map
 import { remoteOf, sameRemote } from '../modules/repo/index.js' // codegraph: wire reads the repo's github address
 import { sentenceOf } from '../modules/wording/index.js' // codegraph: wire puts each wire in a sentence
 
@@ -146,6 +146,7 @@ export const describeMap = async (repo: string, point: Point = live): Promise<st
       )
     out.push('')
   }
+  out.push(...entityWords(map, nameOf))
   if (map.problems.length) {
     out.push('Could not place:')
     for (const p of map.problems) out.push(`  ${p}`)
@@ -156,6 +157,32 @@ export const describeMap = async (repo: string, point: Point = live): Promise<st
   out.push(...recipeWords(map, nameOf))
   out.push(...annotationsOver(repo, map))
   return out.join('\n').trimEnd()
+}
+
+/** Each entity in words (ADR 0043): its store and keeping module, its
+ *  statuses with their sentences, and each move with where it is written
+ *  and what sets it off, or that it is not built yet. */
+const entityWords = (map: SystemMap, nameOf: Map<string, string>): string[] => {
+  if (!map.entities.length) return []
+  const out = ['Entities:']
+  for (const e of map.entities) {
+    const named = map.ontology.terms.find((t) => t.name === e.term)?.store ?? ''
+    const store = e.store ? nameOf.get(e.store) : named ? `the store ${named}, which is not here` : 'no store, as its term names none'
+    out.push(`  ${e.term}, kept in ${store}${e.keeper ? ` by ${nameOf.get(e.keeper)}` : ''}, its status in the field ${e.field || '(not said)'}`)
+    out.push('    Statuses:', ...e.statuses.map((s) => `      ${s.name}${s.end ? ' (an end)' : ''}${s.says ? `: ${s.says}` : ''}`))
+    out.push('    Moves:')
+    for (const m of e.moves) {
+      if (!m.at) {
+        out.push(`      ${m.name}: ${moveWords(m)}, not built: no move tag in the code says it.`)
+        continue
+      }
+      const names = (ids: string[]): string => ids.map((id) => nameOf.get(id) ?? id).join(', ')
+      const starts = [...m.triggers, ...m.pages]
+      const called = m.features.length ? `Called by ${names(m.features)}${starts.length ? `; started by ${names(starts)}` : ''}.` : 'Called by no feature yet.'
+      out.push(`      ${m.name}: ${moveWords(m)}, at ${m.at.file}:${m.at.line}. ${called}`)
+    }
+  }
+  return [...out, '']
 }
 
 /** A store and its shape, a field to a line (ADR 0023). */

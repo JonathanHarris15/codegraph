@@ -120,6 +120,14 @@ nothing else. Files with the same tag make one component.
   are the wire's words.
 - `at` gives a page its address where it has one. `start page` marks where a
   person lands.
+- `move <name> <from> -> <to>` goes on its own line just above the function,
+  in the module that keeps an entity's store, that moves a record from one
+  status to another (ADR 0043): `// codegraph: move saveTags tagging -> staged`.
+  A move from or to more than one status lists them with commas, `markFailed
+  cutting, tagging -> failed`, and `new` stands for a record not yet made. The
+  name and statuses are the ones the entity's term lists in its `lifecycle`.
+  Only the move is tagged: the features that call it, and the triggers and
+  pages that start them, are read from the map.
 - `fakes <what> because <why>` and `shape of <store>` may also appear.
 - Type declaration files (`.d.ts`) need no tag.
 

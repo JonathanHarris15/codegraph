@@ -6,6 +6,8 @@
 import { CornerDownRight, Network, Plus, Search, X } from 'lucide-react'
 import { useState } from 'react'
 import { Diff } from './changes.js'
+import type { EntityShown, Pick } from './entity.js'
+import { LifecycleSection } from './lifecycle.js'
 import {
   ADR_SECTIONS,
   adrFileOf,
@@ -166,7 +168,37 @@ const Ref = ({ words, onClick }: { words: string; onClick: () => void }) => (
   </button>
 )
 
-const TermEntry = ({ term, ontology, edits, change, onOpen, onGraph }: { term: Term; ontology: Ontology; edits: Edits; change: FileChange | undefined; onOpen: (key: string) => void; onGraph: (key: string) => void }) => {
+/** A term's entry, as the dictionary shows it and as an entity opened on the
+ *  graph shows it beside itself. There the entity's code is read, and what is
+ *  picked is shared with the graph and the small map. */
+export const TermEntry = ({
+  term,
+  ontology,
+  edits,
+  change,
+  onOpen,
+  onGraph,
+  entity,
+  nameOf: cardName,
+  pick: shared,
+  lit,
+  onPick: share,
+}: {
+  term: Term
+  ontology: Ontology
+  edits: Edits
+  change: FileChange | undefined
+  onOpen: (key: string) => void
+  onGraph: (key: string) => void
+  entity?: EntityShown['entity']
+  nameOf?: (id: string) => string
+  pick?: Pick
+  lit?: Set<string>
+  onPick?: (pick: Pick) => void
+}) => {
+  const [own, setOwn] = useState<Pick>(null)
+  const pick = share ? (shared ?? null) : own
+  const onPick = share ?? setOwn
   const locked = term.borrowed !== null
   const set = (c: Partial<Term>): void => edits.changeTerm(term.repo, term.name, c)
   const [avoid, setAvoid] = useState('')
@@ -179,7 +211,7 @@ const TermEntry = ({ term, ontology, edits, change, onOpen, onGraph }: { term: T
     <article className="od-entry ds-card" aria-label={`Term ${term.name}`}>
       <header className="od-entry-head">
         <span className="od-label od-kind od-kind--term">
-          {locked ? `Borrowed term · ${nameOf(ontology, term.repo)} ← ${nameOf(ontology, term.borrowed!.from)} @ ${term.borrowed!.commit}` : `Term · ${nameOf(ontology, term.repo)}`}
+          {locked ? `Borrowed term · ${nameOf(ontology, term.repo)} ← ${nameOf(ontology, term.borrowed!.from)} @ ${term.borrowed!.commit}` : `${term.lifecycle ? 'Entity' : 'Term'} · ${nameOf(ontology, term.repo)}`}
         </span>
         <button type="button" className="ds-button ds-button--bare" onClick={() => onGraph(termKey(term))}>
           <Network size={14} aria-hidden="true" /> Show in graph
@@ -248,6 +280,18 @@ const TermEntry = ({ term, ontology, edits, change, onOpen, onGraph }: { term: T
         </div>
       </div>
 
+      <LifecycleSection
+        lifecycle={term.lifecycle}
+        kept={Boolean(term.store)}
+        locked={locked}
+        onChange={(lifecycle) => set({ lifecycle })}
+        entity={entity}
+        nameOf={cardName}
+        pick={pick}
+        lit={lit}
+        onPick={onPick}
+      />
+
       <section className="od-section">
         <span className="ds-label">Each one points at</span>
         <table className="od-table">
@@ -308,6 +352,7 @@ const TermEntry = ({ term, ontology, edits, change, onOpen, onGraph }: { term: T
           </tbody>
         </table>
       </section>
+
 
       <FileFoot file={termFileOf(term)} change={change} />
     </article>

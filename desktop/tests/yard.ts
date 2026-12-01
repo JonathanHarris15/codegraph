@@ -408,3 +408,120 @@ export const aChurchRepo = (yard: Yard): string => {
   git(path, 'commit', '-m', 'church')
   return path
 }
+
+/** A garment, worked as Wardrobe's is: written as a lifecycle in its term,
+ *  and moved by functions in the module that keeps its store. */
+export const GARMENT_TERM = [
+  '---',
+  'term: Garment',
+  'store: garments',
+  'lifecycle:',
+  '  field: status',
+  '  statuses:',
+  '    cutting: Its photo is being cut out.',
+  '    tagging: Cut out, and being described.',
+  '    failed: Cutting or tagging gave up on it.',
+  '    staged: Described, and ready to be picked for outfits.',
+  '    merged: The duplicate check has looked at it.',
+  '  ends: [merged]',
+  '  moves:',
+  '    addPhotoGarment: new -> cutting',
+  '    saveCutout: cutting -> tagging',
+  '    saveTags: tagging -> staged',
+  '    markFailed: cutting, tagging -> failed',
+  '    sendBackToTagging: failed, staged -> tagging, cutting',
+  'avoid: [piece]',
+  '---',
+  'One piece of clothing, as the app knows it.',
+  '',
+].join('\n')
+
+/** A small Wardrobe: a garment written as an entity, moved by functions in the
+ *  module that keeps its store, from features that triggers and a page start
+ *  (ADR 0043). One feature only reads it. */
+export const aWardrobeRepo = (yard: Yard, name = 'wardrobe'): string => {
+  const repo = join(yard.path, name)
+  mkdirSync(repo, { recursive: true })
+  git(repo, 'init', '-q', '--initial-branch=main')
+  git(repo, 'config', 'user.email', 'test@example.com')
+  git(repo, 'config', 'user.name', 'Test')
+  put(repo, {
+    'codegraph.config.json': JSON.stringify({
+      projects: ['wardrobe'],
+      containers: {
+        api: { kind: 'cloud functions', says: 'The calls the app makes', folders: ['functions'] },
+        db: { kind: 'database', says: 'Keeps every garment' },
+      },
+    }),
+    'codegraph/terms/garment.md': GARMENT_TERM,
+    'functions/garments.ts': [
+      '// codegraph: module garments-manager',
+      '// codegraph: front door addPhotoGarment, saveCutout, saveTags, markFailed, readGarments',
+      '// codegraph: store garments in db',
+      '',
+      '// codegraph: move addPhotoGarment new -> cutting',
+      'export const addPhotoGarment = () => ({ status: "cutting" })',
+      '// codegraph: move saveCutout cutting -> tagging',
+      'export const saveCutout = () => ({ status: "tagging" })',
+      '',
+      '// codegraph: move saveTags tagging -> staged',
+      'export async function saveTags() { return { status: "staged" } }',
+      '// codegraph: move markFailed cutting, tagging -> failed',
+      'export const markFailed = () => ({ status: "failed" })',
+      'export const readGarments = () => []',
+      '',
+    ].join('\n'),
+    'functions/add-garment.ts': [
+      '// codegraph: feature add-garment uses garments-manager',
+      "import { addPhotoGarment } from './garments' // codegraph: wire adds the garment",
+      'export const addGarment = () => addPhotoGarment()',
+      '',
+    ].join('\n'),
+    'functions/cutting.ts': [
+      '// codegraph: feature cutting uses garments-manager',
+      "import { markFailed, saveCutout } from './garments' // codegraph: wire saves the cutout, or marks it failed",
+      'export const cut = () => saveCutout() ?? markFailed()',
+      '',
+    ].join('\n'),
+    'functions/tagging.ts': [
+      '// codegraph: feature tagging uses garments-manager',
+      "import { markFailed, saveTags } from './garments' // codegraph: wire saves the tags, or marks it failed",
+      'export const tag = () => saveTags() ?? markFailed()',
+      '',
+    ].join('\n'),
+    'functions/list-closet.ts': [
+      '// codegraph: feature list-closet uses garments-manager',
+      "import { readGarments } from './garments' // codegraph: wire reads the garments",
+      'export const listCloset = () => readGarments()',
+      '',
+    ].join('\n'),
+    'functions/api.ts': [
+      '// codegraph: trigger api command',
+      "import { addGarment } from './add-garment' // codegraph: wire hands over an add",
+      "import { listCloset } from './list-closet' // codegraph: wire hands over a listing",
+      'export const api = { addGarment, listCloset }',
+      '',
+    ].join('\n'),
+    'functions/on-photo.ts': [
+      '// codegraph: trigger photo-kept event',
+      "import { cut } from './cutting' // codegraph: wire cuts the photo out",
+      'export const onPhoto = () => cut()',
+      '',
+    ].join('\n'),
+    'functions/on-cutout.ts': [
+      '// codegraph: trigger cutout-kept event',
+      "import { tag } from './tagging' // codegraph: wire tags the cutout",
+      'export const onCutout = () => tag()',
+      '',
+    ].join('\n'),
+    'functions/upload.tsx': [
+      '// codegraph: page upload at /upload',
+      "import { addGarment } from './add-garment' // codegraph: wire adds what was picked",
+      'export const Upload = () => <button onClick={addGarment}>Add</button>',
+      '',
+    ].join('\n'),
+  })
+  git(repo, 'add', '-A')
+  git(repo, 'commit', '-q', '-m', 'A small wardrobe')
+  return repo
+}

@@ -91,6 +91,7 @@ export const OntologyMapView = ({ projectId, onClose }: { projectId: string; onC
                 pointsAt: entry.value.pointsAt,
                 avoid: entry.value.avoid,
                 settledBy: entry.value.settledBy,
+                lifecycle: entry.value.lifecycle,
               }, entry.was)
             : window.codegraph.saveAdr(projectId, systemOf(repo), (({ repo: _r, file: _f, ...adr }) => adr)(entry.value))
         void saving.then(async (done) => {
@@ -224,6 +225,7 @@ export const OntologyMapView = ({ projectId, onClose }: { projectId: string; onC
               setOpen(key)
               setView('dictionary')
             }}
+            onEntity={(repo, term) => window.codegraph.showEntity(projectId, systemOf(repo), term)}
           />
         ) : (
           <DictionaryView

@@ -54,12 +54,14 @@ gaining a lifecycle, and the ontology graph shows it as a third kind of node.
   nothing moves into, and a status nothing moves out of that is not an end. A
   move the lifecycle lists but the code does not tag is shown as not built, and
   is not a fault, so an entity can be written before its code.
-- **The entity view.** Clicking an entity on the ontology graph fades the rest,
-  and the entity opens into its statuses and moves, each move labelled with what
-  sets it off. Its dictionary entry opens on the right. On the left, a small map
-  shows only the entity's cards: its store, its module, the features, triggers
-  and pages that move it, and the modules that only read it. Picking a status or
-  a move lights the cards it runs through.
+- **The entity view.** Clicking an entity on the ontology graph takes the rest
+  of the graph away entirely, and the entity blooms out where it sits into its
+  statuses and moves, on the graph itself, each move labelled with what sets it
+  off. Its dictionary entry opens on the right. On the left, a small map of the
+  whole architecture shows the entity's cards in colour, the rest in grey: its
+  store, its module, the features, triggers and pages that move it, and the
+  ones that only read it. Picking a status, a move or a card lights what it
+  runs through, in all three.
 - **Changing the store** from an entity opens a sketch with the store on it,
   since a proposal only comes from a sketch (ADR 0020).
 

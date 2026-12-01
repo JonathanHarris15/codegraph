@@ -1,8 +1,8 @@
 // codegraph: page canvas
 import type { FileChange, OntologyShown } from '../../../features/show-ontology.js' // codegraph: wire shows the terms and decisions it returns
-import type { Adr, HowMany, Rule, Term } from '../../../modules/reader/index.js' // codegraph: wire knows what terms, rules and decisions hold
+import type { Adr, HowMany, Lifecycle, MoveInCode, Rule, Term } from '../../../modules/reader/index.js' // codegraph: wire knows what terms, rules and decisions hold
 
-export type { Adr, HowMany, Rule, Term }
+export type { Adr, HowMany, Lifecycle, MoveInCode, Rule, Term }
 export type { FileChange }
 
 /** A term or ADR as the view holds it: what the reader read, and the repo it
@@ -76,6 +76,7 @@ export const blankTerm = (repo: string, name: string): ViewTerm => ({
   settledBy: [],
   sum: '',
   borrowed: null,
+  lifecycle: null,
 })
 
 export const blankAdr = (repo: string, number: number, title: string): ViewAdr => ({

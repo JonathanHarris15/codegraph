@@ -1,7 +1,7 @@
 // codegraph: module reader
 import type { UiBlock } from './blocks.js'
 import type { DesignSystem } from './design.js'
-import type { OntologyMap } from './ontology.js'
+import type { Move, OntologyMap, Status } from './ontology.js'
 import type { Proposal } from './proposal.js'
 import type { Recipe } from './recipes.js'
 
@@ -122,6 +122,10 @@ export type Store = {
 
 export const storeId = (container: string, path: string): string => `store:${container}:${path}`
 
+/** The store a term or rule names, by its path or else its name. */
+export const storeNamed = (stores: Store[], name: string): Store | undefined =>
+  stores.find((s) => s.path === name) ?? stores.find((s) => s.name === name)
+
 /** A wire read from the code. From is a component or a store; to is a
  *  component, a container that keeps things, a store, or something outside
  *  the repo by name. */
@@ -130,6 +134,35 @@ export type Wire = {
   to: string
   kind: WireKind
   words: string
+}
+
+/** A move as the code has it: where its tag is, null when no tag says it
+ *  (not built yet), and what sets it off. Each list is of component ids. */
+export type MoveInCode = Move & {
+  at: { file: string; line: number } | null
+  /** The features that call it from the keeping module's front door. */
+  features: string[]
+  /** The triggers and pages that start or ask those features. */
+  triggers: string[]
+  pages: string[]
+}
+
+/** A term with a lifecycle, laid over the map (ADR 0043): its store, the
+ *  module that keeps it, and its moves as the code has them. */
+export type Entity = {
+  /** The term's name. */
+  term: string
+  /** The store its records are kept in; '' when the term names none here. */
+  store: string
+  /** The component that keeps that store; '' when there is none. */
+  keeper: string
+  field: string
+  statuses: Status[]
+  /** Each move the lifecycle lists, in its order. */
+  moves: MoveInCode[]
+  /** The components that reach the keeping module but call none of its
+   *  moves: the ones that only read it. */
+  readers: string[]
 }
 
 /** A software system as its code says it is, at one point. */
@@ -163,6 +196,8 @@ export type SystemMap = {
   /** Its terms and ADRs, from its codegraph folder: its part of the
    *  project's ontology map (ADR 0035). */
   ontology: OntologyMap
+  /** Its terms that have a lifecycle, each laid over its cards (ADR 0043). */
+  entities: Entity[]
 }
 
 export const outsideId = (name: string): string => `outside:${name}`

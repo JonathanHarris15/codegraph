@@ -46,6 +46,7 @@ const NAMES: Record<keyof Features, true> = {
   chooseBranch: true,
   changeToken: true,
   showOntology: true,
+  showEntity: true,
   saveTerm: true,
   saveAdr: true,
   commitOntology: true,

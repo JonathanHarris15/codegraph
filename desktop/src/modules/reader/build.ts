@@ -22,6 +22,7 @@ import { DESIGN, readDesign } from './design.js'
 import { PROPOSAL, readProposal } from './proposal.js'
 import { readPrismaShape } from './prisma.js'
 import { isOntologyFile, readOntology } from './ontology.js'
+import { readEntities } from './entities.js'
 import { readShape } from './shape.js'
 import { readTags, type FileTags } from './tags.js'
 
@@ -136,6 +137,7 @@ export const readFacts = (point: Point, files: Map<string, string>): Facts => {
     recipes: [],
     mockups: {},
     ontology: { terms: [], adrs: [] },
+    entities: [],
   }
   const facts: Facts = { map, tagsOf: new Map(), componentOf: new Map(), links: [], calls: [], reaches: [], problems }
   const unread: string[] = []
@@ -362,6 +364,7 @@ export const readFacts = (point: Point, files: Map<string, string>): Facts => {
       if (other !== page) map.wires.push({ from: page.id, to: other.id, kind: 'leads to', words: '' })
   }
 
+  map.entities = readEntities(facts)
   return done()
 }
 

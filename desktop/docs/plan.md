@@ -422,7 +422,7 @@ an entity. 11.5, 11.6 and 11.9 can then run side by side; 11.7 and 11.8 need
   that keeps a store or reaches outside its container.
 - **CG-11.3** Every feature is started by something: the check says when no
   page or trigger reaches a feature.
-- **CG-11.4** The reader reads entities: a term's `lifecycle` (the field, each
+- **CG-11.4** (done) The reader reads entities: a term's `lifecycle` (the field, each
   status with its sentence, which are ends, and each move's from and to) and
   `move` tags in code, `// codegraph: move saveTags tagging -> staged`. The map
   knows each entity's store, its keeping module, where each move is written and
@@ -432,15 +432,17 @@ an entity. 11.5, 11.6 and 11.9 can then run side by side; 11.7 and 11.8 need
   module, a move or status the lifecycle does not have, a status nothing moves
   into, and one nothing moves out of that is not an end. A move not yet tagged
   is shown as not built, not reported.
-- **CG-11.6** Entities on the ontology map: a third kind of node on the graph,
-  and a dictionary entry with the term's parts plus its lifecycle, statuses as
-  a row to pick from and moves as a table, and the cards it lives across.
-  The lifecycle is written in the dictionary like any other field.
-- **CG-11.7** The entity view: clicking an entity fades the rest of the graph
-  and opens it into its statuses and moves, each move labelled with what sets
-  it off. Its entry opens on the right, and on the left a small map of only its
-  cards. Picking a status or a move lights the cards it runs through, in all
-  three.
+- **CG-11.6** (done) Entities on the ontology map: a third kind of node on the
+  graph, a ring with a notch for each status, and a dictionary entry with the
+  term's parts plus its lifecycle, statuses as a row to pick from and moves as
+  a list, each with where it starts and lands. The lifecycle is written in the
+  dictionary like any other field.
+- **CG-11.7** (done) The entity view: clicking an entity takes the rest of the
+  graph away entirely and blooms the entity out where it sits, into its
+  statuses and moves, each move labelled with what sets it off. Its entry opens
+  on the right; on the left, a small map of the whole architecture with the
+  entity's cards in colour and the rest in grey. Picking a status, a move or a
+  card lights what it runs through, in all three. Escape goes back.
 - **CG-11.8** Change the store from an entity: opens a sketch with the store on
   it, to hand to the agent as a proposal (ADR 0020).
 - **CG-11.9** Setup finds lifecycles: the instructions find a store's status
