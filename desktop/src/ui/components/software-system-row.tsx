@@ -63,6 +63,14 @@ const SetupBadge = ({ system, project }: { system: SoftwareSystemView; project: 
         <Badge tone="warn">does not name this project</Badge>
       </span>
     )
+  if (system.setUp && system.setup.ahead)
+    return (
+      <span
+        title={`Set up for codegraph ${system.setup.version}, newer than this app. Update codegraph, so its check knows what that setup asks of the repo.`}
+      >
+        <Badge tone="warn">set up by a newer codegraph</Badge>
+      </span>
+    )
   if (system.setUp && system.setup.behind)
     return (
       <span title={olderSetup(system)}>
@@ -95,7 +103,7 @@ const SetupBadge = ({ system, project }: { system: SoftwareSystemView; project: 
 /** What hovering a repo set up by an older codegraph says (ADR 0039). */
 const olderSetup = (system: SoftwareSystemView): string =>
   [
-    system.setup.version ? `Set up by codegraph's setup ${system.setup.version}, and this app's is newer.` : 'Set up before codegraph said which setup a repo got.',
+    system.setup.version ? `Set up for codegraph ${system.setup.version}; this app's setup is newer.` : 'Set up before codegraph said which setup a repo got.',
     system.setup.leftOver.length ? `Still has ${system.setup.leftOver.join(', ')}.` : '',
     'Copy the setup prompt for your agent to set it up again.',
   ]
