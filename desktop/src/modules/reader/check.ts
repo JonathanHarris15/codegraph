@@ -54,6 +54,8 @@ export const checkFiles = (files: Map<string, string>, point: Point): Mismatch[]
       add({ ...at, says: `${Named(from)} reaches ${named(to)}; a feature never reaches another feature. Share the work through a module.` })
     else if (from.kind === 'feature' && (to.kind === 'page' || to.kind === 'trigger'))
       add({ ...at, says: `${Named(from)} reaches ${named(to)}; a feature never reaches a page or a trigger.` })
+    else if (from.kind === 'trigger' && to.kind === 'module')
+      add({ ...at, says: `${Named(from)} reaches ${named(to)}; a trigger only hands an ask to a feature. Give the work to a feature that uses ${to.name}.` })
     else if (to.kind === 'page')
       add({ ...at, says: `${Named(from)} reaches ${named(to)}; nothing reaches into a page. A part pages share is a module.` })
     else if (to.kind === 'trigger')

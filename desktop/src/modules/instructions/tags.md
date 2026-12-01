@@ -34,7 +34,11 @@ Codegraph follows C4, from the outside in.
   - **page**: what a person sees and acts through. What a person sets off on
     a page is handed to a feature; a page never does the job itself.
   - **trigger**: starts a feature without a page: a schedule, an event from
-    outside, or a command someone types.
+    outside, or a command someone types. It only hands the ask to a feature
+    and decides nothing. An API whose every call is a trigger is one trigger
+    handing to a feature per call, not one trigger doing every call's work.
+    Wiring that runs once at start, like pointing modules at their files, is
+    `tooling`.
 - **Code**: the files of a component and the names in them. No tags needed.
 
 ## The config
@@ -208,7 +212,7 @@ a tag. It helps to know what it will read:
   `leads to` are written for you, so they need none.
 - A module never reaches a feature, a page or a trigger. A feature never
   reaches another feature, a page or a trigger: work two features share goes
-  in a module. Nothing reaches into a page
+  in a module. A trigger reaches only features. Nothing reaches into a page
   or a trigger.
 - A feature's `uses` names exactly the modules it imports, and no others.
 - Every name taken from a module is on its front door, `default` included.

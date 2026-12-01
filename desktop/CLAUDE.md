@@ -30,7 +30,8 @@ near its top which one it belongs to. The code is the architecture.
   design system are modules too. They act on no feature: a page hands one
   the features it may call, as an `act` typed off `Window['codegraph']`.
 - **Triggers** start features without a page: `src/main/bridge.ts` when the
-  window asks, `src/mcp/tools.ts` when an agent does.
+  window asks, `src/mcp/tools.ts` when an agent does. A trigger only hands
+  an ask to a feature; it never reaches a module itself.
 - Starting the window (`src/main/index.ts`), the preload and the root render
   (`src/ui/main.tsx`) only start the program, so they are `tooling`. They hold
   no decisions.

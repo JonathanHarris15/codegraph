@@ -120,6 +120,20 @@ describe('checking a repo against its tags', () => {
     ])
   })
 
+  it('keeps a trigger thin: it hands every ask to a feature, and the feature uses the module', async () => {
+    const found = await checkWith({
+      'app/triggers/import.ts':
+        "// codegraph: trigger import-notes event\nimport { writeNote } from '../features/write-note' // codegraph: wire writes each note that came in\nimport { listNotes } from '../modules/notes' // codegraph: wire skips notes already kept\nexport const take = (text: string) => listNotes().length ? null : writeNote(text)\n",
+    })
+    expect(found).toEqual([
+      {
+        file: 'app/triggers/import.ts',
+        line: 3,
+        says: 'Trigger import-notes reaches module notes; a trigger only hands an ask to a feature. Give the work to a feature that uses notes.',
+      },
+    ])
+  })
+
   it('sees a reach outside the container in the code itself, not only where a tag says so', async () => {
     const found = await checkWith({
       'app/features/run.ts': [
