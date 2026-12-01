@@ -5,8 +5,9 @@
 // the architecture shows the cards it lives across; on the right, its entry.
 // Picking a status, a move or a card lights what it runs through in all three.
 import { ArrowLeft, Maximize2, PenLine, X } from 'lucide-react'
-import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react'
+import { useLayoutEffect, useRef, type RefObject } from 'react'
 import { CardsMap } from './cards-map.js'
+import { LifecycleDiagram } from './lifecycle-diagram.js'
 import { TermEntry } from './dictionary.js'
 import { lightsOf, movesOf, type EntityShown, type Laid, type Pick } from './entity.js'
 import { changeOf, termFileOf, type Edits, type Model, type ViewTerm } from './model.js'
@@ -14,7 +15,6 @@ import { changeOf, termFileOf, type Edits, type Model, type ViewTerm } from './m
 /** The room left between the two cards, in the canvas's own pixels. */
 export type Room = { left: number; right: number }
 
-const R = 12
 
 export const EntityView = ({
   term,
@@ -63,17 +63,8 @@ export const EntityView = ({
   const entity = shown?.entity ?? null
   const lit = lightsOf(pick, lifecycle, entity)
   const picking = pick !== null
-  const [out, setOut] = useState(false)
   const left = useRef<HTMLElement>(null)
   const right = useRef<HTMLElement>(null)
-
-  // Each time the lifecycle opens, everything starts on the entity and moves out to its place.
-  useEffect(() => {
-    setOut(false)
-    if (!bloom) return
-    let id = requestAnimationFrame(() => (id = requestAnimationFrame(() => setOut(true))))
-    return () => cancelAnimationFrame(id)
-  }, [bloom])
 
   // Tell the graph how much room the two cards leave, so it can fit the bloom in it.
   useLayoutEffect(() => {
@@ -86,100 +77,16 @@ export const EntityView = ({
 
   const nameOf = (id: string): string => shown?.components.find((c) => c.id === id)?.name ?? shown?.stores.find((s) => s.id === id)?.path ?? id.split(':').pop() ?? id
   const shift = { x: hub.x - laid.hub.x, y: hub.y - laid.hub.y }
-  const place = (x: number, y: number): React.CSSProperties => ({ transform: `translate(${out ? x : laid.hub.x}px, ${out ? y : laid.hub.y}px)` })
-  const status = new Map(laid.statuses.map((s) => [s.name, s]))
   const choose = (next: Pick): void => onPick(pick && next && pick.kind === next.kind && pick.name === next.name ? null : next)
-  const key = (next: Pick) => (e: React.KeyboardEvent): void => {
-    if (e.key === 'Enter' || e.key === ' ') {
-      e.preventDefault()
-      choose(next)
-    }
-  }
   const ran = movesOf(pick, lifecycle, entity)
 
   return (
     <>
       {bloom ? (
-      <svg className={picking ? 'oe-layer oe-layer--picking' : 'oe-layer'} aria-label={`${term.name}'s lifecycle`} role="group">
-        <defs>
-          <marker id="oe-tip" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
-            <path d="M0 0 10 5 0 10z" className="oe-tip" />
-          </marker>
-          <marker id="oe-tip-lit" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
-            <path d="M0 0 10 5 0 10z" className="oe-tip oe-tip--lit" />
-          </marker>
-        </defs>
+      <svg className="oe-layer" aria-label={`${term.name}'s lifecycle`} role="group">
         <g ref={layer}>
           <g transform={`translate(${shift.x} ${shift.y})`}>
-            <g className={out ? 'oe-edges oe-edges--out' : 'oe-edges'}>
-              {status.has('new') ? <line className="oe-edge oe-edge--from-entity" x1={laid.hub.x} y1={laid.hub.y + 60} x2={status.get('new')!.x} y2={status.get('new')!.y - 26} /> : null}
-              {laid.moves.flatMap((m) => {
-                const move = lifecycle.moves.find((x) => x.name === m.name)!
-                const on = lit.has(`move:${m.name}`)
-                const line = (a: { x: number; y: number }, b: { x: number; y: number }, arrow: boolean, k: string) => {
-                  const d = Math.hypot(b.x - a.x, b.y - a.y) || 1
-                  const trim = arrow ? R + 4 : 0
-                  return (
-                    <line
-                      key={k}
-                      className={`oe-edge${m.built ? '' : ' oe-edge--unbuilt'}${on ? ' oe-edge--lit' : ''}`}
-                      x1={a.x}
-                      y1={a.y}
-                      x2={b.x - ((b.x - a.x) / d) * trim}
-                      y2={b.y - ((b.y - a.y) / d) * trim}
-                      markerEnd={arrow ? `url(#${on && picking ? 'oe-tip-lit' : 'oe-tip'})` : undefined}
-                    />
-                  )
-                }
-                return [
-                  ...move.from.filter((s) => status.has(s)).map((s) => line(status.get(s)!, m, false, `${m.name}<${s}`)),
-                  ...move.to.filter((s) => status.has(s)).map((s) => line(m, status.get(s)!, true, `${m.name}>${s}`)),
-                ]
-              })}
-            </g>
-            {laid.moves.map((m) => (
-              <g
-                key={m.name}
-                className={`oe-move${m.built ? '' : ' oe-move--unbuilt'}${lit.has(`move:${m.name}`) ? ' oe-move--lit' : ''}`}
-                style={place(m.x, m.y)}
-                role="button"
-                tabIndex={0}
-                aria-label={`Move ${m.name}${m.lines.length ? `, ${m.lines.join(' ')}` : ''}`}
-                aria-pressed={pick?.kind === 'move' && pick.name === m.name}
-                onClick={() => choose({ kind: 'move', name: m.name })}
-                onKeyDown={key({ kind: 'move', name: m.name })}
-              >
-                <rect x={-m.w / 2} y={-m.h / 2} width={m.w} height={m.h} />
-                <text className="oe-move-name" y={-m.h / 2 + 16}>
-                  {m.name}
-                </text>
-                {m.lines.map((l, i) => (
-                  <text key={l} className="oe-move-by" y={-m.h / 2 + 31 + i * 13}>
-                    {l}
-                  </text>
-                ))}
-              </g>
-            ))}
-            {laid.statuses.map((s) => (
-              <g
-                key={s.name}
-                className={`oe-status${s.isNew ? ' oe-status--new' : ''}${s.end ? ' oe-status--end' : ''}${lit.has(`status:${s.name}`) ? ' oe-status--lit' : ''}`}
-                style={place(s.x, s.y)}
-                role={s.isNew ? undefined : 'button'}
-                tabIndex={s.isNew ? undefined : 0}
-                aria-label={s.isNew ? 'new: a record not made yet' : `Status ${s.name}${s.end ? ', an end' : ''}`}
-                aria-pressed={s.isNew ? undefined : pick?.kind === 'status' && pick.name === s.name}
-                onClick={s.isNew ? undefined : () => choose({ kind: 'status', name: s.name })}
-                onKeyDown={s.isNew ? undefined : key({ kind: 'status', name: s.name })}
-              >
-                {s.end ? <circle className="oe-status-end" r={R + 5} /> : null}
-                <circle className="oe-status-dot" r={s.isNew ? 7 : R} />
-                <text y={s.isNew ? -15 : s.end ? -24 : -19}>{s.name}</text>
-              </g>
-            ))}
-            <text className={out ? 'oe-field oe-field--out' : 'oe-field'} x={laid.hub.x} y={laid.hub.y + 52}>
-              status held in {lifecycle.field || '—'}
-            </text>
+            <LifecycleDiagram laid={laid} lifecycle={lifecycle} lit={lit} pick={pick} onPick={onPick} id="oe-graph" />
           </g>
         </g>
       </svg>

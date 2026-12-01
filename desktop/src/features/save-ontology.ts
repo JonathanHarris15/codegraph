@@ -49,3 +49,28 @@ export const saveAdr = async (projectId: string, systemId: string, adr: AdrDraft
   if (before && before.file !== file) removeWorkingFile(copy.path, before.file)
   return { ok: true, branch: copy.branch, file, problem: '' }
 }
+
+/** Takes a term out of a repo by taking its file away, on a branch off the
+ *  main line, so the deletion shows as a diff to commit like any edit. A
+ *  borrowed copy goes the same way. */
+export const deleteTerm = async (projectId: string, systemId: string, name: string): Promise<Saved> => {
+  const system = findProject(projectId)?.systems.find((s) => s.id === systemId)
+  const terms = system?.path ? (await readMap(system.path, live)).ontology.terms : []
+  const term = terms.find((t) => t.name.toLowerCase() === name.toLowerCase())
+  if (system?.path && !term) return refused(`There is no term called ${name} to delete.`)
+  const copy = await writableCopy(projectId, systemId)
+  if (typeof copy === 'string') return refused(copy)
+  removeWorkingFile(copy.path, term!.file)
+  return { ok: true, branch: copy.branch, file: term!.file, problem: '' }
+}
+
+/** Takes a decision out of a repo the same way, by its number. */
+export const deleteAdr = async (projectId: string, systemId: string, number: number): Promise<Saved> => {
+  const system = findProject(projectId)?.systems.find((s) => s.id === systemId)
+  const adr = system?.path ? (await readMap(system.path, live)).ontology.adrs.find((a) => a.number === number) : undefined
+  if (system?.path && !adr) return refused(`There is no ADR ${number} to delete.`)
+  const copy = await writableCopy(projectId, systemId)
+  if (typeof copy === 'string') return refused(copy)
+  removeWorkingFile(copy.path, adr!.file)
+  return { ok: true, branch: copy.branch, file: adr!.file, problem: '' }
+}

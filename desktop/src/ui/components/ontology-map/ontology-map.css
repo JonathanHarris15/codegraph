@@ -478,7 +478,7 @@
 .oe-edges--out { opacity: 1; transition-delay: 450ms; }
 .oe-edge { stroke: var(--colors-wire-line); stroke-width: 1.3; fill: none; transition: opacity 200ms; }
 .oe-edge--unbuilt { stroke-dasharray: 5 4; }
-.oe-layer--picking .oe-edge--lit { stroke: var(--colors-accent); stroke-width: 2; }
+.oe-diagram--picking .oe-edge--lit { stroke: var(--colors-accent); stroke-width: 2; }
 .oe-tip { fill: var(--colors-wire-line); }
 .oe-tip--lit { fill: var(--colors-accent); }
 .oe-move rect { fill: var(--colors-wire-chip); stroke: var(--colors-kind-module); stroke-width: 1.2; }
@@ -504,7 +504,7 @@
 }
 .oe-status--new text { font-size: var(--text-xs); font-weight: 400; fill: var(--colors-ink-faint); }
 .oe-status[aria-pressed='true'] .oe-status-dot { stroke: var(--colors-accent); stroke-width: 3; }
-.oe-layer--picking .oe-move:not(.oe-move--lit), .oe-layer--picking .oe-status:not(.oe-status--lit), .oe-layer--picking .oe-edge:not(.oe-edge--lit) { opacity: 0.22; }
+.oe-diagram--picking .oe-move:not(.oe-move--lit), .oe-diagram--picking .oe-status:not(.oe-status--lit), .oe-diagram--picking .oe-edge:not(.oe-edge--lit) { opacity: 0.22; }
 .oe-field { text-anchor: middle; font-family: var(--font-mono); font-size: var(--text-xs); fill: var(--colors-ink-faint); opacity: 0; transition: opacity 400ms 300ms; }
 .oe-field--out { opacity: 1; }
 
@@ -680,3 +680,47 @@
 .od-tile .od-chips { width: 100%; }
 .od-tile .od-chips form { width: 100%; min-width: 0; }
 .od-tile .od-chip-input.ds-input { width: 100%; max-width: 100%; box-sizing: border-box; }
+
+/* The entity itself, where the lifecycle is drawn on its own. */
+.oe-hub-ring { fill: var(--colors-kind-keep-wash); stroke: var(--colors-kind-keep); stroke-width: 1.8; }
+.oe-hub-notch { stroke: var(--colors-kind-keep); stroke-width: 2.2; }
+.oe-hub-dot { fill: var(--colors-kind-keep); }
+.oe-hub-name { text-anchor: middle; font-family: var(--font-sans); font-size: var(--text-lg); font-weight: 700; fill: var(--colors-ink-000); }
+
+/* Taking an entry away, asked beside the button. */
+.od-entry-acts { display: inline-flex; align-items: center; gap: var(--spacing-1); flex-wrap: wrap; justify-content: flex-end; }
+.od-delete { color: var(--colors-state-problem); }
+.od-delete-ask {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-2);
+  flex-wrap: wrap;
+  padding: var(--spacing-2) var(--spacing-3);
+  background: var(--colors-state-problem-wash);
+  border-left: 3px solid var(--colors-state-problem);
+  font-size: var(--text-sm);
+  color: var(--colors-ink-000);
+}
+.od-delete-ask code { font-size: var(--text-xs); }
+.ol-drop { margin-left: auto; font-size: var(--text-sm); color: var(--colors-ink-soft); }
+.ol-head .od-delete-ask { flex-basis: 100%; }
+
+/* An entity in the dictionary: its lifecycle over its small map on the left, its entry on the right. */
+.od-paper--entity { padding: var(--spacing-5); }
+.od-entity { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 560px); gap: var(--spacing-5); align-items: start; }
+.od-entity-left {
+  position: sticky;
+  top: 0;
+  height: calc(100vh - 170px);
+  display: grid;
+  grid-template-rows: minmax(0, 3fr) minmax(0, 2fr);
+  min-width: 0;
+  gap: var(--spacing-4);
+}
+.od-entity-pane.ds-card { display: flex; flex-direction: column; gap: var(--spacing-2); min-height: 0; overflow: hidden; box-shadow: var(--shadow-float); }
+.od-entity-scroll { flex: 1; min-height: 0; overflow: auto; }
+.od-entity-drawing { display: block; margin: 0 auto; flex: none; }
+.od-entity-map { flex: 1; min-height: 0; overflow: auto; }
+.od-entity-map .oc-map { max-width: 460px; margin: 0 auto; }
+.od-entity-entry .od-entry.ds-card { max-width: none; margin: 0; padding: var(--spacing-5); }
+.od-entity-entry .od-name { font-size: 28px; }

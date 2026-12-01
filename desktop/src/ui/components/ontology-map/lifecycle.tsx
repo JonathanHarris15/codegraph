@@ -63,6 +63,7 @@ const setOffSentence = (code: MoveInCode | undefined, nameOf: (id: string) => st
 
 export const LifecycleSection = ({ lifecycle, kept, locked, onChange, entity, nameOf = (id) => id.split(':').pop() ?? id, pick = null, lit, onPick = () => {} }: Props) => {
   const [status, setStatus] = useState('')
+  const [dropping, setDropping] = useState(false)
   const [editing, setEditing] = useState<{ was: string | null; name: string; from: string[]; to: string[] } | null>(null)
   if (!lifecycle) {
     if (locked || !kept) return null
@@ -168,6 +169,21 @@ export const LifecycleSection = ({ lifecycle, kept, locked, onChange, entity, na
     <section className="od-section ol" aria-label="Lifecycle">
       <div className="ol-head">
         <span className="ds-label">Lifecycle</span>
+        {locked ? null : dropping ? (
+          <span className="od-delete-ask" role="alertdialog" aria-label="Take its lifecycle away?">
+            <span>Take its lifecycle away, and make it a plain term?</span>
+            <button type="button" className="ds-button ds-button--danger" onClick={() => onChange(null)}>
+              Take it away
+            </button>
+            <button type="button" className="ds-button" onClick={() => setDropping(false)}>
+              Keep it
+            </button>
+          </span>
+        ) : (
+          <button type="button" className="ds-button ds-button--bare ol-drop" onClick={() => setDropping(true)}>
+            Make it a plain term
+          </button>
+        )}
         <label className="ol-field">
           <span className="od-quiet">status held in</span>
           <input className="ds-input od-inline od-mono" aria-label="Field that holds the status" readOnly={locked} value={lifecycle.field} placeholder="status" onChange={(e) => set({ field: e.target.value })} />

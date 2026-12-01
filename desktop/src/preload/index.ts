@@ -49,6 +49,8 @@ const NAMES: Record<keyof Features, true> = {
   showEntity: true,
   saveTerm: true,
   saveAdr: true,
+  deleteTerm: true,
+  deleteAdr: true,
   commitOntology: true,
   reachDevServer: true,
   showAnnotations: true,

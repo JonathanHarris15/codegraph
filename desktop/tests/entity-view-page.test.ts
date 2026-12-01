@@ -1,5 +1,5 @@
 // codegraph: test page canvas
-import { readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { type ElectronApplication, type Page } from 'playwright'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
@@ -26,11 +26,17 @@ const pressed = async (name: string | RegExp): Promise<string | null> => page.ge
  *  clicks it: once for its two cards, twice for its lifecycle. */
 const clickGarment = async (times: 1 | 2): Promise<void> => {
   const view = page.getByRole('region', { name: 'Ontology map' })
-  await view.getByLabel('Find in the graph').fill('Garment')
-  await page.waitForTimeout(1500)
-  const box = (await view.getByLabel('Ontology graph').boundingBox())!
-  if (times === 2) await page.mouse.dblclick(box.x + box.width / 2, box.y + box.height / 2)
-  else await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2)
+  const opened = times === 2 ? page.getByRole('group', { name: "Garment's lifecycle" }) : page.getByRole('complementary', { name: 'Across the architecture' })
+  // The graph may still be settling, so it flies to Garment again until a click lands on it.
+  for (let tries = 0; tries < 4 && !(await opened.count()); tries++) {
+    await view.getByLabel('Find in the graph').fill('')
+    await view.getByLabel('Find in the graph').fill('Garment')
+    await page.waitForTimeout(1500)
+    const box = (await view.getByLabel('Ontology graph').boundingBox())!
+    if (times === 2) await page.mouse.dblclick(box.x + box.width / 2, box.y + box.height / 2)
+    else await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2)
+    await opened.first().waitFor({ timeout: 3000 }).catch(() => undefined)
+  }
 }
 const openGarment = (): Promise<void> => clickGarment(2)
 /** Waits until the term's file says what is wanted, as the entry writes it once typing settles. */
@@ -163,6 +169,47 @@ describe('an entity opened on the ontology graph', () => {
     await page.keyboard.press('Escape')
     await page.getByRole('complementary', { name: 'Across the architecture' }).waitFor({ state: 'detached', timeout: PATIENCE })
     expect(await page.getByRole('region', { name: 'Ontology map' }).isVisible()).toBe(true)
+  })
+
+  it('keeps entities in a group of their own in the dictionary, and opens one with its lifecycle and small map beside its entry', async () => {
+    await page.getByRole('tab', { name: /Dictionary/ }).click()
+    const index = page.getByRole('navigation', { name: 'Terms and decisions' })
+    const groups = await index.locator('.od-group').allTextContents()
+    expect(groups.slice(0, 2)).toEqual(['Entities', 'Terms'])
+    await index.getByRole('button', { name: /^Garment/ }).click()
+    const drawing = page.getByRole('group', { name: "Garment's lifecycle" })
+    await drawing.waitFor({ timeout: PATIENCE })
+    await page.getByRole('region', { name: 'Across the architecture' }).getByRole('button', { name: 'trigger cutout-kept', exact: true }).waitFor({ timeout: PATIENCE })
+    await drawing.getByRole('button', { name: 'Move saveTags, cutout-kept › tagging' }).click()
+    expect(await pressed('trigger cutout-kept')).toBe('true')
+    expect(await pressed('Pick saveTags')).toBe('true')
+    await page.waitForTimeout(800)
+    await picture('entity-dictionary')
+  })
+
+  it('deletes a term, and a decision, once asked beside the button', async () => {
+    const index = page.getByRole('navigation', { name: 'Terms and decisions' })
+    await index.getByRole('button', { name: /^New term in/ }).click()
+    const entry = page.getByRole('article', { name: /^Term New term/ })
+    await entry.waitFor({ timeout: PATIENCE })
+    const name = (await entry.getAttribute('aria-label'))!.replace(/^Term /, '')
+    const file = join(repo, 'codegraph', 'terms', `${name.toLowerCase().replace(/ /g, '-')}.md`)
+    const until = Date.now() + PATIENCE
+    while (!existsSync(file) && Date.now() < until) await page.waitForTimeout(100)
+    await entry.getByRole('button', { name: 'Delete' }).click()
+    await entry.getByRole('alertdialog', { name: `Delete ${name}?` }).getByRole('button', { name: 'Delete' }).click()
+    await expect.poll(() => existsSync(file), { timeout: PATIENCE }).toBe(false)
+    await expect.poll(() => index.getByRole('button', { name: new RegExp(`^${name}`) }).count(), { timeout: PATIENCE }).toBe(0)
+
+    await index.getByRole('button', { name: /^New decision in/ }).click()
+    const adr = page.getByRole('article', { name: 'ADR 1' })
+    await adr.waitFor({ timeout: PATIENCE })
+    const adrFile = join(repo, 'codegraph', 'adr', '0001-a-new-decision.md')
+    while (!existsSync(adrFile) && Date.now() < until + PATIENCE) await page.waitForTimeout(100)
+    await adr.getByRole('button', { name: 'Delete' }).click()
+    await adr.getByRole('alertdialog', { name: 'Delete ADR 1?' }).getByRole('button', { name: 'Delete' }).click()
+    await expect.poll(() => existsSync(adrFile), { timeout: PATIENCE }).toBe(false)
+    await page.getByRole('tab', { name: /Graph/ }).click()
   })
 
   it('opens a sketch with its store on it, to change the store as a proposal', async () => {

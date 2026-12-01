@@ -149,8 +149,27 @@ export const OntologyMapView = ({
     })
   }
 
+  /** Takes an entry away: whatever is waiting to be written of it is dropped,
+   *  and its file is taken away on the branch. One never written has none. */
+  const drop = (key: string, remove: () => Promise<{ ok: boolean; problem: string }>): void => {
+    clearTimeout(timers.current.get(key))
+    timers.current.delete(key)
+    setLocal((all) => {
+      const next = new Map(all)
+      next.delete(key)
+      return next
+    })
+    setGone((g) => new Set(g).add(key))
+    void remove().then(async (done) => {
+      if (!done.ok && !/^There is no /.test(done.problem)) setProblem(done.problem)
+      await load()
+    })
+  }
+
   const edits: Edits = {
-    addTerm: (repo, name) => putTerm(termKey({ repo, name }), blankTerm(repo, name), ''),
+    addTerm: (repo, name, start = {}) => putTerm(termKey({ repo, name }), { ...blankTerm(repo, name), ...start }, ''),
+    deleteTerm: (repo, name) => drop(termKey({ repo, name }), () => window.codegraph.deleteTerm(projectId, systemOf(repo), name)),
+    deleteAdr: (repo, number) => drop(adrKey({ repo, number }), () => window.codegraph.deleteAdr(projectId, systemOf(repo), number)),
     changeTerm: (repo, name, change) => {
       const now = termNow(repo, name)
       if (now) putTerm(termKey(now.term), { ...now.term, ...change }, now.was)
@@ -247,6 +266,7 @@ export const OntologyMapView = ({
               setFocus(key)
               setView('graph')
             }}
+            onEntity={(repo, term) => window.codegraph.showEntity(projectId, systemOf(repo), term)}
           />
         )}
 

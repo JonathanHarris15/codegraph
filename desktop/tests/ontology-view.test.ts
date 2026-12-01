@@ -6,7 +6,7 @@ import { borrow } from '../src/features/borrow-term.js'
 import { commitOntology } from '../src/features/commit-ontology.js'
 import { createProject } from '../src/features/create-project.js'
 import { linkSoftwareSystem } from '../src/features/link-software-system.js'
-import { saveAdr, saveTerm } from '../src/features/save-ontology.js'
+import { deleteAdr, deleteTerm, saveAdr, saveTerm } from '../src/features/save-ontology.js'
 import { showOntology } from '../src/features/show-ontology.js'
 import { useChooser } from '../src/modules/machine/index.js'
 import { findProject, useFolder } from '../src/modules/projects/index.js'
@@ -127,6 +127,25 @@ describe('writing the ontology map from the app', () => {
     const text = readFileSync(join(web, 'codegraph', 'adr', '0001-a-note-is-kept-once.md'), 'utf8')
     expect(text).toContain('## Context\n\nNotes were saved twice.')
     expect((await showOntology(projectId)).repos[1]!.adrs[0]).toEqual(expect.objectContaining({ number: 1, title: 'A note is kept once' }))
+  })
+
+  it('deletes a term, and an ADR, by taking its file away on the branch', async () => {
+    await saveTerm(projectId, systemOf(web), { name: 'Pin', says: 'x', store: '', pointsAt: [], avoid: [], settledBy: [], lifecycle: null })
+    await saveAdr(projectId, systemOf(web), blankAdr(1, 'Notes are kept once'))
+    expect(await deleteTerm(projectId, systemOf(web), 'Pin')).toEqual({ ok: true, branch: 'ontology', file: 'codegraph/terms/pin.md', problem: '' })
+    expect(await deleteAdr(projectId, systemOf(web), 1)).toEqual({ ok: true, branch: 'ontology', file: 'codegraph/adr/0001-notes-are-kept-once.md', problem: '' })
+    expect(existsSync(join(web, 'codegraph', 'terms', 'pin.md'))).toBe(false)
+    expect(existsSync(join(web, 'codegraph', 'adr', '0001-notes-are-kept-once.md'))).toBe(false)
+    const shown = (await showOntology(projectId)).repos[1]!
+    expect(shown.terms.map((t) => t.name)).not.toContain('Pin')
+    expect(shown.adrs).toEqual([])
+  })
+
+  it('deletes a term on the main line by moving off it first, and says when there is nothing to delete', async () => {
+    const done = await deleteTerm(projectId, systemOf(api), 'Note')
+    expect(done).toEqual({ ok: true, branch: 'ontology', file: 'codegraph/terms/note.md', problem: '' })
+    expect(git(api, 'rev-parse', '--abbrev-ref', 'HEAD')).toBe('ontology')
+    expect(await deleteTerm(projectId, systemOf(api), 'Nothing')).toEqual({ ok: false, branch: '', file: '', problem: 'There is no term called Nothing to delete.' })
   })
 
   it('commits what changed in codegraph/ and nothing else, and says so', async () => {

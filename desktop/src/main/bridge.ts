@@ -8,7 +8,7 @@ import { renameOnMap } from '../features/rename-on-map.js' // codegraph: wire wh
 import { changeRole } from '../features/change-role.js' // codegraph: wire when the window asks
 import { changeToken } from '../features/change-token.js' // codegraph: wire when the window asks
 import { commitOntology } from '../features/commit-ontology.js' // codegraph: wire when the window asks
-import { saveAdr, saveTerm } from '../features/save-ontology.js' // codegraph: wire when the window asks
+import { deleteAdr, deleteTerm, saveAdr, saveTerm } from '../features/save-ontology.js' // codegraph: wire when the window asks
 import { showOntology } from '../features/show-ontology.js' // codegraph: wire when the window asks
 import { showEntity } from '../features/show-entity.js' // codegraph: wire when the window asks
 import { checkForUpdate } from '../features/check-for-update.js' // codegraph: wire when the window asks
@@ -104,6 +104,8 @@ export const FEATURES = {
   showEntity,
   saveTerm,
   saveAdr,
+  deleteTerm,
+  deleteAdr,
   commitOntology,
   reachDevServer,
   showAnnotations,

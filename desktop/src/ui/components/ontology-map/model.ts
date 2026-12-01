@@ -120,10 +120,14 @@ export const written = (a: Adr): number =>
 /** What the views can do to the ontology map. Each is written to its file in
  *  the repo's working copy, on a branch off the main line. */
 export type Edits = {
-  addTerm: (repo: string, name: string) => void
+  /** A new term, starting as it is given: an entity starts with a lifecycle. */
+  addTerm: (repo: string, name: string, start?: Partial<Term>) => void
+  /** Takes a term's file away, on the branch like any edit. */
+  deleteTerm: (repo: string, name: string) => void
   changeTerm: (repo: string, name: string, change: Partial<Term>) => void
   link: (repo: string, from: string, to: string, howMany: HowMany) => void
   unlink: (repo: string, from: string, to: string) => void
   addAdr: (repo: string, title: string) => number
   changeAdr: (repo: string, number: number, change: Partial<Adr>) => void
+  deleteAdr: (repo: string, number: number) => void
 }
