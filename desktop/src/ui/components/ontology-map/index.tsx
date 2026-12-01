@@ -21,7 +21,16 @@ const typing = (target: EventTarget | null): boolean =>
 /** How long after the last keystroke an entry is written to its file. */
 const SETTLE = 450
 
-export const OntologyMapView = ({ projectId, onClose }: { projectId: string; onClose: () => void }) => {
+export const OntologyMapView = ({
+  projectId,
+  onClose,
+  onSketchStore,
+}: {
+  projectId: string
+  onClose: () => void
+  /** Leaves the ontology map for a sketch with a repo's store on it. */
+  onSketchStore?: (systemId: string, store: { id: string; path: string; container: string }) => void
+}) => {
   const [server, setServer] = useState<Model | null>(null)
   // What has been changed here this session, by key: shown over what was read,
   // until the view closes, so a half-written entry is never undone by a reload.
@@ -91,6 +100,7 @@ export const OntologyMapView = ({ projectId, onClose }: { projectId: string; onC
                 pointsAt: entry.value.pointsAt,
                 avoid: entry.value.avoid,
                 settledBy: entry.value.settledBy,
+                lifecycle: entry.value.lifecycle,
               }, entry.was)
             : window.codegraph.saveAdr(projectId, systemOf(repo), (({ repo: _r, file: _f, ...adr }) => adr)(entry.value))
         void saving.then(async (done) => {
@@ -139,8 +149,27 @@ export const OntologyMapView = ({ projectId, onClose }: { projectId: string; onC
     })
   }
 
+  /** Takes an entry away: whatever is waiting to be written of it is dropped,
+   *  and its file is taken away on the branch. One never written has none. */
+  const drop = (key: string, remove: () => Promise<{ ok: boolean; problem: string }>): void => {
+    clearTimeout(timers.current.get(key))
+    timers.current.delete(key)
+    setLocal((all) => {
+      const next = new Map(all)
+      next.delete(key)
+      return next
+    })
+    setGone((g) => new Set(g).add(key))
+    void remove().then(async (done) => {
+      if (!done.ok && !/^There is no /.test(done.problem)) setProblem(done.problem)
+      await load()
+    })
+  }
+
   const edits: Edits = {
-    addTerm: (repo, name) => putTerm(termKey({ repo, name }), blankTerm(repo, name), ''),
+    addTerm: (repo, name, start = {}) => putTerm(termKey({ repo, name }), { ...blankTerm(repo, name), ...start }, ''),
+    deleteTerm: (repo, name) => drop(termKey({ repo, name }), () => window.codegraph.deleteTerm(projectId, systemOf(repo), name)),
+    deleteAdr: (repo, number) => drop(adrKey({ repo, number }), () => window.codegraph.deleteAdr(projectId, systemOf(repo), number)),
     changeTerm: (repo, name, change) => {
       const now = termNow(repo, name)
       if (now) putTerm(termKey(now.term), { ...now.term, ...change }, now.was)
@@ -224,6 +253,8 @@ export const OntologyMapView = ({ projectId, onClose }: { projectId: string; onC
               setOpen(key)
               setView('dictionary')
             }}
+            onEntity={(repo, term) => window.codegraph.showEntity(projectId, systemOf(repo), term)}
+            onSketchStore={onSketchStore ? (repo, store) => onSketchStore(systemOf(repo), store) : undefined}
           />
         ) : (
           <DictionaryView
@@ -235,6 +266,7 @@ export const OntologyMapView = ({ projectId, onClose }: { projectId: string; onC
               setFocus(key)
               setView('graph')
             }}
+            onEntity={(repo, term) => window.codegraph.showEntity(projectId, systemOf(repo), term)}
           />
         )}
 

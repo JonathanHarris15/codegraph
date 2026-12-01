@@ -147,7 +147,7 @@ describe("a project's ontology map", () => {
     expect(await shown(index.getByRole('region', { name: 'notes' }))).toContain('Note')
     await index.getByRole('button', { name: /Note/ }).first().click()
     const entry = page.getByRole('article', { name: 'Term Note' })
-    expect(await entry.getByLabel('What it means').inputValue()).toBe('Something a person writes down to keep.')
+    expect(await entry.getByLabel('What it means').textContent()).toBe('Something a person writes down to keep.')
     await picture('ontology-2-term')
   })
 

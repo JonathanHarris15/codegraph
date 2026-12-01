@@ -22,6 +22,7 @@ import { DESIGN, readDesign } from './design.js'
 import { PROPOSAL, readProposal } from './proposal.js'
 import { readPrismaShape } from './prisma.js'
 import { isOntologyFile, readOntology } from './ontology.js'
+import { readEntities } from './entities.js'
 import { readShape } from './shape.js'
 import { readTags, type FileTags } from './tags.js'
 
@@ -47,7 +48,9 @@ export type Mismatch = {
 }
 
 /** One import that reaches from one component into another. */
-export type Link = { path: string; line: number; from: Component; to: Component; names: string[] }
+/** One import that reaches from one component into another: the file it is
+ *  written in, the file it reaches, and whether it takes only types. */
+export type Link = { path: string; line: number; from: Component; to: Component; file: string; names: string[]; types: boolean }
 
 /** What the reader saw on the way to the map, which the check holds the
  *  code to. */
@@ -58,6 +61,11 @@ export type Facts = {
   links: Link[]
   /** Calls out of the repo, by where they are written. */
   calls: { path: string; line: number; from: Component; to: string }[]
+  /** Where a lifecycle's field is compared to words, by file (ADR 0043). */
+  compares: { path: string; line: number; field: string; words: string[] }[]
+  /** Imports from one file to another of the same component, by the file
+   *  importing; type-only imports left out. */
+  within: Map<string, string[]>
   /** Reaches out of a container read from the code itself, where no
    *  `wire to` on the same line already says what it reaches. */
   reaches: { path: string; line: number; from: Component; what: string }[]
@@ -136,8 +144,9 @@ export const readFacts = (point: Point, files: Map<string, string>): Facts => {
     recipes: [],
     mockups: {},
     ontology: { terms: [], adrs: [] },
+    entities: [],
   }
-  const facts: Facts = { map, tagsOf: new Map(), componentOf: new Map(), links: [], calls: [], reaches: [], problems }
+  const facts: Facts = { map, tagsOf: new Map(), componentOf: new Map(), links: [], within: new Map(), compares: [], calls: [], reaches: [], problems }
   const unread: string[] = []
   map.proposal = readProposal(files.get(PROPOSAL), unread)
   const design = files.get(DESIGN)
@@ -175,6 +184,8 @@ export const readFacts = (point: Point, files: Map<string, string>): Facts => {
   }
   const aliases = readAliases(files.get('tsconfig.json') ?? files.get('jsconfig.json'))
 
+  // The fields that hold an entity's status, looked for wherever they are compared.
+  const watched = new Set(map.ontology.terms.flatMap((t) => (t.lifecycle?.field ? [t.lifecycle.field] : [])))
   const tagsOf = facts.tagsOf
   const codeOf = new Map<string, FileCode>()
   const componentOf = facts.componentOf
@@ -230,7 +241,8 @@ export const readFacts = (point: Point, files: Map<string, string>): Facts => {
     component.start ||= role.start
     component.trigger ||= role.trigger
     component.frontDoor.push(...tags.frontDoor)
-    const code = readCode(path, text)
+    const code = readCode(path, text, watched)
+    for (const c of code.compares) facts.compares.push({ path, ...c })
     codeOf.set(path, code)
     component.files.push({ path, names: code.names })
     componentOf.set(path, component)
@@ -301,11 +313,12 @@ export const readFacts = (point: Point, files: Map<string, string>): Facts => {
   for (const [path, component] of componentOf) {
     const tags = tagsOf.get(path)!
     const code = codeOf.get(path)!
-    for (const { from: specifier, line, names } of code.imports) {
+    for (const { from: specifier, line, names, types } of code.imports) {
       const target = resolveImport(path, specifier, paths, aliases)
       const reached = target ? componentOf.get(target) : undefined
+      if (reached === component && !types) facts.within.set(path, [...(facts.within.get(path) ?? []), target!])
       if (!reached || reached === component) continue
-      facts.links.push({ path, line, from: component, to: reached, names })
+      facts.links.push({ path, line, from: component, to: reached, file: target!, names, types })
       const key = `${component.id}>${reached.id}`
       const wire = found.get(key) ?? {
         from: component.id,
@@ -362,6 +375,7 @@ export const readFacts = (point: Point, files: Map<string, string>): Facts => {
       if (other !== page) map.wires.push({ from: page.id, to: other.id, kind: 'leads to', words: '' })
   }
 
+  map.entities = readEntities(facts)
   return done()
 }
 

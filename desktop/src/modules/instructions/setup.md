@@ -57,12 +57,15 @@ Read the whole repo before changing any of it. Decide:
   name to the person as a shallow software system, and it becomes a card on
   their map.
 - **Reshaping**: list every place the code breaks the rules. The usual ones:
-  - a page that talks to the database or an outside service itself. Pull the
-    work out into a feature, and the storage or outside call into a module.
+  - a page that talks to the database or an outside service itself, or
+    takes a function from a module that does. Pull the work out into a
+    feature the page asks, and the storage or outside call into a module.
   - a page or feature that calls out of its container. Move the call into a
     module.
   - a helper used by many pages. Make it a module with a front door.
   - a module that imports a feature or a page. Turn the import around.
+  - a feature no page asks and no trigger starts. Wire it to what reaches it,
+    or, when nothing does, ask the person before taking it away.
 - Write `codegraph.config.json`, with `setup` set to the setup these
   instructions end by naming.
 
@@ -141,6 +144,53 @@ instead, as changes worth sketching; they become proposals.
 
 Give each store's schema to the sub-agent whose slice holds the module that
 keeps it, along with every place outside its slice that writes that store.
+That sub-agent also finds the store's lifecycle, as below.
+
+## 2c. Entities: stores whose records move through statuses
+
+Some stores keep records that change over time in a set way: a garment is
+cut, then tagged, then staged. Each such store is an **entity** (ADR 0043),
+written as a lifecycle on its term and held to the code by move tags. Find
+them once the stores have their modules and schemas:
+
+1. **Find the status field.** Look in each store's schema for a field that
+   holds one of a few values and that the code changes over a record's life:
+   `status`, `state`, `stage`, and the like. A field set once and never
+   changed, such as a kind or a colour, is not a status.
+2. **Find the moves.** In the module that keeps the store, find every
+   function that writes a new value to that field. Each is a move: what it
+   takes a record from, and what to. A function that makes a record moves it
+   from `new`. Where two functions write the same change, they are one move
+   if they answer the same ask, and two if they do not.
+3. **Write the lifecycle on the term.** Give the store's term a `lifecycle`
+   with the field, each status in one sentence, the statuses nothing moves out
+   of as `ends`, and each move as `from -> to` (call `instructions` with topic
+   `terms`). A status the field allows but nothing moves into is still
+   written: the check will say nothing moves into it, which is worth knowing.
+4. **Tag each move** just above its function, in the keeping module:
+   `// codegraph: move saveTags tagging -> staged`. Do not tag features,
+   triggers or pages: what sets each move off is read from the map.
+5. **Leave the decisions where they are.** The `map` tool lists, under each
+   entity, every place outside the keeping module that compares its status
+   (`status === 'staged'`, a switch, a query). Judge each: one that only shows
+   the status is fine; one that decides something the module should decide,
+   list for the person rather than moving it: that is a change worth
+   sketching. The list reads TypeScript and JavaScript; in other languages,
+   search for them yourself.
+
+A move the code makes outside the keeping module is a write to its store from
+outside, which step 2b already moved behind the module's front door.
+
+Then look for **hidden lifecycles**: a record whose status is spread over two
+or more fields that act as one, such as `completedAt` and `skippedAt`, or
+`published` and `closed`, or a field that is null in one stage and set in the
+next. They show where code reads the fields together to decide something: a
+function that works out a state from them, or a check that takes two of them
+at once. Also note fields that only shadow a status, set exactly when it has
+one value. Read for meaning: flags written side by side are mostly not one.
+List each for the person, with the fields, the statuses they add up to, and
+where they are written and read together. Change nothing: making one status
+of them changes the data, so it is a change worth sketching.
 
 ## 3. Clear out the old codegraph
 

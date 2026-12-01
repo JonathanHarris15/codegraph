@@ -1,5 +1,5 @@
 // codegraph: module design-system
-// codegraph: front door Badge, Button, Card, Field, Lines, Problem, Prose, Select, Sheet, ThemeSwitch, Tool, Waiting, wearTheme
+// codegraph: front door Badge, Button, Card, Field, Lines, MarkdownField, Problem, Prose, Select, Sheet, ThemeSwitch, Tool, Waiting, wearTheme
 // codegraph: ui block actions/Button
 // codegraph: ui block actions/Tool
 // codegraph: ui block actions/ThemeSwitch

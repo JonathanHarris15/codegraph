@@ -32,7 +32,8 @@ Codegraph follows C4, from the outside in.
   - **feature**: one thing a person, a schedule or an event asks for. Thin;
     gets its power from the modules it names in `uses`.
   - **page**: what a person sees and acts through. What a person sets off on
-    a page is handed to a feature; a page never does the job itself.
+    a page is handed to a feature; a page never does the job itself, and
+    never reaches a store or the outside through a module.
   - **trigger**: starts a feature without a page: a schedule, an event from
     outside, or a command someone types. It only hands the ask to a feature
     and decides nothing. An API whose every call is a trigger is one trigger
@@ -120,6 +121,14 @@ nothing else. Files with the same tag make one component.
   are the wire's words.
 - `at` gives a page its address where it has one. `start page` marks where a
   person lands.
+- `move <name> <from> -> <to>` goes on its own line just above the function,
+  in the module that keeps an entity's store, that moves a record from one
+  status to another (ADR 0043): `// codegraph: move saveTags tagging -> staged`.
+  A move from or to more than one status lists them with commas, `markFailed
+  cutting, tagging -> failed`, and `new` stands for a record not yet made. The
+  name and statuses are the ones the entity's term lists in its `lifecycle`.
+  Only the move is tagged: the features that call it, and the triggers and
+  pages that start them, are read from the map.
 - `fakes <what> because <why>` and `shape of <store>` may also appear.
 - Type declaration files (`.d.ts`) need no tag.
 
@@ -212,9 +221,19 @@ a tag. It helps to know what it will read:
   `leads to` are written for you, so they need none.
 - A module never reaches a feature, a page or a trigger. A feature never
   reaches another feature, a page or a trigger: work two features share goes
-  in a module. A trigger reaches only features. Nothing reaches into a page
-  or a trigger.
+  in a module. A trigger reaches only features. A page never takes anything
+  from a module that keeps a store or reaches outside its container, itself or
+  through the files it uses: it asks a feature. Types, and plain helpers in a
+  file that touches nothing outside, are fine. Nothing reaches into a page or
+  a trigger.
 - A feature's `uses` names exactly the modules it imports, and no others.
+- Every feature is started by something: a page asks it or a trigger starts
+  it. A feature nothing reaches is told, so it is wired or taken away.
+- Every `move` tag is in a module that keeps an entity, names a move its
+  lifecycle lists, says the same statuses, and is written once. Every status
+  has a move into it, and a move out unless it is an end; an end has none
+  out. The field is one the store has, allowing just the statuses. A move the
+  lifecycle lists with no tag yet is not built, and is not told.
 - Every name taken from a module is on its front door, `default` included.
 - Only a module reaches outside its container, and only a module keeps a
   store. The check reads this from the code as well as the tags: anything else

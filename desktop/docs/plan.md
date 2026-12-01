@@ -418,43 +418,63 @@ an entity. 11.5, 11.6 and 11.9 can then run side by side; 11.7 and 11.8 need
 - **CG-11.1** (done) A trigger only hands an ask to a feature; the check says
   when one reaches a module. Setup 0.7.0. Wardrobe's API is one trigger handing
   each call to its own feature (wardrobe-backend PR 34).
-- **CG-11.2** A page is thin too: the check says when a page reaches a module
-  that keeps a store or reaches outside its container.
-- **CG-11.3** Every feature is started by something: the check says when no
+- **CG-11.2** (done) A page is thin too: the check says when a page reaches a
+  module that keeps a store or reaches outside its container. It reads the
+  file the page takes from, and the files that one uses inside its module,
+  so types and plain helpers stay allowed.
+- **CG-11.3** (done) Every feature is started by something: the check says when no
   page or trigger reaches a feature.
-- **CG-11.4** The reader reads entities: a term's `lifecycle` (the field, each
+- **CG-11.4** (done) The reader reads entities: a term's `lifecycle` (the field, each
   status with its sentence, which are ends, and each move's from and to) and
   `move` tags in code, `// codegraph: move saveTags tagging -> staged`. The map
   knows each entity's store, its keeping module, where each move is written and
   what sets it off: the features that call it and the triggers and pages that
   start them. The MCP's `map` says them.
-- **CG-11.5** The check holds code to lifecycles: a move tag outside the keeping
-  module, a move or status the lifecycle does not have, a status nothing moves
-  into, and one nothing moves out of that is not an end. A move not yet tagged
-  is shown as not built, not reported.
-- **CG-11.6** Entities on the ontology map: a third kind of node on the graph,
-  and a dictionary entry with the term's parts plus its lifecycle, statuses as
-  a row to pick from and moves as a table, and the cards it lives across.
-  The lifecycle is written in the dictionary like any other field.
-- **CG-11.7** The entity view: clicking an entity fades the rest of the graph
-  and opens it into its statuses and moves, each move labelled with what sets
-  it off. Its entry opens on the right, and on the left a small map of only its
-  cards. Picking a status or a move lights the cards it runs through, in all
-  three.
-- **CG-11.8** Change the store from an entity: opens a sketch with the store on
-  it, to hand to the agent as a proposal (ADR 0020).
-- **CG-11.9** Setup finds lifecycles: the instructions find a store's status
-  field, write the entity's lifecycle and tag its moves in the keeping module.
-  An entity written before its code is built by the agent from its lifecycle.
-  Bumps the setup.
+- **CG-11.5** (done) The check holds code to lifecycles: a move tag outside
+  the keeping module, a move or status the lifecycle does not have, a status
+  nothing moves into, and one nothing moves out of that is not an end. It also
+  says when an end is left, a move is tagged twice or with other statuses than
+  the lifecycle, and when the field is not the store's or allows other
+  statuses. A move not yet tagged is shown as not built, not reported.
+- **CG-11.6** (done) Entities on the ontology map: a third kind of node on the
+  graph, a ring with a notch for each status, and a dictionary entry with the
+  term's parts plus its lifecycle, statuses as a row to pick from and moves as
+  a list, each with where it starts and lands. The lifecycle is written in the
+  dictionary like any other field.
+- **CG-11.7** (done) The entity view: clicking an entity takes the rest of the
+  graph away entirely and blooms the entity out where it sits, into its
+  statuses and moves, each move labelled with what sets it off. Its entry opens
+  on the right; on the left, a small map of the whole architecture with the
+  entity's cards in colour and the rest in grey. Picking a status, a move or a
+  card lights what it runs through, in all three. Escape goes back.
+- **CG-11.8** (done) Change the store from an entity: opens a sketch with the
+  store on it, in the database that keeps it, to hand to the agent as a
+  proposal (ADR 0020).
+- **CG-11.9** (done) Setup finds lifecycles: the instructions find a store's
+  status field, write the entity's lifecycle and tag its moves in the keeping
+  module. An entity written before its code is built by the agent from its
+  lifecycle. Bumps the setup to 0.8.0, which also asks for thin pages (11.2)
+  and a start for every feature (11.3).
 - **CG-11.10** (ask) Set Wardrobe's garment up as the first entity, on a branch,
-  and try it before merging.
-- **CG-11.11** [research] A status decided outside its module: can the reader
-  find a status compared by a feature or page, such as `status === 'staged'`,
-  reliably across the languages it reads, or is that an agent's job?
-- **CG-11.12** [prototype] Hidden lifecycles: two or more flags on a record
-  that together act as one status. Try finding them on Wardrobe and Mosaic, by
-  the reader and by an agent, and keep whichever finds real ones.
+  and try it before merging. Built on wardrobe-backend's local branch
+  `claude/garment-entity` (setup 0.8.0, Wardrobe's tests pass); waiting on a
+  person to try it and say whether to merge.
+- **CG-11.11** (done) [research] A status decided outside its module: can the
+  reader find a status compared by a feature or page, such as `status ===
+  'staged'`, reliably across the languages it reads, or is that an agent's
+  job? Both: the reader finds candidates in TypeScript and JavaScript well
+  once a lifecycle names the field and statuses, but cannot tell a store's
+  `status` from another's in untyped code, or a page showing a status from a
+  feature deciding on it. List them beside the entity for an agent to judge;
+  not a check rule. `docs/research/status-decided-outside-its-module.md`.
+- **CG-11.12** (done) [prototype] Hidden lifecycles: two or more flags on a
+  record that together act as one status. Tried on Wardrobe and Mosaic by the
+  reader and by an agent; the agent found nine real ones, the reader two of
+  eighteen. Kept the agent: setup asks it to list them for the person.
+  `docs/research/hidden-lifecycles.md`.
+- **CG-11.13** (done) The map lists each entity's status compared outside
+  its keeping module, Firestore queries included, for the agent to judge in
+  setup and the person to see on the small map (marked ≠). From 11.11.
 
 **Try it:** open Wardrobe's ontology map, click Garment, pick `tagging`, and
 see `saveTags` light up on the small map from the `tag-garment` trigger

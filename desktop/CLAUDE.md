@@ -25,7 +25,8 @@ near its top which one it belongs to. The code is the architecture.
   Each is thin, names the modules it `uses`, and returns what the page shows.
 - **Pages** (`src/ui/pages/`, and the files in `src/ui/components/` only
   one page shows) are how a person reaches features. A page acts on
-  features through `window.codegraph` and never does the job itself.
+  features through `window.codegraph` and never does the job itself; it
+  never takes from a module that keeps a store or reaches outside.
 - **Shared parts of pages** (`src/ui/components/`, tagged `module`) and the
   design system are modules too. They act on no feature: a page hands one
   the features it may call, as an `act` typed off `Window['codegraph']`.

@@ -5,11 +5,14 @@
 // and play with than to work in; the dictionary is where the writing happens
 // (ADR 0038).
 import { BookOpen, Search } from 'lucide-react'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Prose } from '../../design-system/prose.js'
+import { layOut, setOffWords, type EntityShown, type Pick } from './entity.js'
+import { EntityView, type Room } from './entity-view.js'
 import { adrKey, findingsOf, nameOf, termKey, type Edits, type Model } from './model.js'
 
-type Kind = 'term' | 'word' | 'borrowed' | 'adr'
+/** A term with a lifecycle is an entity, the third kind of node (ADR 0043). */
+type Kind = 'term' | 'word' | 'borrowed' | 'adr' | 'entity'
 type GNode = {
   id: string
   kind: Kind
@@ -18,6 +21,8 @@ type GNode = {
   status: string
   says: string
   tone: 'problem' | 'waiting' | ''
+  /** How many statuses an entity has: a notch on its ring for each. */
+  statuses: number
   degree: number
   x: number
   y: number
@@ -35,17 +40,18 @@ const shape = (o: Model): { nodes: Omit<GNode, 'x' | 'y' | 'vx' | 'vy' | 'phase'
       const found = findingsOf(o, termKey(t))[0]
       return {
         id: termKey(t),
-        kind: (t.borrowed ? 'borrowed' : t.store ? 'term' : 'word') as Kind,
+        kind: (t.borrowed ? 'borrowed' : t.lifecycle ? 'entity' : t.store ? 'term' : 'word') as Kind,
         name: t.name,
         repo: t.repo,
         status: '',
         says: t.says,
         tone: found?.tone ?? ('' as const),
+        statuses: t.lifecycle?.statuses.length ?? 0,
       }
     }),
     ...o.adrs.map((a) => {
       const found = findingsOf(o, adrKey(a))[0]
-      return { id: adrKey(a), kind: 'adr' as Kind, name: `${a.number}. ${a.title}`, repo: a.repo, status: a.status, says: a.decision, tone: found?.tone ?? ('' as const) }
+      return { id: adrKey(a), kind: 'adr' as Kind, name: `${a.number}. ${a.title}`, repo: a.repo, status: a.status, says: a.decision, tone: found?.tone ?? ('' as const), statuses: 0 }
     }),
   ]
   const has = new Set(nodes.map((n) => n.id))
@@ -122,7 +128,31 @@ const bubble = (ctx: CanvasRenderingContext2D, hull: P[], pad: number): void => 
 /** How soon a second click must follow the first to open the node. */
 const DOUBLE_CLICK_MS = 500
 
-const radius = (n: GNode): number => (n.kind === 'adr' ? 7 + Math.min(n.degree, 6) : n.kind === 'borrowed' ? 6 : 6 + Math.min(n.degree, 6) * 1.6)
+const radius = (n: GNode): number =>
+  n.kind === 'adr' ? 7 + Math.min(n.degree, 6) : n.kind === 'borrowed' ? 6 : n.kind === 'entity' ? 12 + Math.min(n.degree, 6) : 6 + Math.min(n.degree, 6) * 1.6
+
+/** An entity: a term's dot inside a ring with a notch for each status. */
+const entityNode = (ctx: CanvasRenderingContext2D, n: GNode, r: number, ink: string, wash: string): void => {
+  ctx.fillStyle = wash
+  ctx.strokeStyle = ink
+  ctx.lineWidth = 1.8
+  ctx.beginPath()
+  ctx.arc(n.x, n.y, r, 0, Math.PI * 2)
+  ctx.fill()
+  ctx.stroke()
+  ctx.lineWidth = 2.2
+  ctx.beginPath()
+  for (let i = 0; i < n.statuses; i++) {
+    const a = -Math.PI / 2 + (i * 2 * Math.PI) / n.statuses
+    ctx.moveTo(n.x + Math.cos(a) * (r - 5), n.y + Math.sin(a) * (r - 5))
+    ctx.lineTo(n.x + Math.cos(a) * (r + 4), n.y + Math.sin(a) * (r + 4))
+  }
+  ctx.stroke()
+  ctx.fillStyle = ink
+  ctx.beginPath()
+  ctx.arc(n.x, n.y, r * 0.4, 0, Math.PI * 2)
+  ctx.fill()
+}
 
 /** The colours of the design system, read from the page so the graph follows
  *  the theme. */
@@ -158,12 +188,18 @@ export const GraphView = ({
   edits,
   focus,
   onOpen,
+  onEntity,
+  onSketchStore,
 }: {
   ontology: Model
   edits: Edits
   /** A node to fly to when the view opens. */
   focus: string
   onOpen: (key: string) => void
+  /** Reads an entity's code, for the view it opens into. */
+  onEntity: (repo: string, term: string) => Promise<EntityShown>
+  /** Opens a sketch with a store of a repo on it. */
+  onSketchStore?: (repo: string, store: { id: string; path: string; container: string }) => void
 }) => {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const nodes = useRef(new Map<string, GNode>())
@@ -175,7 +211,7 @@ export const GraphView = ({
   const pickedRef = useRef(focus)
   const lastClick = useRef({ id: '', at: 0 })
   pickedRef.current = picked
-  const [show, setShow] = useState({ terms: true, decisions: true, borrowed: true })
+  const [show, setShow] = useState({ terms: true, entities: true, decisions: true, borrowed: true })
   const showRef = useRef(show)
   showRef.current = show
   const [query, setQuery] = useState('')
@@ -188,6 +224,21 @@ export const GraphView = ({
   const spreadRef = useRef(1)
   spreadRef.current = spread
   const [, rerender] = useState(0)
+  // The entity opened, by its node; what its code says; and what is picked in it.
+  const [entity, setEntity] = useState('')
+  const entityRef = useRef('')
+  entityRef.current = entity
+  // One click opens an entity's two cards over the graph as it is; a double
+  // click opens its lifecycle, the rest of the graph gone.
+  const [bloom, setBloom] = useState(false)
+  const bloomRef = useRef(false)
+  bloomRef.current = bloom
+  const [shown, setShown] = useState<EntityShown | null>(null)
+  const [pick, setPick] = useState<Pick>(null)
+  /** How far the rest of the graph has faded away, and where it is going. */
+  const fade = useRef({ now: 0, to: 0 })
+  const layer = useRef<SVGGElement>(null)
+  const before = useRef({ tx: -40, ty: 0, tk: 1.15 })
 
   const graph = useMemo(() => shape(ontology), [ontology])
   // Each repo gathers round a home of its own, spread across the paper.
@@ -219,7 +270,13 @@ export const GraphView = ({
   }, [graph])
 
   const visible = (n: GNode): boolean =>
-    n.kind === 'adr' ? showRef.current.decisions : n.kind === 'borrowed' ? showRef.current.borrowed : showRef.current.terms
+    n.kind === 'adr'
+      ? showRef.current.decisions
+      : n.kind === 'borrowed'
+        ? showRef.current.borrowed
+        : n.kind === 'entity'
+          ? showRef.current.entities || n.id === entityRef.current
+          : showRef.current.terms
 
   // Fly to the node the view was opened on.
   useEffect(() => {
@@ -255,7 +312,8 @@ export const GraphView = ({
       const byId = nodes.current
       const live = motionRef.current
       // Forces: everything pushes everything, links pull, each repo has a home.
-      const alpha = Math.max(heat.current, live ? 0.06 : 0)
+      // While an entity is open the graph holds still under it.
+      const alpha = bloomRef.current ? 0 : Math.max(heat.current, live ? 0.06 : 0)
       if (alpha > 0) {
         for (let i = 0; i < all.length; i++)
           for (let j = i + 1; j < all.length; j++) {
@@ -319,6 +377,9 @@ export const GraphView = ({
       v.x += (v.tx - v.x) * 0.14
       v.y += (v.ty - v.y) * 0.14
       v.k += (v.tk - v.k) * 0.14
+      const f = fade.current
+      f.now += (f.to - f.now) * 0.12
+      if (Math.abs(f.to - f.now) < 0.002) f.now = f.to
 
       if (frame++ % 30 === 0) colours = palette(canvas)
       draw(ctx, canvas, colours, t, all)
@@ -335,30 +396,59 @@ export const GraphView = ({
       ctx.fillRect(0, 0, w, h)
 
       // Drafting paper that moves with the view: fine lines, every fifth stronger.
-      const pitch = 24 * v.k
-      const ox = w / 2 + v.x
-      const oy = h / 2 + v.y
-      for (const [every, colour] of [
-        [1, c.minor],
-        [5, c.major],
-      ] as const) {
-        const gap = pitch * every
-        if (gap < 6) continue
-        ctx.strokeStyle = colour
-        ctx.lineWidth = 1
-        ctx.beginPath()
-        for (let x = ((ox % gap) + gap) % gap; x < w; x += gap) {
-          ctx.moveTo(Math.round(x) + 0.5, 0)
-          ctx.lineTo(Math.round(x) + 0.5, h)
+      const paper = (): void => {
+        const pitch = 24 * v.k
+        const ox = w / 2 + v.x
+        const oy = h / 2 + v.y
+        for (const [every, colour] of [
+          [1, c.minor],
+          [5, c.major],
+        ] as const) {
+          const gap = pitch * every
+          if (gap < 6) continue
+          ctx.strokeStyle = colour
+          ctx.lineWidth = 1
+          ctx.beginPath()
+          for (let x = ((ox % gap) + gap) % gap; x < w; x += gap) {
+            ctx.moveTo(Math.round(x) + 0.5, 0)
+            ctx.lineTo(Math.round(x) + 0.5, h)
+          }
+          for (let y = ((oy % gap) + gap) % gap; y < h; y += gap) {
+            ctx.moveTo(0, Math.round(y) + 0.5)
+            ctx.lineTo(w, Math.round(y) + 0.5)
+          }
+          ctx.stroke()
         }
-        for (let y = ((oy % gap) + gap) % gap; y < h; y += gap) {
-          ctx.moveTo(0, Math.round(y) + 0.5)
-          ctx.lineTo(w, Math.round(y) + 0.5)
-        }
-        ctx.stroke()
       }
+      paper()
+      layer.current?.setAttribute('transform', `translate(${w / 2 + v.x} ${h / 2 + v.y}) scale(${v.k})`)
+      const gone = fade.current.now
+      const world = (): void => ctx.setTransform(dpr * v.k, 0, 0, dpr * v.k, dpr * (w / 2 + v.x), dpr * (h / 2 + v.y))
+      world()
+      if (gone < 0.995) drawGraph(ctx, c, t, all, v)
+      // An entity open: the rest of the graph fades right away, leaving only it on the paper.
+      if (gone > 0) {
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
+        ctx.globalAlpha = gone
+        ctx.fillStyle = c.paper
+        ctx.fillRect(0, 0, w, h)
+        paper()
+        ctx.globalAlpha = 1
+        const n = nodes.current.get(entityRef.current)
+        if (n) {
+          world()
+          entityNode(ctx, n, radius(n), c.term, c.termWash)
+          ctx.font = `700 ${14 / Math.max(0.8, Math.sqrt(v.k))}px ${c.sans}`
+          ctx.fillStyle = c.ink
+          ctx.textAlign = 'center'
+          ctx.textBaseline = 'top'
+          ctx.fillText(n.name, n.x, n.y + radius(n) + 8)
+          ctx.textBaseline = 'alphabetic'
+        }
+      }
+    }
 
-      ctx.setTransform(dpr * v.k, 0, 0, dpr * v.k, dpr * (w / 2 + v.x), dpr * (h / 2 + v.y))
+    const drawGraph = (ctx: CanvasRenderingContext2D, c: ReturnType<typeof palette>, t: number, all: GNode[], v: { k: number }): void => {
       const byId = nodes.current
       const focusId = pointer.current.drag || pointer.current.hover || pickedRef.current
       const near = new Set<string>()
@@ -471,7 +561,8 @@ export const GraphView = ({
         ctx.lineWidth = 1.6
         ctx.strokeStyle = colour
         ctx.fillStyle = colour
-        if (n.kind === 'adr') {
+        if (n.kind === 'entity') entityNode(ctx, n, r, c.term, c.termWash)
+        else if (n.kind === 'adr') {
           const s = r * 1.7
           ctx.setLineDash(n.status === 'proposed' ? [3, 2] : [])
           if (n.status === 'accepted') ctx.fillRect(n.x - s / 2, n.y - s / 2, s, s)
@@ -540,6 +631,106 @@ export const GraphView = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
+  /** Opens an entity's two cards, its small map and its entry, over the
+   *  graph as it is, and reads its code for them. */
+  const openEntity = (id: string): void => {
+    const n = nodes.current.get(id)
+    if (!n || entityRef.current === id) return
+    setPick(null)
+    setShown(null)
+    setPicked(id)
+    setEntity(id)
+    void onEntity(n.repo, n.name).then((read) => {
+      if (entityRef.current === id) setShown(read)
+    })
+  }
+  /** Opens its lifecycle where it sits: the rest of the graph goes. */
+  const bloomEntity = (): void => {
+    const n = nodes.current.get(entityRef.current)
+    if (!n || bloomRef.current) return
+    const { tx, ty, tk } = view.current
+    before.current = { tx, ty, tk }
+    n.held = true
+    setPick(null)
+    setBloom(true)
+    fade.current.to = 1
+  }
+  /** Back to the graph from the lifecycle, the two cards still open. */
+  const unbloom = useCallback((): void => {
+    const n = nodes.current.get(entityRef.current)
+    if (n) n.held = false
+    setBloom(false)
+    setPick(null)
+    fade.current.to = 0
+    Object.assign(view.current, before.current)
+    heat.current = Math.max(heat.current, 0.2)
+  }, [])
+  const closeEntity = useCallback((): void => {
+    if (bloomRef.current) unbloom()
+    setEntity('')
+    setShown(null)
+    setPick(null)
+    setPicked('')
+  }, [unbloom])
+
+  // Escape steps back, the lifecycle first and then the cards, before it closes the ontology map.
+  useEffect(() => {
+    if (!entity) return
+    const keys = (e: KeyboardEvent): void => {
+      const typing = e.target instanceof HTMLElement && (e.target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target.tagName))
+      if (e.key !== 'Escape' || typing) return
+      e.stopImmediatePropagation()
+      if (bloomRef.current) unbloom()
+      else closeEntity()
+    }
+    window.addEventListener('keydown', keys, true)
+    return () => window.removeEventListener('keydown', keys, true)
+  }, [entity, closeEntity, unbloom])
+
+  const term = entity ? ontology.terms.find((t) => termKey(t) === entity) : undefined
+  // An entity that loses its lifecycle, or its term, is no longer open.
+  useEffect(() => {
+    if (entity && !term?.lifecycle) closeEntity()
+  }, [entity, term, closeEntity])
+
+  const nameOfCard = (id: string): string => shown?.components.find((c) => c.id === id)?.name ?? shown?.stores.find((s) => s.id === id)?.path ?? id.split(':').pop() ?? id
+  const laid = useMemo(
+    () =>
+      term?.lifecycle
+        ? layOut(
+            term.lifecycle,
+            (name) => (shown?.entity ? setOffWords(shown.entity.moves.find((m) => m.name === name) ?? { name, from: [], to: [], at: null, features: [], triggers: [], pages: [] }, nameOfCard) : []),
+            (name) => Boolean(!shown?.entity || shown.entity.moves.find((m) => m.name === name)?.at),
+          )
+        : null,
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [term?.lifecycle, shown],
+  )
+
+  /** Fits the lifecycle into the room the two cards leave; with only the
+   *  cards open, moves the entity out from under them if it is hidden. */
+  const fitEntity = (room: Room): void => {
+    const n = nodes.current.get(entityRef.current)
+    const box = canvasRef.current?.getBoundingClientRect()
+    if (!n || !box || !laid) return
+    if (!bloomRef.current) {
+      const v = view.current
+      const sx = box.width / 2 + v.tx + n.x * v.tk
+      if (sx < room.left + 24 || sx > room.right - 24) v.tx += (room.left + room.right) / 2 - sx
+      return
+    }
+    const left = room.left + 24
+    const right = room.right - 24 > left + 200 ? room.right - 24 : box.width - 24
+    const top = 64
+    const bottom = box.height - 56
+    const b = laid.bounds
+    // Never so small the words cannot be read; a bloom bigger than the room can be panned.
+    const k = Math.min(1.25, Math.max(0.6, Math.min((right - left) / b.w, (bottom - top) / b.h)))
+    const cx = n.x + b.x - laid.hub.x + b.w / 2
+    const cy = n.y + b.y - laid.hub.y + b.h / 2
+    Object.assign(view.current, { tk: k, tx: (left + right) / 2 - box.width / 2 - cx * k, ty: (top + bottom) / 2 - box.height / 2 - cy * k })
+  }
+
   /** Where on the graph a point of the window is. */
   const toWorld = (clientX: number, clientY: number): { x: number; y: number } => {
     const box = canvasRef.current!.getBoundingClientRect()
@@ -551,7 +742,8 @@ export const GraphView = ({
 
   const down = (e: React.PointerEvent<HTMLCanvasElement>): void => {
     const at = toWorld(e.clientX, e.clientY)
-    const hit = nodeAt(at)
+    // With a lifecycle open, the paper only pans; nothing else is there to take hold of.
+    const hit = bloomRef.current ? undefined : nodeAt(at)
     const start = { x: e.clientX, y: e.clientY, vx: view.current.tx, vy: view.current.ty }
     let moved = false
     if (hit && e.shiftKey && hit.kind === 'term') pointer.current.linking = hit.id
@@ -596,12 +788,23 @@ export const GraphView = ({
           // between the two clicks still opens.
           const last = lastClick.current
           lastClick.current = { id: hit.id, at: u.timeStamp }
-          if (last.id === hit.id && u.timeStamp - last.at < DOUBLE_CLICK_MS) {
-            lastClick.current = { id: '', at: 0 }
-            onOpen(hit.id)
-          } else setPicked(hit.id === pickedRef.current ? '' : hit.id)
+          const twice = last.id === hit.id && u.timeStamp - last.at < DOUBLE_CLICK_MS
+          if (twice) lastClick.current = { id: '', at: 0 }
+          if (hit.kind === 'entity') {
+            // An entity: once for its cards, twice for its lifecycle.
+            openEntity(hit.id)
+            if (twice) bloomEntity()
+          } else if (twice) onOpen(hit.id)
+          else {
+            if (entityRef.current) closeEntity()
+            setPicked(hit.id === pickedRef.current ? '' : hit.id)
+          }
         }
-      } else if (!moved) setPicked('')
+      } else if (!moved) {
+        if (bloomRef.current) setPick(null)
+        else if (entityRef.current) closeEntity()
+        else setPicked('')
+      }
       heat.current = Math.max(heat.current, 0.3)
     }
     window.addEventListener('pointermove', move)
@@ -609,7 +812,7 @@ export const GraphView = ({
   }
 
   const hover = (e: React.PointerEvent<HTMLCanvasElement>): void => {
-    const hit = nodeAt(toWorld(e.clientX, e.clientY))
+    const hit = bloomRef.current ? undefined : nodeAt(toWorld(e.clientX, e.clientY))
     const id = hit?.id ?? ''
     if (id !== pointer.current.hover) {
       pointer.current.hover = id
@@ -631,13 +834,17 @@ export const GraphView = ({
 
   const findOne = (words: string): void => {
     setQuery(words)
-    const hit = [...nodes.current.values()].find((n) => words.trim() && n.name.toLowerCase().includes(words.trim().toLowerCase()))
+    const want = words.trim().toLowerCase()
+    const all = [...nodes.current.values()]
+    // A node named just so comes before one whose name only holds the words.
+    const hit = want ? (all.find((n) => n.name.toLowerCase() === want) ?? all.find((n) => n.name.toLowerCase().includes(want))) : undefined
     if (hit) Object.assign(view.current, { tx: -hit.x * 1.3, ty: -hit.y * 1.3, tk: 1.3 })
   }
 
-  const node = picked ? nodes.current.get(picked) : undefined
-  const term = node ? ontology.terms.find((t) => termKey(t) === node.id) : undefined
+  const node = picked && !entity ? nodes.current.get(picked) : undefined
+  const pickedTerm = node ? ontology.terms.find((t) => termKey(t) === node.id) : undefined
   const adr = node ? ontology.adrs.find((a) => adrKey(a) === node.id) : undefined
+  const hub = entity ? nodes.current.get(entity) : undefined
 
   return (
     <div className="og">
@@ -650,16 +857,38 @@ export const GraphView = ({
         onWheel={wheel}
       />
 
-      <div className="og-find">
+      {entity && term && laid && hub ? (
+        <EntityView
+          term={term}
+          ontology={ontology}
+          edits={edits}
+          shown={shown}
+          laid={laid}
+          hub={{ x: hub.x, y: hub.y }}
+          layer={layer}
+          pick={pick}
+          onPick={setPick}
+          onRoom={fitEntity}
+          onClose={closeEntity}
+          bloom={bloom}
+          onBloom={bloomEntity}
+          onUnbloom={unbloom}
+          onOpen={onOpen}
+          onSketchStore={onSketchStore ? (store) => onSketchStore(term.repo, store) : undefined}
+        />
+      ) : null}
+
+      <div className="og-find" hidden={bloom}>
         <Search size={14} aria-hidden="true" />
         <input aria-label="Find in the graph" placeholder="Find a term or decision" value={query} onChange={(e) => findOne(e.target.value)} />
       </div>
 
-      <div className="og-controls" aria-label="What the graph shows">
+      <div className="og-controls" aria-label="What the graph shows" hidden={bloom}>
         <span className="og-label">Show</span>
         {(
           [
             ['terms', 'Terms'],
+            ['entities', 'Entities'],
             ['decisions', 'Decisions'],
             ['borrowed', 'Borrowed'],
           ] as const
@@ -689,12 +918,14 @@ export const GraphView = ({
         </button>
       </div>
 
-      <p className="og-hint">Drag to pull · Shift-drag from a term to wire it · Double-click to open</p>
+      <p className="og-hint" hidden={bloom}>
+        Drag to pull · Shift-drag from a term to wire it · Double-click to open, an entity into its lifecycle
+      </p>
 
-      {node && (term || adr) ? (
+      {node && (pickedTerm || adr) ? (
         <aside className="og-card ds-card" aria-label={node.name}>
           <span className="og-label">
-            {adr ? `ADR ${adr.number} · ${adr.status}` : term?.borrowed ? 'Borrowed term' : 'Term'} · {nameOf(ontology, node.repo)}
+            {adr ? `ADR ${adr.number} · ${adr.status}` : pickedTerm?.borrowed ? 'Borrowed term' : 'Term'} · {nameOf(ontology, node.repo)}
           </span>
           <h3>{adr ? adr.title : node.name}</h3>
           <div className="og-card-body">
@@ -704,12 +935,12 @@ export const GraphView = ({
                 {f.says}
               </span>
             ))}
-            {term?.borrowed ? <span className="og-label">Copied from {nameOf(ontology, term.borrowed.from)} @ {term.borrowed.commit}</span> : null}
-            {term?.store && !term.borrowed ? <span className="og-label">Kept in {term.store}</span> : null}
-            {term?.pointsAt.length ? (
+            {pickedTerm?.borrowed ? <span className="og-label">Copied from {nameOf(ontology, pickedTerm.borrowed.from)} @ {pickedTerm.borrowed.commit}</span> : null}
+            {pickedTerm?.store && !pickedTerm.borrowed ? <span className="og-label">Kept in {pickedTerm.store}</span> : null}
+            {pickedTerm?.pointsAt.length ? (
               <div className="og-tiles">
-                {term.pointsAt.map((l) => (
-                  <button key={l.term} type="button" className="og-tile" onClick={() => setPicked(termKey({ repo: term.repo, name: l.term }))}>
+                {pickedTerm.pointsAt.map((l) => (
+                  <button key={l.term} type="button" className="og-tile" onClick={() => setPicked(termKey({ repo: pickedTerm.repo, name: l.term }))}>
                     <span className="og-label">{l.howMany}</span>
                     {l.term}
                   </button>

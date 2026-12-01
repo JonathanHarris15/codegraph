@@ -34,8 +34,13 @@
     "vitest": "^5.1.0"
   },
   "dependencies": {
+    "@codemirror/lang-markdown": "^6.5.3",
+    "@codemirror/language": "^6.13.1",
+    "@codemirror/state": "^6.7.6",
+    "@codemirror/view": "^6.44.2",
     "@fontsource/ibm-plex-mono": "^5.1.0",
     "@fontsource/ibm-plex-sans": "^5.1.0",
+    "@lezer/markdown": "^1.8.3",
     "@modelcontextprotocol/sdk": "^1.32.2",
     "firebase": "^12.19.0",
     "lucide-react": "^0.456.0",

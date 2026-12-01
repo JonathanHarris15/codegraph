@@ -3,9 +3,13 @@
 // side, a block for each software system, and one entry at a time as a sheet
 // on the drafting paper, every part of it a field, written to its file as it
 // changes (ADR 0038).
-import { CornerDownRight, Network, Plus, Search, X } from 'lucide-react'
+import { CornerDownRight, Network, Plus, Search, Trash2, X } from 'lucide-react'
 import { useState } from 'react'
+import { MarkdownField } from '../../design-system/markdown-field.js'
 import { Diff } from './changes.js'
+import type { EntityShown, Pick } from './entity.js'
+import { EntityPage } from './entity-page.js'
+import { LifecycleSection } from './lifecycle.js'
 import {
   ADR_SECTIONS,
   adrFileOf,
@@ -37,9 +41,48 @@ type Props = {
   open: string
   onOpen: (key: string) => void
   onGraph: (key: string) => void
+  /** Reads an entity's code, for its lifecycle and small map. */
+  onEntity: (repo: string, term: string) => Promise<EntityShown>
 }
 
-export const DictionaryView = ({ ontology, edits, open, onOpen, onGraph }: Props) => {
+/** Takes an entry away, once the person has said so beside the button. */
+const DeleteEntry = ({ what, file, onDelete }: { what: string; file: string; onDelete: () => void }) => {
+  const [asking, setAsking] = useState(false)
+  if (!asking)
+    return (
+      <button type="button" className="ds-button ds-button--bare od-delete" onClick={() => setAsking(true)}>
+        <Trash2 size={14} aria-hidden="true" /> Delete
+      </button>
+    )
+  return (
+    <div className="od-delete-ask" role="alertdialog" aria-label={`Delete ${what}?`}>
+      <span>
+        Delete {what}? {file ? <>Its file, <code>{file}</code>, is taken away on this branch, and shows in the changes to commit.</> : 'It was never written to a file.'}
+      </span>
+      <button type="button" className="ds-button ds-button--danger" onClick={onDelete}>
+        Delete
+      </button>
+      <button type="button" className="ds-button" onClick={() => setAsking(false)}>
+        Keep it
+      </button>
+    </div>
+  )
+}
+
+/** A term or decision in the index, with what has happened to it. */
+const termItem = (t: Term, ontology: Ontology, open: string, onOpen: (key: string) => void, changed: boolean) => {
+  const found = findingsOf(ontology, termKey(t))[0]
+  return (
+    <button key={termKey(t)} type="button" className="od-item" aria-current={open === termKey(t)} onClick={() => onOpen(termKey(t))}>
+      <span className={`og-glyph og-glyph--${t.borrowed ? 'borrowed' : t.lifecycle ? 'entities' : t.store ? 'terms' : 'word'}`} aria-hidden="true" />
+      <span className="od-item-name">{t.name}</span>
+      {changed ? <span className="od-edited od-label">Edited</span> : null}
+      {found ? <span className={`od-dot od-dot--${found.tone}`} title={found.says} /> : null}
+    </button>
+  )
+}
+
+export const DictionaryView = ({ ontology, edits, open, onOpen, onGraph, onEntity }: Props) => {
   const [query, setQuery] = useState('')
   const fits = (...words: string[]): boolean => words.some((w) => w.toLowerCase().includes(query.toLowerCase()))
   const term = ontology.terms.find((t) => termKey(t) === open)
@@ -64,6 +107,20 @@ export const DictionaryView = ({ ontology, edits, open, onOpen, onGraph }: Props
             </h4>
             {here ? null : <p className="od-quiet od-away">Not on this computer. Link or clone its working copy to read and write its terms.</p>}
             <span className="od-group od-label">
+              Entities
+              <button type="button" disabled={!here} aria-label={`New entity in ${nameOf(ontology, repo)}`} onClick={() => {
+                const name = `New entity ${ontology.terms.filter((t) => t.repo === repo && t.lifecycle).length + 1}`
+                edits.addTerm(repo, name, { lifecycle: { field: 'status', statuses: [], moves: [] } })
+                onOpen(termKey({ repo, name }))
+              }}>
+                <Plus size={12} />
+              </button>
+            </span>
+            {ontology.terms
+              .filter((t) => t.repo === repo && t.lifecycle && fits(t.name, t.says))
+              .sort((a, b) => a.name.localeCompare(b.name))
+              .map((t) => termItem(t, ontology, open, onOpen, changed(t.repo, termFileOf(t))))}
+            <span className="od-group od-label">
               Terms
               <button type="button" disabled={!here} aria-label={`New term in ${nameOf(ontology, repo)}`} onClick={() => {
                 const name = `New term ${ontology.terms.filter((t) => t.repo === repo).length + 1}`
@@ -74,19 +131,9 @@ export const DictionaryView = ({ ontology, edits, open, onOpen, onGraph }: Props
               </button>
             </span>
             {ontology.terms
-              .filter((t) => t.repo === repo && fits(t.name, t.says))
+              .filter((t) => t.repo === repo && !t.lifecycle && fits(t.name, t.says))
               .sort((a, b) => a.name.localeCompare(b.name))
-              .map((t) => {
-                const found = findingsOf(ontology, termKey(t))[0]
-                return (
-                  <button key={termKey(t)} type="button" className="od-item" aria-current={open === termKey(t)} onClick={() => onOpen(termKey(t))}>
-                    <span className={`og-glyph og-glyph--${t.borrowed ? 'borrowed' : t.store ? 'terms' : 'word'}`} aria-hidden="true" />
-                    <span className="od-item-name">{t.name}</span>
-                    {changed(t.repo, termFileOf(t)) ? <span className="od-edited od-label">Edited</span> : null}
-                    {found ? <span className={`od-dot od-dot--${found.tone}`} title={found.says} /> : null}
-                  </button>
-                )
-              })}
+              .map((t) => termItem(t, ontology, open, onOpen, changed(t.repo, termFileOf(t))))}
             <span className="od-group od-label">
               Decisions
               <button type="button" disabled={!here} aria-label={`New decision in ${nameOf(ontology, repo)}`} onClick={() => {
@@ -116,8 +163,10 @@ export const DictionaryView = ({ ontology, edits, open, onOpen, onGraph }: Props
         ))}
       </nav>
 
-      <main className="od-paper">
-        {term ? (
+      <main className={term?.lifecycle ? 'od-paper od-paper--entity' : 'od-paper'}>
+        {term?.lifecycle ? (
+          <EntityPage key={open} term={term} ontology={ontology} edits={edits} onOpen={onOpen} onGraph={onGraph} onEntity={onEntity} />
+        ) : term ? (
           <TermEntry key={open} term={term} ontology={ontology} edits={edits} change={changeOf(ontology, term.repo, termFileOf(term))} onOpen={onOpen} onGraph={onGraph} />
         ) : adr ? (
           <AdrEntry key={open} adr={adr} ontology={ontology} edits={edits} change={changeOf(ontology, adr.repo, adrFileOf(adr))} onOpen={onOpen} onGraph={onGraph} />
@@ -166,7 +215,37 @@ const Ref = ({ words, onClick }: { words: string; onClick: () => void }) => (
   </button>
 )
 
-const TermEntry = ({ term, ontology, edits, change, onOpen, onGraph }: { term: Term; ontology: Ontology; edits: Edits; change: FileChange | undefined; onOpen: (key: string) => void; onGraph: (key: string) => void }) => {
+/** A term's entry, as the dictionary shows it and as an entity opened on the
+ *  graph shows it beside itself. There the entity's code is read, and what is
+ *  picked is shared with the graph and the small map. */
+export const TermEntry = ({
+  term,
+  ontology,
+  edits,
+  change,
+  onOpen,
+  onGraph,
+  entity,
+  nameOf: cardName,
+  pick: shared,
+  lit,
+  onPick: share,
+}: {
+  term: Term
+  ontology: Ontology
+  edits: Edits
+  change: FileChange | undefined
+  onOpen: (key: string) => void
+  onGraph: (key: string) => void
+  entity?: EntityShown['entity']
+  nameOf?: (id: string) => string
+  pick?: Pick
+  lit?: Set<string>
+  onPick?: (pick: Pick) => void
+}) => {
+  const [own, setOwn] = useState<Pick>(null)
+  const pick = share ? (shared ?? null) : own
+  const onPick = share ?? setOwn
   const locked = term.borrowed !== null
   const set = (c: Partial<Term>): void => edits.changeTerm(term.repo, term.name, c)
   const [avoid, setAvoid] = useState('')
@@ -179,11 +258,14 @@ const TermEntry = ({ term, ontology, edits, change, onOpen, onGraph }: { term: T
     <article className="od-entry ds-card" aria-label={`Term ${term.name}`}>
       <header className="od-entry-head">
         <span className="od-label od-kind od-kind--term">
-          {locked ? `Borrowed term · ${nameOf(ontology, term.repo)} ← ${nameOf(ontology, term.borrowed!.from)} @ ${term.borrowed!.commit}` : `Term · ${nameOf(ontology, term.repo)}`}
+          {locked ? `Borrowed term · ${nameOf(ontology, term.repo)} ← ${nameOf(ontology, term.borrowed!.from)} @ ${term.borrowed!.commit}` : `${term.lifecycle ? 'Entity' : 'Term'} · ${nameOf(ontology, term.repo)}`}
         </span>
-        <button type="button" className="ds-button ds-button--bare" onClick={() => onGraph(termKey(term))}>
-          <Network size={14} aria-hidden="true" /> Show in graph
-        </button>
+        <span className="od-entry-acts">
+          <button type="button" className="ds-button ds-button--bare" onClick={() => onGraph(termKey(term))}>
+            <Network size={14} aria-hidden="true" /> Show in graph
+          </button>
+          <DeleteEntry what={term.name} file={term.file} onDelete={() => edits.deleteTerm(term.repo, term.name)} />
+        </span>
       </header>
       {locked ? <h1 className="od-name">{term.name}</h1> : <TermName term={term} edits={edits} onOpen={onOpen} />}
       {locked ? (
@@ -198,10 +280,16 @@ const TermEntry = ({ term, ontology, edits, change, onOpen, onGraph }: { term: T
         </p>
       ))}
 
-      <label className="ds-field od-means">
+      <div className="ds-field od-means">
         <span className="ds-label">What it means</span>
-        <textarea className="ds-input od-prose" rows={3} readOnly={locked} value={term.says} placeholder="Say what one of these is, in a sentence or two." onChange={(e) => set({ says: e.target.value })} />
-      </label>
+        <MarkdownField
+          label="What it means"
+          value={term.says}
+          readOnly={locked}
+          placeholder="Say what one of these is, in a sentence or two."
+          onChange={(says) => set({ says })}
+        />
+      </div>
 
       <div className="od-tiles">
         <label className="od-tile ds-field">
@@ -247,6 +335,18 @@ const TermEntry = ({ term, ontology, edits, change, onOpen, onGraph }: { term: T
           </div>
         </div>
       </div>
+
+      <LifecycleSection
+        lifecycle={term.lifecycle}
+        kept={Boolean(term.store)}
+        locked={locked}
+        onChange={(lifecycle) => set({ lifecycle })}
+        entity={entity}
+        nameOf={cardName}
+        pick={pick}
+        lit={lit}
+        onPick={onPick}
+      />
 
       <section className="od-section">
         <span className="ds-label">Each one points at</span>
@@ -308,6 +408,7 @@ const TermEntry = ({ term, ontology, edits, change, onOpen, onGraph }: { term: T
           </tbody>
         </table>
       </section>
+
 
       <FileFoot file={termFileOf(term)} change={change} />
     </article>
@@ -401,9 +502,12 @@ const AdrEntry = ({ adr, ontology, edits, change, onOpen, onGraph }: { adr: Adr;
             {written(adr)}/{ADR_SECTIONS.length} written
           </span>
         </span>
-        <button type="button" className="ds-button ds-button--bare" onClick={() => onGraph(adrKey(adr))}>
-          <Network size={14} aria-hidden="true" /> Show in graph
-        </button>
+        <span className="od-entry-acts">
+          <button type="button" className="ds-button ds-button--bare" onClick={() => onGraph(adrKey(adr))}>
+            <Network size={14} aria-hidden="true" /> Show in graph
+          </button>
+          <DeleteEntry what={`ADR ${adr.number}`} file={adr.file} onDelete={() => edits.deleteAdr(adr.repo, adr.number)} />
+        </span>
       </header>
       <input className="od-name od-name-input" aria-label="Decision" value={adr.title} placeholder="The decision, as a sentence" onChange={(e) => set({ title: e.target.value })} />
       <div className="od-segments od-status" role="radiogroup" aria-label="Status">

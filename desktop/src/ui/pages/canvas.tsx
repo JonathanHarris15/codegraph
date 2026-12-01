@@ -481,11 +481,11 @@ export const CanvasPage = ({ projectId, onLeave }: { projectId: string; onLeave:
 
   // One click starts one sketch: clicks while it is on its way start no more.
   const starting = useRef(false)
-  const startOne = async (fromMap: boolean, folderId = ''): Promise<void> => {
+  const startOne = async (fromMap: boolean, folderId = '', opening?: { name: string; path: string[] }): Promise<void> => {
     if (starting.current) return
     starting.current = true
     try {
-      const name = fromMap ? `${snapshotOf()} (sketch ${today()})` : 'New sketch'
+      const name = opening ? `${opening.name} (sketch ${today()})` : fromMap ? `${snapshotOf()} (sketch ${today()})` : 'New sketch'
       // A snapshot says which branch and commit it was copied from.
       const liveBranch = choices.find((c): c is Extract<Point, { kind: 'live' }> => c.kind === 'live')?.branch
       const at = branchShown
@@ -496,8 +496,8 @@ export const CanvasPage = ({ projectId, onLeave }: { projectId: string; onLeave:
       if (folderId) await window.codegraph.fileSketch(projectId, started.id, folderId)
       await loadSketches()
       await openOne(started.id)
-      // A sketch from the map opens at the level the person was looking at.
-      if (fromMap) setSketchPath(walk(started.root, path).map((c) => c.id))
+      // A sketch from the map opens at the level the person was looking at, or the one asked for.
+      if (fromMap) setSketchPath(walk(started.root, opening?.path ?? path).map((c) => c.id))
     } finally {
       starting.current = false
     }
@@ -1035,7 +1035,17 @@ export const CanvasPage = ({ projectId, onLeave }: { projectId: string; onLeave:
 
         {showMembers && shown ? <MembersSheet projectId={projectId} onClose={() => setShowMembers(false)} act={window.codegraph} /> : null}
 
-        {showOntology ? <OntologyMapView projectId={projectId} onClose={closeOntology} /> : null}
+        {showOntology ? (
+          <OntologyMapView
+            projectId={projectId}
+            onClose={closeOntology}
+            onSketchStore={(systemId, store) => {
+              // Changing an entity's store is drawn on a sketch, opened in the database that keeps it (ADR 0020, ADR 0043).
+              closeOntology()
+              void startOne(true, '', { name: `Change ${store.path}`, path: [projectId, systemId, `${systemId}/container:${store.container}`] })
+            }}
+          />
+        ) : null}
 
         {showDesign && hasDesign && systemShown ? (
           <DesignView

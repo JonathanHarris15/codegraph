@@ -45,6 +45,18 @@ export const checkFiles = (files: Map<string, string>, point: Point): Mismatch[]
       })
   }
 
+  // What a page may not take for itself: a file of a module that reaches
+  // outside its container, itself or through the files it uses inside its
+  // module, as one that keeps a store does. A plain helper, or a type, is fine.
+  const outward = new Set([...calls, ...reaches].map((r) => r.path))
+  const reachesOut = (file: string, seen = new Set<string>()): boolean => {
+    if (outward.has(file)) return true
+    if (seen.has(file)) return false
+    seen.add(file)
+    return (facts.within.get(file) ?? []).some((next) => reachesOut(next, seen))
+  }
+  const keeps = (m: Component): string | undefined => map.stores.find((s) => s.keeper === m.id)?.path
+
   for (const link of links) {
     const { from, to } = link
     const at = { file: link.path, line: link.line }
@@ -56,6 +68,11 @@ export const checkFiles = (files: Map<string, string>, point: Point): Mismatch[]
       add({ ...at, says: `${Named(from)} reaches ${named(to)}; a feature never reaches a page or a trigger.` })
     else if (from.kind === 'trigger' && to.kind === 'module')
       add({ ...at, says: `${Named(from)} reaches ${named(to)}; a trigger only hands an ask to a feature. Give the work to a feature that uses ${to.name}.` })
+    else if (from.kind === 'page' && to.kind === 'module' && !link.types && reachesOut(link.file))
+      add({
+        ...at,
+        says: `${Named(from)} reaches ${named(to)}, which ${keeps(to) ? `keeps the store ${keeps(to)}` : 'reaches outside its container'}; a page hands what a person sets off to a feature. Ask a feature that uses ${to.name}.`,
+      })
     else if (to.kind === 'page')
       add({ ...at, says: `${Named(from)} reaches ${named(to)}; nothing reaches into a page. A part pages share is a module.` })
     else if (to.kind === 'trigger')
@@ -87,6 +104,15 @@ export const checkFiles = (files: Map<string, string>, point: Point): Mismatch[]
       if (!used.has(name))
         add({ file: feature.files[0]!.path, line: 1, says: `${Named(feature)} says it uses ${name}, but never does.` })
   }
+
+  // Every feature is started by something: a page asks it, or a trigger starts it.
+  for (const feature of map.components.filter((c) => c.kind === 'feature'))
+    if (!links.some((l) => l.to === feature && (l.from.kind === 'page' || l.from.kind === 'trigger')))
+      add({
+        file: feature.files[0]!.path,
+        line: 1,
+        says: `${Named(feature)} is started by nothing: no page asks it and no trigger starts it. Wire it to the page or trigger it is reached through, or take it away.`,
+      })
 
   for (const call of calls)
     if (call.from.kind !== 'module')

@@ -118,6 +118,7 @@ describe('reading the ontology map', () => {
         settledBy: [1],
         sum: expect.stringMatching(/^[0-9a-f]{6}$/),
         borrowed: null,
+        lifecycle: null,
       },
     ])
     expect(map.ontology.adrs).toEqual([
@@ -542,6 +543,7 @@ describe('writing terms and ADRs back to their files', () => {
       ],
       avoid: ['item', 'piece'],
       settledBy: [4],
+      lifecycle: null,
     }
     const map = await withFiles({ [termFileFor('Garment')]: writeTerm(term) }, () => readMap(repo, live))
     expect(map.ontology.terms[0]).toEqual({ ...term, file: 'codegraph/terms/garment.md', sum: expect.any(String), borrowed: null })

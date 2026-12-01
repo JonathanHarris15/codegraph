@@ -38,6 +38,34 @@ One piece of clothing a person owns. A pair of socks is one garment.
 - **avoid**: the words people reach for that mean this term. Code may not be
   named with them.
 - **settled by**: the numbers of the ADRs that decided it, in this repo.
+- **lifecycle**: only for an **entity**, a term whose records change over time
+  in a set way (ADR 0043). It says the **field** that holds the status, each
+  **status** with one sentence, the **ends** (statuses nothing moves out of),
+  and each **move** as `from -> to`, `new` for a record not yet made:
+
+  ```yaml
+  lifecycle:
+    field: status
+    statuses:
+      tagging: Cut out, and being described.
+      failed: Tagging gave up on it.
+      staged: Described, and ready to be picked for outfits.
+      merged: The duplicate check has looked at it.
+    ends: [merged]
+    moves:
+      addUploadedGarment: new -> tagging
+      saveTags: tagging -> staged
+      markFailed: tagging -> failed
+  ```
+
+  Each move is a function in the module that keeps the store, with a move tag
+  above it (call `instructions` with topic `tags`). A move with no tag yet
+  shows as not built, so a lifecycle can be written before its code.
+  To build an entity written before its code, call the codegraph `map` tool:
+  it lists each move that is not built. Write each as a function in the
+  keeping module that changes the field from its `from` to its `to`, refusing
+  a record in any other status, tag it, put it on the module's front door, and
+  have the feature that answers the ask call it.
 
 The prose says what one of these *is*, in a sentence or two, plainly enough to
 settle an argument: is a pair of socks one garment or two?
