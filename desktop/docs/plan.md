@@ -408,7 +408,7 @@ beside the store it names; rules about what is inside a file.
 See the things an app keeps that change over time, such as a garment that is
 cut, tagged and staged, as one idea: what it means, its lifecycle, and the
 cards that move it. Design one before its code exists, and have the check hold
-the code to it. Decided in ADR 0043. Proven on Wardrobe's garment.
+the code to it. Decided in ADR 0043. Proven on Wardrobe's garment. Released as 0.7.0.
 
 Each move is set off by a named feature, so the edges are made thin first
 (11.1 to 11.3). The reader (11.4) comes before everything that shows or checks
