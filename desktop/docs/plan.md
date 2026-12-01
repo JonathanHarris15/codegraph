@@ -456,13 +456,25 @@ an entity. 11.5, 11.6 and 11.9 can then run side by side; 11.7 and 11.8 need
   lifecycle. Bumps the setup to 0.8.0, which also asks for thin pages (11.2)
   and a start for every feature (11.3).
 - **CG-11.10** (ask) Set Wardrobe's garment up as the first entity, on a branch,
-  and try it before merging.
-- **CG-11.11** [research] A status decided outside its module: can the reader
-  find a status compared by a feature or page, such as `status === 'staged'`,
-  reliably across the languages it reads, or is that an agent's job?
-- **CG-11.12** [prototype] Hidden lifecycles: two or more flags on a record
-  that together act as one status. Try finding them on Wardrobe and Mosaic, by
-  the reader and by an agent, and keep whichever finds real ones.
+  and try it before merging. Built on wardrobe-backend's local branch
+  `claude/garment-entity` (setup 0.8.0, Wardrobe's tests pass); waiting on a
+  person to try it and say whether to merge.
+- **CG-11.11** (done) [research] A status decided outside its module: can the
+  reader find a status compared by a feature or page, such as `status ===
+  'staged'`, reliably across the languages it reads, or is that an agent's
+  job? Both: the reader finds candidates in TypeScript and JavaScript well
+  once a lifecycle names the field and statuses, but cannot tell a store's
+  `status` from another's in untyped code, or a page showing a status from a
+  feature deciding on it. List them beside the entity for an agent to judge;
+  not a check rule. `docs/research/status-decided-outside-its-module.md`.
+- **CG-11.12** (done) [prototype] Hidden lifecycles: two or more flags on a
+  record that together act as one status. Tried on Wardrobe and Mosaic by the
+  reader and by an agent; the agent found nine real ones, the reader two of
+  eighteen. Kept the agent: setup asks it to list them for the person.
+  `docs/research/hidden-lifecycles.md`.
+- **CG-11.13** (done) The map lists each entity's status compared outside
+  its keeping module, Firestore queries included, for the agent to judge in
+  setup and the person to see on the small map (marked ≠). From 11.11.
 
 **Try it:** open Wardrobe's ontology map, click Garment, pick `tagging`, and
 see `saveTags` light up on the small map from the `tag-garment` trigger

@@ -181,6 +181,10 @@ const entityWords = (map: SystemMap, nameOf: Map<string, string>): string[] => {
       const called = m.features.length ? `Called by ${names(m.features)}${starts.length ? `; started by ${names(starts)}` : ''}.` : 'Called by no feature yet.'
       out.push(`      ${m.name}: ${moveWords(m)}, at ${m.at.file}:${m.at.line}. ${called}`)
     }
+    if (e.compared.length) {
+      out.push(`    Its status compared outside ${e.keeper ? nameOf.get(e.keeper) : 'its module'}; each only shows it, or decides what only the module should:`)
+      for (const c of e.compared) out.push(`      ${c.file}:${c.line}${c.card ? `, ${nameOf.get(c.card) ?? c.card}` : ''}: ${c.words.join(', ')}`)
+    }
   }
   return [...out, '']
 }

@@ -64,6 +64,7 @@ describe('what a pick lights', () => {
       { name: 'mergeDuplicate', from: ['staged'], to: ['merged'], at: null, features: [], triggers: [], pages: [] },
     ],
     readers: [],
+    compared: [],
   }
 
   it('lights a move, the statuses it joins and the cards it runs through', () => {

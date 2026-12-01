@@ -61,6 +61,8 @@ export type Facts = {
   links: Link[]
   /** Calls out of the repo, by where they are written. */
   calls: { path: string; line: number; from: Component; to: string }[]
+  /** Where a lifecycle's field is compared to words, by file (ADR 0043). */
+  compares: { path: string; line: number; field: string; words: string[] }[]
   /** Imports from one file to another of the same component, by the file
    *  importing; type-only imports left out. */
   within: Map<string, string[]>
@@ -144,7 +146,7 @@ export const readFacts = (point: Point, files: Map<string, string>): Facts => {
     ontology: { terms: [], adrs: [] },
     entities: [],
   }
-  const facts: Facts = { map, tagsOf: new Map(), componentOf: new Map(), links: [], within: new Map(), calls: [], reaches: [], problems }
+  const facts: Facts = { map, tagsOf: new Map(), componentOf: new Map(), links: [], within: new Map(), compares: [], calls: [], reaches: [], problems }
   const unread: string[] = []
   map.proposal = readProposal(files.get(PROPOSAL), unread)
   const design = files.get(DESIGN)
@@ -182,6 +184,8 @@ export const readFacts = (point: Point, files: Map<string, string>): Facts => {
   }
   const aliases = readAliases(files.get('tsconfig.json') ?? files.get('jsconfig.json'))
 
+  // The fields that hold an entity's status, looked for wherever they are compared.
+  const watched = new Set(map.ontology.terms.flatMap((t) => (t.lifecycle?.field ? [t.lifecycle.field] : [])))
   const tagsOf = facts.tagsOf
   const codeOf = new Map<string, FileCode>()
   const componentOf = facts.componentOf
@@ -237,7 +241,8 @@ export const readFacts = (point: Point, files: Map<string, string>): Facts => {
     component.start ||= role.start
     component.trigger ||= role.trigger
     component.frontDoor.push(...tags.frontDoor)
-    const code = readCode(path, text)
+    const code = readCode(path, text, watched)
+    for (const c of code.compares) facts.compares.push({ path, ...c })
     codeOf.set(path, code)
     component.files.push({ path, names: code.names })
     componentOf.set(path, component)

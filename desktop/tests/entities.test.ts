@@ -136,6 +136,40 @@ describe('an entity on the map', () => {
     expect(garment!.readers).toEqual(['api:feature:list-closet'])
   })
 
+  it('finds its status compared outside the keeping module, so someone can judge each', async () => {
+    writeInto(repo, {
+      'functions/cutting.ts': [
+        '// codegraph: feature cutting uses garments-manager',
+        "import { markFailed, saveCutout } from './garments' // codegraph: wire saves the cutout, or marks it failed",
+        'type G = { status: string }',
+        "export const cut = (g: G) => (g.status !== 'cutting' ? null : saveCutout() ?? markFailed())",
+        "export const late = (g: G) => ['tagging', 'cutting'].includes(g.status)",
+        "export const kind = (g: G) => { switch (g.status) { case 'staged': return 1; default: return 0 } }",
+        "export const query = (db: { where: (...a: unknown[]) => unknown }) => db.where('status', '==', 'failed')",
+        "export const other = (p: { status: string }) => p.status === 'fulfilled'",
+        '',
+      ].join('\n'),
+    })
+    const [garment] = (await readMap(repo, live)).entities
+    expect(garment!.compared).toEqual([
+      { file: 'functions/cutting.ts', line: 4, card: 'api:feature:cutting', words: ['cutting'] },
+      { file: 'functions/cutting.ts', line: 5, card: 'api:feature:cutting', words: ['tagging', 'cutting'] },
+      { file: 'functions/cutting.ts', line: 6, card: 'api:feature:cutting', words: ['staged'] },
+      { file: 'functions/cutting.ts', line: 7, card: 'api:feature:cutting', words: ['failed'] },
+    ])
+    const said = await describeMap(repo)
+    expect(said).toContain('    Its status compared outside module garments-manager; each only shows it, or decides what only the module should:')
+    expect(said).toContain('      functions/cutting.ts:5, feature cutting: tagging, cutting')
+    writeInto(repo, {
+      'functions/cutting.ts': [
+        '// codegraph: feature cutting uses garments-manager',
+        "import { markFailed, saveCutout } from './garments' // codegraph: wire saves the cutout, or marks it failed",
+        'export const cut = () => saveCutout() ?? markFailed()',
+        '',
+      ].join('\n'),
+    })
+  })
+
   it('reads a move tag it cannot make sense of as a problem, not a move', async () => {
     writeInto(repo, {
       'functions/garments-extra.ts': [

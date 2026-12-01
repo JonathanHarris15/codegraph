@@ -37,6 +37,13 @@ export const readEntities = (facts: Facts): Entity[] => {
     })
     const movers = new Set(moves.flatMap((m) => m.features))
     const readers = keeper ? sorted(map.wires.filter((w) => w.to === keeper && kindOf.has(w.from) && !movers.has(w.from)).map((w) => w.from)) : []
-    return [{ term: term.name, store: store?.id ?? '', keeper, field: term.lifecycle.field, statuses: term.lifecycle.statuses, moves, readers }]
+    // Its status compared outside the module that keeps it: candidates for a
+    // person or agent to judge, since showing a status is fine and deciding on it is not.
+    const statuses = new Set(term.lifecycle.statuses.map((s) => s.name))
+    const compared = facts.compares
+      .filter((c) => c.field === term.lifecycle!.field && componentOf.get(c.path)?.id !== keeper)
+      .map((c) => ({ file: c.path, line: c.line, card: componentOf.get(c.path)?.id ?? '', words: c.words.filter((w) => statuses.has(w)) }))
+      .filter((c) => c.words.length)
+    return [{ term: term.name, store: store?.id ?? '', keeper, field: term.lifecycle.field, statuses: term.lifecycle.statuses, moves, readers, compared }]
   })
 }

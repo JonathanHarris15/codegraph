@@ -8,7 +8,7 @@ import type { EntityShown, Pick } from './entity.js'
 
 type Box = { x: number; y: number; w: number; h: number }
 type Role = 'moves' | 'reads'
-type Card = { id: string; name: string; kind: string; role: Role } & Box
+type Card = { id: string; name: string; kind: string; role: Role; compares: boolean } & Box
 
 const WIDTH = 326
 const ROW = 22
@@ -34,7 +34,9 @@ const lay = (shown: EntityShown) => {
   const moving = new Set([...movers, ...e.moves.flatMap((m) => [...m.triggers, ...m.pages]), e.keeper].filter(Boolean))
   const readers = new Set(e.readers.filter((r) => !moving.has(r)))
   for (const s of starters(readers)) if (!moving.has(s)) readers.add(s)
-  const role = (id: string): Role | null => (moving.has(id) ? 'moves' : readers.has(id) ? 'reads' : null)
+  // A card that compares its status outside the keeping module shows, marked, even when it touches nothing else of it.
+  const compares = new Set(e.compared.map((c) => c.card).filter(Boolean))
+  const role = (id: string): Role | null => (moving.has(id) ? 'moves' : readers.has(id) || compares.has(id) ? 'reads' : null)
 
   const cards: Card[] = []
   const frames: ({ id: string; name: string; faint: boolean; others: number; title: string } & Box)[] = []
@@ -65,12 +67,12 @@ const lay = (shown: EntityShown) => {
         const here = mine
           .filter((x) => col.kinds.includes(x.kind))
           .sort((a, b) => (role(a.id) === role(b.id) ? 0 : role(a.id) === 'moves' ? -1 : 1) || a.name.localeCompare(b.name))
-        here.forEach((x, i) => cards.push({ id: x.id, name: x.name, kind: x.kind, role: role(x.id)!, x: col.x, y: top + i * ROW, w: col.w, h: BLOCK }))
+        here.forEach((x, i) => cards.push({ id: x.id, name: x.name, kind: x.kind, role: role(x.id)!, compares: compares.has(x.id), x: col.x, y: top + i * ROW, w: col.w, h: BLOCK }))
         rows = Math.max(rows, here.length)
       }
     }
     const kept = stores.filter((s) => s.id === e.store)
-    kept.forEach((s, i) => cards.push({ id: s.id, name: s.path, kind: 'store', role: 'moves', x: 12 + i * 104, y: top + rows * ROW, w: 96, h: BLOCK }))
+    kept.forEach((s, i) => cards.push({ id: s.id, name: s.path, kind: 'store', role: 'moves', compares: false, x: 12 + i * 104, y: top + rows * ROW, w: 96, h: BLOCK }))
     if (kept.length) rows += 1
     const unseen = others + stores.length - kept.length
     const h = 22 + rows * ROW + (unseen ? 20 : 4)
@@ -138,7 +140,7 @@ export const CardsMap = ({
           className={`oc-card oc-card--${c.role === 'reads' ? 'reads' : c.kind}${lit.has(`card:${c.id}`) ? ' oc-card--lit' : ''}`}
           role="button"
           tabIndex={0}
-          aria-label={`${c.kind} ${c.name}${c.role === 'reads' ? ', only reads it' : ''}`}
+          aria-label={`${c.kind} ${c.name}${c.role === 'reads' && !c.compares ? ', only reads it' : ''}${c.compares ? ', compares its status' : ''}`}
           aria-pressed={lit.has(`card:${c.id}`)}
           onClick={() => onPick({ kind: 'card', name: c.id })}
           onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), onPick({ kind: 'card', name: c.id }))}
@@ -146,8 +148,13 @@ export const CardsMap = ({
           <rect x={c.x} y={c.y} width={c.w} height={c.h} rx={c.kind === 'store' ? BLOCK / 2 : 0} />
           <circle className="oc-dot" cx={c.x + 7} cy={c.y + BLOCK / 2} r={2.5} />
           <text x={c.x + 13} y={c.y + 12.5}>
-            {fit(c.name, c.w)}
+            {fit(c.name, c.compares ? c.w - 10 : c.w)}
           </text>
+          {c.compares ? (
+            <text className="oc-compares" x={c.x + c.w - 9} y={c.y + 12.5}>
+              ≠
+            </text>
+          ) : null}
         </g>
       ))}
     </svg>

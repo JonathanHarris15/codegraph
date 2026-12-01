@@ -209,7 +209,7 @@ export const EntityView = ({
         {entity?.keeper ? (
           <p className="oe-cards-foot">
             {!pick
-              ? `Moved by ${new Set(entity.moves.flatMap((m) => m.features)).size} features through ${nameOf(entity.keeper)}; ${entity.readers.length} more only ${entity.readers.length === 1 ? 'reads' : 'read'} it. Pick a status, a move or a card.`
+              ? `Moved by ${new Set(entity.moves.flatMap((m) => m.features)).size} features through ${nameOf(entity.keeper)}; ${entity.readers.length} more only ${entity.readers.length === 1 ? 'reads' : 'read'} it.${entity.compared.length ? ` Its status is compared in ${entity.compared.length} ${entity.compared.length === 1 ? 'place' : 'places'} outside it (≠): each only shows it, or decides what ${nameOf(entity.keeper)} should.` : ''} Pick a status, a move or a card.`
               : ran.length
                 ? `${pick.kind === 'card' ? nameOf(pick.name) : pick.name} runs ${ran.join(', ')}.`
                 : `${pick.kind === 'card' ? nameOf(pick.name) : pick.name} runs no move.`}

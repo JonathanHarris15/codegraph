@@ -170,12 +170,27 @@ them once the stores have their modules and schemas:
 4. **Tag each move** just above its function, in the keeping module:
    `// codegraph: move saveTags tagging -> staged`. Do not tag features,
    triggers or pages: what sets each move off is read from the map.
-5. **Leave the decisions where they are.** Where a page or feature compares
-   the status itself (`status === 'staged'`) to decide something, list it for
-   the person rather than moving it: that is a change worth sketching.
+5. **Leave the decisions where they are.** The `map` tool lists, under each
+   entity, every place outside the keeping module that compares its status
+   (`status === 'staged'`, a switch, a query). Judge each: one that only shows
+   the status is fine; one that decides something the module should decide,
+   list for the person rather than moving it: that is a change worth
+   sketching. The list reads TypeScript and JavaScript; in other languages,
+   search for them yourself.
 
 A move the code makes outside the keeping module is a write to its store from
 outside, which step 2b already moved behind the module's front door.
+
+Then look for **hidden lifecycles**: a record whose status is spread over two
+or more fields that act as one, such as `completedAt` and `skippedAt`, or
+`published` and `closed`, or a field that is null in one stage and set in the
+next. They show where code reads the fields together to decide something: a
+function that works out a state from them, or a check that takes two of them
+at once. Also note fields that only shadow a status, set exactly when it has
+one value. Read for meaning: flags written side by side are mostly not one.
+List each for the person, with the fields, the statuses they add up to, and
+where they are written and read together. Change nothing: making one status
+of them changes the data, so it is a change worth sketching.
 
 ## 3. Clear out the old codegraph
 

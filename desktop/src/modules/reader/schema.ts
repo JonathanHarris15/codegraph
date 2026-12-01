@@ -163,6 +163,10 @@ export type Entity = {
   /** The components that reach the keeping module but call none of its
    *  moves: the ones that only read it. */
   readers: string[]
+  /** Where its status is compared to one of its statuses outside the keeping
+   *  module, by file, line and card: for someone to judge whether each only
+   *  shows the status or decides on it. */
+  compared: { file: string; line: number; card: string; words: string[] }[]
 }
 
 /** A software system as its code says it is, at one point. */

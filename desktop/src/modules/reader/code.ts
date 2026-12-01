@@ -14,6 +14,10 @@ export type FileCode = {
   /** Where it reaches out of its container in the code itself, in words, by
    *  the line the statement starts on: `imports node:fs`, `calls fetch`. */
   reaches: { what: string; line: number }[]
+  /** Where a watched field, such as an entity's status, is compared to words
+   *  (ADR 0043): `x.status === 'staged'`, a switch on it, `[...].includes(x.status)`
+   *  or a query `where('status', '==', 'staged')`. */
+  compares: { field: string; words: string[]; line: number }[]
 }
 
 /** Node's own libraries that reach the disk, a process or the network. */
@@ -47,8 +51,8 @@ const kindOf = (path: string): ts.ScriptKind =>
 
 /** Only TypeScript and JavaScript are read for now; other files still count
  *  by their tags, with no names inside. */
-export const readCode = (path: string, text: string): FileCode => {
-  const code: FileCode = { names: [], imports: [], addresses: [], reaches: [] }
+export const readCode = (path: string, text: string, watch: Set<string> = new Set()): FileCode => {
+  const code: FileCode = { names: [], imports: [], addresses: [], reaches: [], compares: [] }
   if (!SCRIPT.test(path)) return code
   const file = ts.createSourceFile(path, text, ts.ScriptTarget.Latest, false, kindOf(path))
   const lineOf = (node: ts.Node): number => file.getLineAndCharacterOfPosition(node.getStart(file)).line + 1
@@ -86,6 +90,24 @@ export const readCode = (path: string, text: string): FileCode => {
   const isStatement = (node: ts.Node): boolean =>
     node.kind >= ts.SyntaxKind.FirstStatement && node.kind <= ts.SyntaxKind.LastStatement
   const bound = new Set<ts.Node>()
+  const compared = (node: ts.Node): void => {
+    const said = (field: string, words: (string | null)[]): void => {
+      const kept = words.filter((w): w is string => w !== null)
+      if (watch.has(field) && kept.length) code.compares.push({ field, words: kept, line: lineOf(node) })
+    }
+    if (ts.isBinaryExpression(node) && EQUALS.has(node.operatorToken.kind)) {
+      const [side, other] = wordOf(node.right) !== null ? [node.left, node.right] : [node.right, node.left]
+      said(fieldOf(side), [wordOf(other)])
+    } else if (ts.isSwitchStatement(node))
+      said(fieldOf(node.expression), node.caseBlock.clauses.map((c) => (ts.isCaseClause(c) ? wordOf(c.expression) : null)))
+    else if (ts.isCallExpression(node) && ts.isPropertyAccessExpression(node.expression)) {
+      const [first, second, third] = node.arguments
+      if (node.expression.name.text === 'includes' && first && ts.isArrayLiteralExpression(node.expression.expression))
+        said(fieldOf(first), node.expression.expression.elements.map(wordOf))
+      else if (node.expression.name.text === 'where' && first && second && third && wordOf(first) !== null)
+        said(wordOf(first)!, ts.isArrayLiteralExpression(third) ? third.elements.map(wordOf) : [wordOf(third)])
+    }
+  }
   const walk = (node: ts.Node, at: number): void => {
     const line = isStatement(node) ? lineOf(node) : at
     if ((ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node)) && /^\/[\w\-/:]*$/.test(node.text))
@@ -117,11 +139,24 @@ export const readCode = (path: string, text: string): FileCode => {
       reach(`makes a ${node.expression.text}`, line)
     if (ts.isPropertyAccessExpression(node) && node.name.text === 'env' && ts.isIdentifier(node.expression) && node.expression.text === 'process')
       reach('reads the environment', line)
+    if (watch.size) compared(node)
     node.forEachChild((child) => walk(child, line))
   }
   walk(file, 1)
   return code
 }
+
+const EQUALS = new Set([ts.SyntaxKind.EqualsEqualsEqualsToken, ts.SyntaxKind.ExclamationEqualsEqualsToken, ts.SyntaxKind.EqualsEqualsToken, ts.SyntaxKind.ExclamationEqualsToken])
+const wordOf = (node: ts.Node): string | null => (ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node) ? node.text : null)
+/** The field a value is read from: `g.status`, `g['status']`, or `status`. */
+const fieldOf = (node: ts.Node): string =>
+  ts.isPropertyAccessExpression(node)
+    ? node.name.text
+    : ts.isElementAccessExpression(node) && ts.isStringLiteral(node.argumentExpression)
+      ? node.argumentExpression.text
+      : ts.isIdentifier(node)
+        ? node.text
+        : ''
 
 /** What a `require('…')` or an `import('…')` reaches, where its address is
  *  written out. A container written in CommonJS makes its wires this way, and
