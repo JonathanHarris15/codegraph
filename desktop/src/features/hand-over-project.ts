@@ -1,8 +1,7 @@
-// codegraph: feature hand-over-project in workspace
-// codegraph: uses members, projects, sync
-import { iMay, whoIsIn, type Changed } from '../modules/members/index.js'
-import { findProject, keepProject } from '../modules/projects/index.js'
-import { sendProject } from '../modules/sync/index.js'
+// codegraph: feature hand-over-project uses members, projects, sync
+import { iMay, whoIsIn, type Changed } from '../modules/members/index.js' // codegraph: wire checks the member may hand over
+import { findProject, keepProject } from '../modules/projects/index.js' // codegraph: wire keeps the new owner
+import { sendProject } from '../modules/sync/index.js' // codegraph: wire sends the change online
 
 /** Gives a project to another of its members. Nothing moves: it just points at a
  *  new owner (ADR 0016). The old owner stays on as a co-owner. */

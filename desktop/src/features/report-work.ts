@@ -1,8 +1,6 @@
-// codegraph: feature report-work in agent
-// codegraph: uses reader, agents
-// codegraph: command working-on
-import { sayWhere } from '../modules/agents/index.js'
-import { componentName, live, readMap } from '../modules/reader/index.js'
+// codegraph: feature report-work uses reader, agents
+import { sayWhere } from '../modules/agents/index.js' // codegraph: wire says which card the agent is on
+import { componentName, live, readMap } from '../modules/reader/index.js' // codegraph: wire checks the card is on the map
 
 /** What an agent names a UI block by: `ui block settings/SettingsRow`, or
  *  `ui block SettingsRow` where the name is the only one. */

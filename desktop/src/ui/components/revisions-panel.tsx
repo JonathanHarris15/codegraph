@@ -1,6 +1,6 @@
-// codegraph: component revisions-panel
+// codegraph: page canvas
 import { useEffect, useState } from 'react'
-import type { Revision } from '../../features/list-revisions.js'
+import type { Revision } from '../../features/list-revisions.js' // codegraph: wire shows the past versions it returns
 import { Button } from '../design-system/kit.js'
 
 const when = (at: string): string => new Date(at).toLocaleString(undefined, { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })

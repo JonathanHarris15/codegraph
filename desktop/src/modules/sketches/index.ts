@@ -1,16 +1,21 @@
 // codegraph: module sketches
-// codegraph: front door LOOSE, SHARED_WITH_ME, isStore, keepMockupBytes, useFolder, sketchesFolder, listSketches, newSketch, readSketch, writeSketch, removeSketch, listFolders, newFolder, readFolder, writeFolder, removeFolder, tidyFolders, mayFileIn, withNotesAsAnnotations, keepMockup, mockupFile, mockupUrl, blankCard, hubOf, isHub, looksDrawn, wireOfHub, wireStores, Sketch, SketchCard, SketchField, SketchWire, WireSides, Note, Level, CardState, CardLook, CardShape, SketchFolder, FolderDone
+// codegraph: front door LOOSE, SHARED_WITH_ME, isStore, keepMockupBytes, useFolder, sketchesFolder, copySketchFiles, listSketches, newSketch, readSketch, writeSketch, removeSketch, listFolders, newFolder, readFolder, writeFolder, removeFolder, tidyFolders, mayFileIn, withNotesAsAnnotations, keepMockup, mockupFile, mockupUrl, blankCard, hubOf, isHub, looksDrawn, wireOfHub, wireStores, Sketch, SketchCard, SketchField, SketchWire, WireSides, Note, Level, CardState, CardLook, CardShape, SketchFolder, FolderDone
 import { randomUUID } from 'node:crypto'
-import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { copyFileSync, cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { extname, join } from 'node:path'
 import type { Sketch, SketchCard, SketchFolder } from './schema.js'
-import { keepWhole } from '../machine/index.js'
-import { iMay } from '../members/index.js'
-import { findProject } from '../projects/index.js'
+import { keepWhole } from '../machine/index.js' // codegraph: wire writes each file whole
+import schema from './sketches.schema.json'
+import { checkerFor } from '../schemas/index.js' // codegraph: wire checks each record against the store's shape before it is written
+import { iMay } from '../members/index.js' // codegraph: wire checks the member may draw
+import { findProject } from '../projects/index.js' // codegraph: wire finds the project a sketch is in
 import { LOOSE } from './schema.js'
 
 export { LOOSE, SHARED_WITH_ME, blankCard, hubOf, isHub, isStore, looksDrawn, wireOfHub, wireStores } from './schema.js'
 export type { CardLook, CardShape, CardState, Level, Note, Sketch, SketchCard, SketchField, SketchFolder, SketchWire, WireSides } from './schema.js'
+
+/** Holds every write of a sketch to its shape (ADR 0023). */
+const check = checkerFor(schema, 'sketches')
 
 /** What came of a change to a library's folders, and the folder as it now is. */
 export type FolderDone = { ok: boolean; folder?: SketchFolder; problem?: string }
@@ -39,6 +44,13 @@ const projectFolder = (projectId: string): string => {
 
 /** Where one sketch's files live, so an agent can be pointed at them. */
 export const sketchesFolder = (projectId: string, sketchId: string): string => join(projectFolder(projectId), sketchId)
+
+/** Copies a sketch's own files, its mockups among them, to where another
+ *  sketch keeps its own, before that sketch is written there. */
+export const copySketchFiles = (from: { projectId: string; sketchId: string }, to: { projectId: string; sketchId: string }): void => {
+  const there = sketchesFolder(from.projectId, from.sketchId)
+  if (existsSync(there)) cpSync(there, sketchesFolder(to.projectId, to.sketchId), { recursive: true })
+}
 
 const fileOf = (projectId: string, sketchId: string): string => join(sketchesFolder(projectId, sketchId), 'sketch.json')
 
@@ -71,6 +83,7 @@ export const readSketch = (projectId: string, sketchId: string): Sketch | null =
 /** Written to a neighbour first, then moved over, so a crash cannot shred it. */
 export const writeSketch = (sketch: Sketch): void => {
   const path = fileOf(sketch.projectId, sketch.id)
+  check(sketch)
   keepWhole(path, JSON.stringify(sketch, null, 2))
 }
 

@@ -1,10 +1,15 @@
-// codegraph: component members-sheet
+// codegraph: module members-sheet
+// codegraph: front door MembersSheet
 import { useCallback, useEffect, useState } from 'react'
-import type { ProjectView } from '../../features/list-projects.js'
-import type { Role } from '../../modules/members/index.js'
-import { Button, Field, Select, Sheet } from '../design-system/kit.js'
+import type { Role } from '../../modules/members/index.js' // codegraph: wire knows each member's role
+import { Button, Field, Select, Sheet } from '../design-system/kit.js' // codegraph: wire draws its sheet, fields and buttons
 
 type Givable = Exclude<Role, 'owner'>
+
+type ProjectView = Awaited<ReturnType<Window['codegraph']['listProjects']>>[number]
+
+/** What the sheet asks of the app. */
+type MembersActs = Pick<Window['codegraph'], 'listProjects' | 'showSession' | 'changeRole' | 'handOverProject' | 'removeMember' | 'inviteMember'>
 
 const ROLES: Givable[] = ['co-owner', 'collaborator', 'viewer']
 
@@ -16,12 +21,14 @@ export const MembersSheet = ({
   onClose,
   onChanged,
   onDelete,
+  act,
 }: {
   projectId: string
   onClose: () => void
   onChanged?: () => void
   /** Asks before deleting; the sheet only offers it to the owner. */
   onDelete?: () => void
+  act: MembersActs
 }) => {
   const [project, setProject] = useState<ProjectView | null>(null)
   const [me, setMe] = useState('')
@@ -30,15 +37,15 @@ export const MembersSheet = ({
   const [problem, setProblem] = useState('')
   const [busy, setBusy] = useState(false)
   const load = useCallback(async (): Promise<void> => {
-    const [all, session] = await Promise.all([window.codegraph.listProjects(), window.codegraph.showSession()])
+    const [all, session] = await Promise.all([act.listProjects(), act.showSession()])
     setProject(all.find((p) => p.id === projectId) ?? null)
     setMe(session.member?.id ?? '')
-  }, [projectId])
+  }, [projectId, act])
   useEffect(() => {
     void load()
   }, [load])
 
-  const act = async (work: () => Promise<{ ok: boolean; problem?: string }>): Promise<boolean> => {
+  const run = async (work: () => Promise<{ ok: boolean; problem?: string }>): Promise<boolean> => {
     setBusy(true)
     const done = await work()
     setBusy(false)
@@ -65,13 +72,13 @@ export const MembersSheet = ({
             <span className="ds-hint">Owner</span>
           ) : canInvite ? (
             <span className="ds-row">
-              <Select label={`Role of ${m.name}`} value={m.role} options={ROLES} onChange={(next) => void act(() => window.codegraph.changeRole(projectId, m.id, next as Givable))} />
+              <Select label={`Role of ${m.name}`} value={m.role} options={ROLES} onChange={(next) => void run(() => act.changeRole(projectId, m.id, next as Givable))} />
               {isOwner ? (
-                <Button look="bare" onClick={() => void act(() => window.codegraph.handOverProject(projectId, m.id))}>
+                <Button look="bare" onClick={() => void run(() => act.handOverProject(projectId, m.id))}>
                   Hand over
                 </Button>
               ) : null}
-              <Button look="bare" onClick={() => void act(() => window.codegraph.removeMember(projectId, m.id))}>
+              <Button look="bare" onClick={() => void run(() => act.removeMember(projectId, m.id))}>
                 Take off
               </Button>
             </span>
@@ -82,7 +89,7 @@ export const MembersSheet = ({
                 <Button
                   look="bare"
                   onClick={() =>
-                    void act(() => window.codegraph.removeMember(projectId, m.id)).then((ok) => {
+                    void run(() => act.removeMember(projectId, m.id)).then((ok) => {
                       if (ok) onClose()
                     })
                   }
@@ -121,7 +128,7 @@ export const MembersSheet = ({
             look="loud"
             disabled={!login.trim() || busy}
             onClick={() =>
-              void act(() => window.codegraph.inviteMember(projectId, login, role)).then((ok) => {
+              void run(() => act.inviteMember(projectId, login, role)).then((ok) => {
                 if (ok) setLogin('')
               })
             }

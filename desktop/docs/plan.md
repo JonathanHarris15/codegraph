@@ -1,7 +1,7 @@
 # The build plan
 
 How the new codegraph gets built, in checkpoints. Each checkpoint ends in
-something a person can open and try. The words are in `../CONTEXT.md`; the
+something a person can open and try. The words are in `../../codegraph/terms/`; the
 decisions in `adr/`.
 
 Tickets are numbered `CG-<checkpoint>.<n>`. Each one is built test-first at
@@ -209,9 +209,9 @@ one line to one arrow, with a dot where each joins (ADR 0034).
 Run setup on this repo. The desktop app is reshaped and tagged. Legacy shows
 as a container that gets tags only, no reshaping, until it is retired.
 
-- **CG-5.1** Set up Codegraph on a branch and merge it.
-- **CG-5.2** Point the desktop `CLAUDE.md` at the new check and drop the
-  Python one.
+- **CG-5.1** (done) Set up Codegraph on a branch and merge it.
+- **CG-5.2** (done) Point the desktop `CLAUDE.md` at the new check and drop the
+  Python one. Legacy is deleted (ADR 0040), not kept as a container.
 
 ## Checkpoint 6: A new project from a drawing
 
@@ -402,3 +402,4 @@ it to another in the graph, and commit both from the changes drawer.
 
 Later: borrowing a term from the dictionary; a term's card on the code map
 beside the store it names; rules about what is inside a file.
+

@@ -1,9 +1,7 @@
-// codegraph: feature check-code in agent
-// codegraph: uses reader, projects, machine
-// codegraph: command check
-import { sameFolder } from '../modules/machine/index.js'
-import { listProjects } from '../modules/projects/index.js'
-import { checkAcrossRepos, checkRepo, proposalProgress, PROPOSAL_FOLDER, type Mismatch, type Progress } from '../modules/reader/index.js'
+// codegraph: feature check-code uses reader, projects, machine
+import { sameFolder } from '../modules/machine/index.js' // codegraph: wire tells whether two folders are the same
+import { listProjects } from '../modules/projects/index.js' // codegraph: wire finds the other repos of its projects
+import { checkAcrossRepos, checkRepo, proposalProgress, PROPOSAL_FOLDER, type Mismatch, type Progress } from '../modules/reader/index.js' // codegraph: wire checks the code against its tags
 
 export type Checked = {
   clean: boolean

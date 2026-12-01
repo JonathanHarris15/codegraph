@@ -1,13 +1,12 @@
-// codegraph: feature start-sketch in workspace
-// codegraph: uses projects, sketches, sync, members, places, repo, reader
+// codegraph: feature start-sketch uses projects, sketches, sync, members, places, repo, reader
 import { randomUUID } from 'node:crypto'
-import { findProject } from '../modules/projects/index.js'
-import { iMay } from '../modules/members/index.js'
-import { readingFolder } from '../modules/places/index.js'
-import type { Point } from '../modules/reader/index.js'
-import { tipOf } from '../modules/repo/index.js'
-import { sendSketchSoon } from '../modules/sync/index.js'
-import { blankCard, LOOSE, newSketch, writeSketch, type Level, type Sketch, type SketchCard, type SketchField } from '../modules/sketches/index.js'
+import { findProject } from '../modules/projects/index.js' // codegraph: wire finds the project
+import { iMay } from '../modules/members/index.js' // codegraph: wire checks the member may draw
+import { readingFolder } from '../modules/places/index.js' // codegraph: wire finds the folder to read
+import type { Point } from '../modules/reader/index.js' // codegraph: wire names where the map was read
+import { tipOf } from '../modules/repo/index.js' // codegraph: wire reads the commit the map was read at
+import { sendSketchSoon } from '../modules/sync/index.js' // codegraph: wire sends the sketch online soon
+import { blankCard, LOOSE, newSketch, writeSketch, type Level, type Sketch, type SketchCard, type SketchField } from '../modules/sketches/index.js' // codegraph: wire starts and keeps the sketch
 
 /** A card of the map, as the page hands it over to snapshot. */
 export type MapCard = {

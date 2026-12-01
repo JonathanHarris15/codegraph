@@ -1,6 +1,5 @@
-// codegraph: feature join-room in workspace
-// codegraph: uses rooms
-import { enterRoom, leaveRoom, type RoomNow } from '../modules/rooms/index.js'
+// codegraph: feature join-room uses rooms
+import { enterRoom, leaveRoom, type RoomNow } from '../modules/rooms/index.js' // codegraph: wire goes into the room and hears others
 
 export type { RoomNow } from '../modules/rooms/index.js'
 

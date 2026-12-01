@@ -1,9 +1,8 @@
-// codegraph: feature delete-sketch in workspace
-// codegraph: uses sketches, sync, members, projects
-import { iMay, whoIsIn } from '../modules/members/index.js'
-import { findProject } from '../modules/projects/index.js'
-import { LOOSE, readSketch, removeSketch, SHARED_WITH_ME } from '../modules/sketches/index.js'
-import { sendUp, sketchPath } from '../modules/sync/index.js'
+// codegraph: feature delete-sketch uses sketches, sync, members, projects
+import { iMay, whoIsIn } from '../modules/members/index.js' // codegraph: wire checks the member may draw
+import { findProject } from '../modules/projects/index.js' // codegraph: wire finds the project
+import { LOOSE, readSketch, removeSketch, SHARED_WITH_ME } from '../modules/sketches/index.js' // codegraph: wire removes the sketch
+import { sendUp, sketchPath } from '../modules/sync/index.js' // codegraph: wire sends the removal online
 
 /** Takes a sketch and its mockups out of its library, for everyone who has it. */
 export const deleteSketch = async (projectId: string, sketchId: string): Promise<void> => {

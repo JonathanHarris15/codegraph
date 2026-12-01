@@ -1,6 +1,5 @@
-// codegraph: feature reset-instructions in workspace
-// codegraph: uses instructions
-import { putBackDefault, type Edit } from '../modules/instructions/index.js'
+// codegraph: feature reset-instructions uses instructions
+import { putBackDefault, type Edit } from '../modules/instructions/index.js' // codegraph: wire puts the shipped words back
 
 /** Puts the words codegraph ships with back in force for one topic. It is an
  *  edit like any other, so everything the person wrote stays in the history

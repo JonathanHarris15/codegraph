@@ -1,7 +1,6 @@
-// codegraph: feature clean-up-agent in workspace
-// codegraph: uses machine, claude-code
-import { bringClaudeUpToDate, stepsToBringUpToDate, whatClaudeHas } from '../modules/claude-code/index.js'
-import { appVersion } from '../modules/machine/index.js'
+// codegraph: feature clean-up-agent uses machine, claude-code
+import { bringClaudeUpToDate, stepsToBringUpToDate, whatClaudeHas } from '../modules/claude-code/index.js' // codegraph: wire brings claude code up to date
+import { appVersion } from '../modules/machine/index.js' // codegraph: wire tells which version is running
 
 export type CleanedUp = {
   /** What was done, in a person's words. */

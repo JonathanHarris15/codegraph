@@ -1,5 +1,5 @@
 // codegraph: module machine
-// codegraph: front door keepWhole, appFolder, devRendererUrl, keystore, askForFolder, useChooser, FolderAsk, askForPicture, usePicturePicker, mcpServerFile, sayWhereMcpIs, whereMcpIs, versionIn, olderVersion, dataFolder, windowFolder, bringOldFiles, watchFolders, realFolder, sameFolder, githubClientId, githubHost, cloudFolder, firebaseSettings, appVersion, releasesUrl, thisComputer, Keystore
+// codegraph: front door keepWhole, isThere, madeFolder, appFolder, devRendererUrl, keystore, askForFolder, useChooser, FolderAsk, askForPicture, usePicturePicker, mcpServerFile, sayWhereMcpIs, whereMcpIs, versionIn, skillsVersion, olderVersion, dataFolder, windowFolder, bringOldFiles, watchFolders, realFolder, sameFolder, githubClientId, githubHost, cloudFolder, firebaseSettings, appVersion, releasesUrl, thisComputer, Keystore
 
 /** This computer and the window around the app: where files are kept, the
  *  operating system's keystore, the folder picker, and what the build says.
@@ -9,7 +9,17 @@ import { randomUUID } from 'node:crypto'
 import { cpSync, existsSync, mkdirSync, readFileSync, realpathSync, renameSync, rmSync, watch, writeFileSync, type FSWatcher } from 'node:fs'
 import { homedir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
-import type { FirebaseSettings } from '../cloud/index.js'
+import type { FirebaseSettings } from '../cloud/index.js' // codegraph: wire knows the shape of firebase's settings
+
+/** Whether a file or folder is on this computer now: a working copy a person
+ *  may have moved or deleted since it was linked. */
+export const isThere = (path: string): boolean => existsSync(path)
+
+/** A folder, made first if it is not there yet, for watching or filling. */
+export const madeFolder = (path: string): string => {
+  mkdirSync(path, { recursive: true })
+  return path
+}
 
 type Electron = typeof import('electron')
 
@@ -108,6 +118,11 @@ export const whereMcpIs = (folder: string): { file: string; version: string } | 
 }
 
 /** The version in the package.json in a folder, or '' where there is none. */
+/** The version of codegraph's skills whose launcher started this program, as
+ *  the plugin's launcher says in the environment (ADR 0037); '' when it was
+ *  started some other way. */
+export const skillsVersion = (): string => process.env['CODEGRAPH_PLUGIN_VERSION'] ?? ''
+
 export const versionIn = (folder: string): string => {
   try {
     const version = (JSON.parse(readFileSync(join(folder, 'package.json'), 'utf8')) as { version?: unknown }).version

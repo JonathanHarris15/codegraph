@@ -1,6 +1,7 @@
-// codegraph: component card-look-editor
-import { CARD_SHAPES, LOOK_COLORS, SHAPE_NAMES, type CardLook } from './card-looks.js'
-import { LOOK_ICONS, LookGlyph, lookClass } from './kind-glyph.js'
+// codegraph: module card-look-editor
+// codegraph: front door CardLookEditor, ColorPick, IconPick
+import { CARD_SHAPES, LOOK_COLORS, SHAPE_NAMES, type CardLook } from './card-looks.js' // codegraph: wire offers the shapes and colours
+import { LOOK_ICONS, LookGlyph, lookClass } from './kind-glyph.js' // codegraph: wire draws the icons to choose from
 
 /** The icons a card can have, to pick one. */
 export const IconPick = ({ icon, onPick }: { icon: string; onPick: (icon: string) => void }) => (

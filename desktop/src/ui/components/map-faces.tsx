@@ -1,4 +1,4 @@
-// codegraph: component map-canvas
+// codegraph: module map-canvas
 import { FolderGit2 } from 'lucide-react'
 import { useState, type PointerEvent, type ReactNode } from 'react'
 import type { Said } from '../../modules/wording/index.js'

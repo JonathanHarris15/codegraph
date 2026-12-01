@@ -1,7 +1,6 @@
-// codegraph: feature start-sign-in in workspace
-// codegraph: uses github, machine
-import { problemWithGithub, startDeviceSignIn, type DeviceSignIn } from '../modules/github/index.js'
-import { githubClientId } from '../modules/machine/index.js'
+// codegraph: feature start-sign-in uses github, machine
+import { problemWithGithub, startDeviceSignIn, type DeviceSignIn } from '../modules/github/index.js' // codegraph: wire asks github for a code to type
+import { githubClientId } from '../modules/machine/index.js' // codegraph: wire gets the github app's id
 
 export type SignInStarted = { ok: true; started: DeviceSignIn } | { ok: false; problem: string }
 

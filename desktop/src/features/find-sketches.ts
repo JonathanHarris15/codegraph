@@ -1,9 +1,7 @@
-// codegraph: feature find-sketches in agent
-// codegraph: uses reader, projects, sketches
-// codegraph: command sketches
-import { listProjects, type Project } from '../modules/projects/index.js'
-import { live, readMap } from '../modules/reader/index.js'
-import { listSketches } from '../modules/sketches/index.js'
+// codegraph: feature find-sketches uses reader, projects, sketches
+import { listProjects, type Project } from '../modules/projects/index.js' // codegraph: wire finds the projects
+import { live, readMap } from '../modules/reader/index.js' // codegraph: wire reads which projects the repo serves
+import { listSketches } from '../modules/sketches/index.js' // codegraph: wire lists each project's sketches
 
 /** The projects an agent means: the one it names by short name, or those the
  *  repo it works in serves. */

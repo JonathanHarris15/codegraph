@@ -1,9 +1,8 @@
-// codegraph: feature show-ontology in workspace
-// codegraph: uses projects, reader, repo
-import { existsSync } from 'node:fs'
-import { findProject } from '../modules/projects/index.js'
-import { checkAcrossRepos, checkOntologyOf, live, readMap, type Adr, type Mismatch, type Term } from '../modules/reader/index.js'
-import { changesIn, readSoftwareSystem, type FileChange } from '../modules/repo/index.js'
+// codegraph: feature show-ontology uses projects, reader, repo, machine
+import { findProject } from '../modules/projects/index.js' // codegraph: wire finds the project's repos
+import { checkAcrossRepos, checkOntologyOf, live, readMap, type Adr, type Mismatch, type Term } from '../modules/reader/index.js' // codegraph: wire reads and checks the terms and decisions
+import { changesIn, readSoftwareSystem, type FileChange } from '../modules/repo/index.js' // codegraph: wire finds what is not committed
+import { isThere } from '../modules/machine/index.js' // codegraph: wire tells whether a working copy is here
 
 export type { FileChange }
 
@@ -50,7 +49,7 @@ const aboutOf = (m: Mismatch, terms: Term[], adrs: Adr[]): string => {
 export const showOntology = async (projectId: string): Promise<OntologyShown> => {
   const project = findProject(projectId)
   if (!project) return { project: '', repos: [] }
-  const systems = project.systems.map((s) => ({ ...s, address: s.remote || s.name, here: Boolean(s.path && existsSync(s.path)) }))
+  const systems = project.systems.map((s) => ({ ...s, address: s.remote || s.name, here: Boolean(s.path && isThere(s.path)) }))
   const across = await checkAcrossRepos(systems.filter((s) => s.here).map((s) => ({ address: s.address, path: s.path })))
   const repos = await Promise.all(
     systems.map(async (s): Promise<OntologyRepo> => {

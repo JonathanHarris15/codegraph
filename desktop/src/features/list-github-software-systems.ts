@@ -1,7 +1,6 @@
-// codegraph: feature list-github-software-systems in workspace
-// codegraph: uses github, projects
-import { codegraphRepos, problemWithGithub, savedToken, tokenIsSafe, whoAmI } from '../modules/github/index.js'
-import { knownRemotes, listProjects } from '../modules/projects/index.js'
+// codegraph: feature list-github-software-systems uses github, projects
+import { codegraphRepos, problemWithGithub, savedToken, tokenIsSafe, whoAmI } from '../modules/github/index.js' // codegraph: wire lists the person's repos on github
+import { knownRemotes, listProjects } from '../modules/projects/index.js' // codegraph: wire tells which repos are here already
 
 export type CloudSoftwareSystem = {
   fullName: string

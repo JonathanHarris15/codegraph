@@ -1,0 +1,206 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "description": "Everything this computer remembers about the person's projects, kept as one file.",
+  "type": "object",
+  "required": [
+    "version",
+    "projects"
+  ],
+  "properties": {
+    "version": {
+      "description": "Which layout the file is in; older files are read and written back in this one.",
+      "const": 2
+    },
+    "projects": {
+      "description": "Every project on this computer.",
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/project"
+      }
+    }
+  },
+  "additionalProperties": false,
+  "$defs": {
+    "project": {
+      "description": "A piece of work with one or more software systems under it.",
+      "type": "object",
+      "required": [
+        "id",
+        "name",
+        "shortName",
+        "createdAt",
+        "systems",
+        "shallow",
+        "people"
+      ],
+      "properties": {
+        "id": {
+          "description": "The project's own id.",
+          "type": "string"
+        },
+        "name": {
+          "description": "What the project is called.",
+          "type": "string"
+        },
+        "shortName": {
+          "description": "What its repos call it in their codegraph config. It stays put when the project is renamed.",
+          "type": "string"
+        },
+        "createdAt": {
+          "description": "When it was made, as an ISO time.",
+          "type": "string"
+        },
+        "systems": {
+          "description": "The repos that belong to it.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/softwareSystem"
+          }
+        },
+        "shallow": {
+          "description": "Software systems it refers to but has no repo for, which a person agreed to.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/shallowSystem"
+          }
+        },
+        "people": {
+          "description": "People who use its software, drawn beside its software systems.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/person"
+          }
+        },
+        "online": {
+          "description": "Whether it lives online for its members, not just on this computer.",
+          "type": "boolean"
+        },
+        "ownerId": {
+          "description": "The member who owns it, when it is online.",
+          "type": "string"
+        },
+        "members": {
+          "description": "Who is on it, when it is online, and what each may do.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/member"
+          }
+        }
+      }
+    },
+    "softwareSystem": {
+      "description": "One repo that belongs to a project.",
+      "type": "object",
+      "required": [
+        "id",
+        "name",
+        "path",
+        "remote"
+      ],
+      "properties": {
+        "id": {
+          "description": "The software system's own id.",
+          "type": "string"
+        },
+        "name": {
+          "description": "What it is called: the folder's name, or the GitHub repo's name.",
+          "type": "string"
+        },
+        "path": {
+          "description": "Where it sits on this computer; empty when it is only known from GitHub.",
+          "type": "string"
+        },
+        "remote": {
+          "description": "owner/name on GitHub, where it has one; empty where not.",
+          "type": "string"
+        },
+        "branch": {
+          "description": "The branch its map opens on, as a person last chose it; left out, the one checked out.",
+          "type": "string"
+        }
+      }
+    },
+    "shallowSystem": {
+      "description": "A software system the project refers to but has no repo for.",
+      "type": "object",
+      "required": [
+        "id",
+        "name",
+        "answersTo"
+      ],
+      "properties": {
+        "id": {
+          "description": "Its own id.",
+          "type": "string"
+        },
+        "name": {
+          "description": "What it is called on the map.",
+          "type": "string"
+        },
+        "answersTo": {
+          "description": "Every name the code calls it by.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "person": {
+      "description": "Someone who uses the project's software, drawn by a member.",
+      "type": "object",
+      "required": [
+        "id",
+        "name"
+      ],
+      "properties": {
+        "id": {
+          "description": "Their own id.",
+          "type": "string"
+        },
+        "name": {
+          "description": "What they are called on the map.",
+          "type": "string"
+        }
+      }
+    },
+    "member": {
+      "description": "Someone on the project, known by GitHub.",
+      "type": "object",
+      "required": [
+        "id",
+        "login",
+        "name",
+        "avatar",
+        "role"
+      ],
+      "properties": {
+        "id": {
+          "description": "Their GitHub account's id.",
+          "type": "string"
+        },
+        "login": {
+          "description": "Their GitHub username.",
+          "type": "string"
+        },
+        "name": {
+          "description": "Their name as GitHub gives it.",
+          "type": "string"
+        },
+        "avatar": {
+          "description": "Where their GitHub picture is.",
+          "type": "string"
+        },
+        "role": {
+          "description": "What they may do on the project.",
+          "enum": [
+            "owner",
+            "co-owner",
+            "collaborator",
+            "viewer"
+          ]
+        }
+      }
+    }
+  }
+}

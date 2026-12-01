@@ -1,8 +1,9 @@
-// codegraph: component zoom-bar
+// codegraph: module zoom-bar
+// codegraph: front door ZoomBar
 import { Check } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
-import { Glyph } from './kind-glyph.js'
-import type { WireStyle } from './square-wires.js'
+import { Glyph } from './kind-glyph.js' // codegraph: wire draws its icons
+import type { WireStyle } from './square-wires.js' // codegraph: wire switches curved or square wires
 
 /** Zoom and out a level, bottom left of the board. The scale is shown as a
  *  number because a person on a canvas with no number has to guess, and

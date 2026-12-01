@@ -1,12 +1,11 @@
-// codegraph: feature save-annotations in workspace
-// codegraph: uses annotations, places, projects, reader, sync, together, members
-import { type Layer } from '../modules/annotations/index.js'
-import { iMay } from '../modules/members/index.js'
-import { mapsNow, onLocalMap, readLayers, writeLayers } from '../modules/places/index.js'
-import { findProject } from '../modules/projects/index.js'
-import type { Point } from '../modules/reader/index.js'
-import { sendMap } from '../modules/sync/index.js'
-import { mergeItems } from '../modules/together/index.js'
+// codegraph: feature save-annotations uses annotations, places, projects, reader, sync, together, members
+import { type Layer } from '../modules/annotations/index.js' // codegraph: wire takes the shape of a layer
+import { iMay } from '../modules/members/index.js' // codegraph: wire checks the member may draw
+import { mapsNow, onLocalMap, readLayers, writeLayers } from '../modules/places/index.js' // codegraph: wire keeps the layers with their maps
+import { findProject } from '../modules/projects/index.js' // codegraph: wire finds the project
+import type { Point } from '../modules/reader/index.js' // codegraph: wire names where each map was read
+import { sendMap } from '../modules/sync/index.js' // codegraph: wire sends the layers online
+import { mergeItems } from '../modules/together/index.js' // codegraph: wire keeps what others added meanwhile
 
 /** Keeps the annotation layers drawn over a project's maps, as those maps stand.
  *  `seen` is what last reached the window, so saving keeps what others have added

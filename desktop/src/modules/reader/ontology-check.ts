@@ -149,9 +149,20 @@ const wordsOf = (name: string): string[] =>
 const sameWord = (word: string, avoid: string): boolean =>
   word === avoid || word === `${avoid}s` || word === `${avoid}es` || (avoid.endsWith('y') && word === `${avoid.slice(0, -1)}ies`)
 
-/** The first of a term's avoid words a name is made of, if any. */
-const avoidedIn = (name: string, avoid: string[]): string | undefined => {
+/** A name's words, with every run that spells a term's own name blanked out,
+ *  so `clone-working-copy` says nothing about copies once Working copy is a
+ *  term. A blank keeps its place, so no avoid word is read across it. */
+const outsideTerms = (name: string, terms: string[][]): string[] => {
   const words = wordsOf(name)
+  for (const parts of terms)
+    for (let i = 0; i + parts.length <= words.length; i += 1)
+      if (parts.length > 1 && parts.every((part, j) => (j === parts.length - 1 ? sameWord(words[i + j] ?? '', part) : words[i + j] === part)))
+        parts.forEach((_, j) => (words[i + j] = ''))
+  return words
+}
+
+/** The first of a term's avoid words a name's words hold, if any. */
+const avoidedIn = (words: string[], avoid: string[]): string | undefined => {
   return avoid.find((phrase) => {
     const parts = wordsOf(phrase)
     if (parts.length === 0) return false
@@ -250,11 +261,12 @@ export const checkOntology = (facts: Facts): Mismatch[] => {
 
   // A word that is a term of its own here is not avoided for another.
   const ownWords = new Set(terms.map((t) => t.name.toLowerCase()))
-  const names = namesInCode(map)
+  const phrases = terms.map((t) => wordsOf(t.name))
+  const names = namesInCode(map).map((n) => ({ ...n, words: outsideTerms(n.name, phrases) }))
   for (const term of terms) {
     const avoid = term.avoid.filter((a) => !ownWords.has(a.toLowerCase()))
-    for (const { name, what, file } of names) {
-      const word = avoidedIn(name, avoid)
+    for (const { words, what, file } of names) {
+      const word = avoidedIn(words, avoid)
       if (word) add({ file, line: 1, says: `${what} says "${word}"; the term is ${term.name}.` })
     }
   }

@@ -1,0 +1,62 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "description": "The types of card a person made up and saved to use again, kept as one file on this computer for every project.",
+  "type": "object",
+  "required": [
+    "types"
+  ],
+  "properties": {
+    "types": {
+      "description": "Every saved type, in the order they were saved.",
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/cardType"
+      }
+    }
+  },
+  "additionalProperties": false,
+  "$defs": {
+    "cardType": {
+      "description": "One type of card and how it looks.",
+      "type": "object",
+      "required": [
+        "id",
+        "name",
+        "icon",
+        "shape",
+        "color"
+      ],
+      "properties": {
+        "id": {
+          "description": "The type's own id.",
+          "type": "string"
+        },
+        "name": {
+          "description": "What the type is called, not the name of any one card.",
+          "type": "string"
+        },
+        "icon": {
+          "description": "Its icon, by name.",
+          "type": "string"
+        },
+        "shape": {
+          "description": "The shape a card of this type is drawn in.",
+          "enum": [
+            "square",
+            "pill",
+            "circle",
+            "diamond",
+            "triangle",
+            "hexagon",
+            "parallelogram",
+            "person"
+          ]
+        },
+        "color": {
+          "description": "Its colour, by name.",
+          "type": "string"
+        }
+      }
+    }
+  }
+}

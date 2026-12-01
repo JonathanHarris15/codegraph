@@ -2,8 +2,13 @@
 import { randomUUID } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { emptyWorkspace, shortNameOf, type Project, type Workspace } from './schema.js'
+import { emptyProjectsFile, shortNameOf, type Project, type ProjectsFile } from './schema.js'
 import { keepWhole } from '../machine/index.js'
+import schema from './projects.schema.json'
+import { checkerFor } from '../schemas/index.js' // codegraph: wire checks each record against the store's shape before it is written
+
+/** Holds every write to the projects file to its shape (ADR 0023). */
+const check = checkerFor(schema, 'projects')
 
 let folder = ''
 
@@ -35,20 +40,21 @@ const upgrade = ({ codebases, systems, shallow, people, shortName, ...project }:
   people: people ?? [],
 })
 
-export const read = (): Workspace => {
+export const read = (): ProjectsFile => {
   try {
     const raw = JSON.parse(readFileSync(file(), 'utf8')) as { projects?: unknown }
     const projects = Array.isArray(raw.projects) ? (raw.projects as Stored[]) : []
     return { version: 2, projects: projects.map(upgrade) }
   } catch {
-    return emptyWorkspace()
+    return emptyProjectsFile()
   }
 }
 
 /** Written to a neighbour first, then moved over, so a crash cannot shred it. */
-export const write = (workspace: Workspace): void => {
+export const write = (projects: ProjectsFile): void => {
   const path = file()
-  keepWhole(path, JSON.stringify(workspace, null, 2))
+  check(projects)
+  keepWhole(path, JSON.stringify(projects, null, 2))
 }
 
 export const newId = (): string => randomUUID()

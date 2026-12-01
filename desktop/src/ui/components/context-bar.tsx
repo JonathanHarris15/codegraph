@@ -1,11 +1,12 @@
-// codegraph: component context-bar
+// codegraph: module context-bar
+// codegraph: front door ContextBar, FloatingBar, LayerChip, Picking
 import { Layers } from 'lucide-react'
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
-import type { Level } from '../../features/show-map.js'
-import type { CardLook } from '../../modules/sketches/schema.js'
-import { ColorPick } from './card-look-editor.js'
-import { CardMark, Glyph, type ToolGlyph } from './kind-glyph.js'
-import { wireKinds, type Alignment, type CardChoice } from './sketch-edits.js'
+import type { Level } from '../../modules/cards/index.js' // codegraph: wire knows which level the card is on
+import type { CardLook } from '../../modules/sketches/schema.js' // codegraph: wire knows what a card's look holds
+import { ColorPick } from './card-look-editor.js' // codegraph: wire lets members pick a colour
+import { CardMark, Glyph, type ToolGlyph } from './kind-glyph.js' // codegraph: wire draws its marks and icons
+import { wireKinds, type Alignment, type CardChoice } from './sketch-edits.js' // codegraph: wire offers the wire kinds and line-ups
 
 /** What is picked, as the bar over it needs to know. */
 export type Picking =

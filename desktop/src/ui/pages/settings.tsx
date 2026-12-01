@@ -1,7 +1,7 @@
 // codegraph: page settings at /settings
 import { useEffect, useState } from 'react'
-import type { InstructionsView } from '../../features/show-instructions.js'
-import { Badge, Button, Card, Lines, Waiting } from '../design-system/kit.js'
+import type { InstructionsView } from '../../features/show-instructions.js' // codegraph: wire shows the instructions it returns
+import { Badge, Button, Card, Lines, Waiting } from '../design-system/kit.js' // codegraph: wire draws its buttons, cards and badges
 
 const when = (at: string): string => {
   const moment = new Date(at)

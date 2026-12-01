@@ -15,7 +15,7 @@ import {
   type Wire,
   type WireKind,
 } from './schema.js'
-import { isOnThisComputer } from '../dev-server/index.js'
+import { isOnThisComputer } from '../dev-server/index.js' // codegraph: wire checks a dev server is on this computer
 import { LIVE_UI_BLOCK, readUiBlock } from './blocks.js'
 import { isRecipe, readRecipe } from './recipes.js'
 import { DESIGN, readDesign } from './design.js'
@@ -58,6 +58,9 @@ export type Facts = {
   links: Link[]
   /** Calls out of the repo, by where they are written. */
   calls: { path: string; line: number; from: Component; to: string }[]
+  /** Reaches out of a container read from the code itself, where no
+   *  `wire to` on the same line already says what it reaches. */
+  reaches: { path: string; line: number; from: Component; what: string }[]
   /** What the reader could not place. */
   problems: Mismatch[]
 }
@@ -134,7 +137,7 @@ export const readFacts = (point: Point, files: Map<string, string>): Facts => {
     mockups: {},
     ontology: { terms: [], adrs: [] },
   }
-  const facts: Facts = { map, tagsOf: new Map(), componentOf: new Map(), links: [], calls: [], problems }
+  const facts: Facts = { map, tagsOf: new Map(), componentOf: new Map(), links: [], calls: [], reaches: [], problems }
   const unread: string[] = []
   map.proposal = readProposal(files.get(PROPOSAL), unread)
   const design = files.get(DESIGN)
@@ -231,6 +234,8 @@ export const readFacts = (point: Point, files: Map<string, string>): Facts => {
     codeOf.set(path, code)
     component.files.push({ path, names: code.names })
     componentOf.set(path, component)
+    for (const { what, line } of code.reaches)
+      if (!tags.wires.get(line)?.to) facts.reaches.push({ path, line, from: component, what })
 
     for (const store of tags.stores) {
       const keeper = containerNamed.get(store.in)

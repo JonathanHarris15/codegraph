@@ -1,5 +1,6 @@
-// codegraph: shell
-import { StrictMode, useEffect, useState } from 'react'
+// codegraph: tooling
+/// <reference types="vite/client" />
+import { StrictMode, lazy, Suspense, useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import '@fontsource/ibm-plex-sans/400.css'
 import '@fontsource/ibm-plex-sans/500.css'
@@ -7,6 +8,7 @@ import '@fontsource/ibm-plex-sans/600.css'
 import '@fontsource/ibm-plex-mono/400.css'
 import '@fontsource/ibm-plex-mono/500.css'
 import './design-system/theme.css'
+import './design-system/app.css'
 import { wearTheme } from './design-system/kit.js'
 import { LevelsHelp } from './components/levels-help.js'
 import { CanvasPage } from './pages/canvas.js'
@@ -54,11 +56,24 @@ const App = () => {
 
 wearTheme()
 
+/** Codegraph's live view of one UI block, only while the app runs from its
+ *  dev server: in a build this is false, and the page is left out of it. */
+const LiveUiBlock =
+  import.meta.env.DEV && window.location.pathname === '/__codegraph/ui-block'
+    ? lazy(() => import('./ui-block.js').then((page) => ({ default: page.CodegraphUiBlock })))
+    : null
+
 const root = document.getElementById('root')
 if (!root) throw new Error('the window has no root to draw in')
 
 createRoot(root).render(
   <StrictMode>
-    <App />
+    {LiveUiBlock ? (
+      <Suspense fallback={null}>
+        <LiveUiBlock />
+      </Suspense>
+    ) : (
+      <App />
+    )}
   </StrictMode>,
 )

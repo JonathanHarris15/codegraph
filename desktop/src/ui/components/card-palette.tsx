@@ -1,10 +1,11 @@
-// codegraph: component card-palette
+// codegraph: module card-palette
+// codegraph: front door CardPalette
 import { useState, type PointerEvent } from 'react'
-import type { CardType } from '../../modules/card-types/schema.js'
-import { CardLookEditor } from './card-look-editor.js'
-import { BLANK_LOOK, type CardLook } from './card-looks.js'
-import { CardMark, Glyph } from './kind-glyph.js'
-import type { CardChoice } from './sketch-edits.js'
+import type { CardType } from '../../modules/card-types/schema.js' // codegraph: wire lists the card types to add
+import { CardLookEditor } from './card-look-editor.js' // codegraph: wire lets members change a type's look
+import { BLANK_LOOK, type CardLook } from './card-looks.js' // codegraph: wire starts a new type with a blank look
+import { CardMark, Glyph } from './kind-glyph.js' // codegraph: wire draws each card's mark and icon
+import type { CardChoice } from './sketch-edits.js' // codegraph: wire hands back the card picked
 
 /** The cards a sketch can have at the level being drawn, docked beside the
  *  tools the way a diagram tool keeps its shapes: drag one onto the board, or

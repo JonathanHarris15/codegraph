@@ -1,8 +1,6 @@
-// codegraph: feature connect-agent in workspace
-// codegraph: uses machine, claude-code
-import { existsSync } from 'node:fs'
-import { commandLine, findClaude, stepsToBringUpToDate, whatClaudeHas, type ClaudeHas } from '../modules/claude-code/index.js'
-import { appVersion, mcpServerFile, olderVersion } from '../modules/machine/index.js'
+// codegraph: feature connect-agent uses machine, claude-code
+import { commandLine, findClaude, stepsToBringUpToDate, whatClaudeHas, type ClaudeHas } from '../modules/claude-code/index.js' // codegraph: wire sees what claude code has
+import { appVersion, isThere, mcpServerFile, olderVersion } from '../modules/machine/index.js' // codegraph: wire tells the version and where the mcp is
 
 export type AgentConnection = {
   /** What to run once, in a terminal, so Claude Code has codegraph's skills
@@ -38,7 +36,7 @@ export const connectAgent = async (): Promise<AgentConnection> => {
   const steps = has.present ? stepsToBringUpToDate(has, app) : []
   return {
     command: 'claude plugin marketplace add JonathanHarris15/codegraph && claude plugin install codegraph-app@codegraph',
-    ready: existsSync(await mcpServerFile()),
+    ready: isThere(await mcpServerFile()),
     behind: has.present ? whatIsBehind(has, app) : [],
     steps: steps.map(commandLine),
     canCleanUp: findClaude() !== '',

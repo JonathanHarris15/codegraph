@@ -1,8 +1,7 @@
-// codegraph: feature finish-sign-in in workspace
-// codegraph: uses github, machine, session
-import { GithubRefused, askDeviceSignIn, type DeviceSignIn } from '../modules/github/index.js'
-import { githubClientId } from '../modules/machine/index.js'
-import { signIn, type SignedIn } from '../modules/session/index.js'
+// codegraph: feature finish-sign-in uses github, machine, session
+import { GithubRefused, askDeviceSignIn, type DeviceSignIn } from '../modules/github/index.js' // codegraph: wire asks github whether the code was typed
+import { githubClientId } from '../modules/machine/index.js' // codegraph: wire gets the github app's id
+import { signIn, type SignedIn } from '../modules/session/index.js' // codegraph: wire signs the person in
 
 const wait = (ms: number): Promise<void> => new Promise((go) => setTimeout(go, ms))
 

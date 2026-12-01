@@ -1,4 +1,4 @@
-// codegraph: shell
+// codegraph: tooling
 // Starts the codegraph MCP of the app installed on this computer, never one of
 // its own, so an agent always talks to the app it sees, and tells it which
 // version of the skills started it (ADR 0037). The app says where its MCP is,

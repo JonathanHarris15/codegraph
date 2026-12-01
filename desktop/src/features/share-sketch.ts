@@ -1,10 +1,9 @@
-// codegraph: feature share-sketch in workspace
-// codegraph: uses sketches, github, members, sync, cloud
-import { isConnected } from '../modules/cloud/index.js'
-import { findAccount, problemWithGithub, savedToken } from '../modules/github/index.js'
-import { whoIsIn, type Changed } from '../modules/members/index.js'
-import { LOOSE, readSketch, writeSketch } from '../modules/sketches/index.js'
-import { sendRemoval, sendUp, sketchPath } from '../modules/sync/index.js'
+// codegraph: feature share-sketch uses sketches, github, members, sync, cloud
+import { isConnected } from '../modules/cloud/index.js' // codegraph: wire tells whether there is an online side
+import { findAccount, problemWithGithub, savedToken } from '../modules/github/index.js' // codegraph: wire finds the person on github
+import { whoIsIn, type Changed } from '../modules/members/index.js' // codegraph: wire tells who is signed in
+import { LOOSE, readSketch, writeSketch } from '../modules/sketches/index.js' // codegraph: wire keeps who the sketch is shared with
+import { sendRemoval, sendUp, sketchPath } from '../modules/sync/index.js' // codegraph: wire moves the sketch online
 
 /** Shares a loose sketch with someone by GitHub username. Whoever shares it stays
  *  its owner. It moves out from under them online, to stand on its own. */

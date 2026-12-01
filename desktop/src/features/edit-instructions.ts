@@ -1,6 +1,5 @@
-// codegraph: feature edit-instructions in workspace
-// codegraph: uses instructions
-import { keepEdit, type Edit } from '../modules/instructions/index.js'
+// codegraph: feature edit-instructions uses instructions
+import { keepEdit, type Edit } from '../modules/instructions/index.js' // codegraph: wire keeps the person's own words
 
 /** Keeps a person's own words for one topic. From then on every agent that
  *  asks is told these instead of the ones codegraph ships with. Nothing is

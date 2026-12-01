@@ -1,10 +1,10 @@
-// codegraph: component sketch-editor
+// codegraph: module sketch-editor
 import type { Level, Note, SketchCard, SketchField, SketchWire, WireSides } from '../../modules/sketches/index.js'
 import type { CardType } from '../../modules/card-types/schema.js'
 import { keepsThings, kindsAt, kindsInCode, levelInside } from '../../modules/card-types/kinds.js'
 import { WIRE_KINDS } from '../../modules/wording/index.js'
 import { blankCard, isHub, isStore, wireOfHub, wireStores, hubOf, type CardLook } from '../../modules/sketches/schema.js'
-import type { Arrangement } from '../../modules/arrangements/schema.js'
+import type { Arrangement } from '../../modules/arrangements/schema.js' // codegraph: wire keeps where each card sits
 import { BLANK_LOOK, TEMPLATES } from './card-looks.js'
 import { sizeOf, wordsWidth } from './map-layout.js'
 
@@ -201,7 +201,7 @@ export const placeNote = (focus: SketchCard, at: { x: number; y: number }): [Ske
 
 /** Moves cards, notes and wires' sentences to where they were put down. Moving
  *  a card lets go of any sentence moved on a wire it joins, which goes back to
- *  the wire's own line (ADR 0016). */
+ *  the wire's own line (ADR 0041). */
 export const moveThings = (focus: SketchCard, moves: Arrangement): SketchCard => {
   const to = new Map(moves.map((m) => [m.id, m]))
   /** How far a card that had a place was moved. */

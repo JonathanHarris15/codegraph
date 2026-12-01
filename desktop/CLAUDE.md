@@ -1,34 +1,39 @@
 # codegraph desktop
 
-The codegraph app. The words are in `CONTEXT.md`; its decisions are in
-`docs/adr/`, and the plan it is being built to is `docs/plan.md`.
+The codegraph app. The words are in `../codegraph/terms/`, one term to a
+file; its decisions are in `../codegraph/adr/`, one to a file; and the plan
+it is being built to is `docs/plan.md`.
 
-This app's own files still carry the legacy tags and are checked by the
-legacy check until it is set up for the new codegraph (plan, checkpoint 5).
-The repos it reads use the new tags in ADR 0008.
+This repo is set up for codegraph like the repos the app reads: a
+`codegraph.config.json` at the repo root, and the tags of ADR 0008 in every
+file (`src/modules/instructions/tags.md` has them in full).
 
 ## Architecture
 
-Three layers, and every source file says in a `codegraph:` tag near its top
-which one it belongs to. The code is the architecture.
+Four kinds of component, and every source file says in a `codegraph:` tag
+near its top which one it belongs to. The code is the architecture.
 
 - **Modules** (`src/modules/`) do the real work behind a small front door.
   Only a module touches a store or an outside connection — the projects file
   on disk, git, the GitHub API, the keystore, the folder picker. The
   `reader` module reads another repo's code and tags into its map, at any
   point in its history (ADRs 0003, 0008). A module
-  never calls a feature or the UI. Outside things are handed in by the shell
-  (`useFolder`, `useVault`, `useChooser`) so a test can run the module for
+  never calls a feature or the UI. Outside things are handed in by what starts
+  the program (`useFolder`, `useVault`, `useChooser`) so a test can run the module for
   real without Electron.
 - **Features** (`src/features/`) are the things a person asks the app to do.
   Each is thin, names the modules it `uses`, and returns what the page shows.
-- **UI** (`src/ui/`) is how a person reaches features: the page, components
-  used in more than one place, and the design system, which pulls no data.
-  The page acts on features through `window.codegraph` and never does the job
-  itself.
-- **Shell** (`src/main/`, `src/preload/`, `src/ui/main.tsx`) is the wiring:
-  the window, the one bridge from the window to the features, and the root
-  render. It holds no decisions.
+- **Pages** (`src/ui/pages/`, and the files in `src/ui/components/` only
+  one page shows) are how a person reaches features. A page acts on
+  features through `window.codegraph` and never does the job itself.
+- **Shared parts of pages** (`src/ui/components/`, tagged `module`) and the
+  design system are modules too. They act on no feature: a page hands one
+  the features it may call, as an `act` typed off `Window['codegraph']`.
+- **Triggers** start features without a page: `src/main/bridge.ts` when the
+  window asks, `src/mcp/tools.ts` when an agent does.
+- Starting the window (`src/main/index.ts`), the preload and the root render
+  (`src/ui/main.tsx`) only start the program, so they are `tooling`. They hold
+  no decisions.
 
 The codegraph MCP (`src/mcp/`) is a second way in: a program of its own,
 run under node, that an agent talks to. Each of its tools hands to one
@@ -63,12 +68,12 @@ until both lists have it.
    in it strands every test left in that file.
 3. **Keep tags true.** A new file gets its tag when it is written. A new name
    other code may use goes on its module's front door; a feature that starts
-   using a module adds it to `uses`.
-4. **Check before you finish.** `npm run typecheck`, `npm test`, then
-   `python ../legacy/codegraph.py . --check`. The work is done when the check
-   lists no mismatch you added. The check needs `tree-sitter`,
-   `tree-sitter-typescript` and `tree-sitter-javascript` in the Python it runs
-   under; without them it reads no TypeScript and reports a cheerful zero.
+   using a module adds it to `uses`. A new import from another component gets
+   words saying what it is for, `// codegraph: wire <what it is for>`, on the
+   line the import starts on.
+4. **Check before you finish.** `npm run typecheck`, then `npm test`. The
+   check runs inside it (`tests/self-check.test.ts`), so `npm run check` alone
+   is enough while you fix tags. The work is done when both pass.
 
 ## Running it
 

@@ -1,9 +1,10 @@
-// codegraph: component folders
+// codegraph: module folders
+// codegraph: front door dragSketch, FolderBrowser, FolderPickSheet, shownIn, useFolders
 import { ChevronRight, Folder, FolderPlus, MoreHorizontal } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState, type DragEvent, type ReactNode } from 'react'
-import type { SketchFolder } from '../../features/list-folders.js'
-import { Button, Field, Sheet } from '../design-system/kit.js'
-import { CanvasMenu, type MenuItem } from './canvas-menu.js'
+import type { SketchFolder } from '../../modules/sketches/index.js' // codegraph: wire knows what a folder holds
+import { Button, Field, Sheet } from '../design-system/kit.js' // codegraph: wire draws its buttons, fields and sheets
+import { CanvasMenu, type MenuItem } from './canvas-menu.js' // codegraph: wire opens a menu on a folder
 
 /** What is carried when a sketch or a folder is dragged onto a folder. */
 const SKETCH = 'application/x-codegraph-sketch'
@@ -19,15 +20,15 @@ export const dragSketch = (sketchId: string) => ({
 })
 
 /** A library's folders, read again whenever something changes online. */
-export const useFolders = (library: string) => {
+export const useFolders = (library: string, act: Pick<Window['codegraph'], 'listFolders' | 'heardChange'>) => {
   const [folders, setFolders] = useState<SketchFolder[]>([])
   const load = useCallback(async (): Promise<void> => {
-    setFolders(library ? await window.codegraph.listFolders(library) : [])
-  }, [library])
+    setFolders(library ? await act.listFolders(library) : [])
+  }, [library, act])
   useEffect(() => {
     void load()
-    return window.codegraph.heardChange(() => void load())
-  }, [load])
+    return act.heardChange(() => void load())
+  }, [load, act])
   return { folders, reload: load }
 }
 
@@ -232,6 +233,7 @@ export const FolderBrowser = ({
   onFiled,
   actions,
   children,
+  act,
 }: {
   library: string
   folders: SketchFolder[]
@@ -248,6 +250,7 @@ export const FolderBrowser = ({
   actions?: ReactNode
   /** The sketches in this folder, as the list draws them. */
   children: ReactNode
+  act: Pick<Window['codegraph'], 'fileSketch' | 'moveFolder' | 'deleteFolder' | 'renameFolder' | 'makeFolder'>
 }) => {
   const [naming, setNaming] = useState<{ folder?: SketchFolder } | null>(null)
   const [moving, setMoving] = useState<SketchFolder | null>(null)
@@ -263,13 +266,13 @@ export const FolderBrowser = ({
   const dropInto = (folderId: string) => async (what: { sketch?: string; folder?: string }): Promise<void> => {
     if (!canEdit) return
     if (what.sketch) {
-      if (said(await window.codegraph.fileSketch(library, what.sketch, folderId))) onFiled()
+      if (said(await act.fileSketch(library, what.sketch, folderId))) onFiled()
     } else if (what.folder && what.folder !== folderId) {
-      if (said(await window.codegraph.moveFolder(library, what.folder, folderId))) await reload()
+      if (said(await act.moveFolder(library, what.folder, folderId))) await reload()
     }
   }
   const remove = async (folder: SketchFolder): Promise<void> => {
-    if (said(await window.codegraph.deleteFolder(library, folder.id))) {
+    if (said(await act.deleteFolder(library, folder.id))) {
       await reload()
       onFiled()
     }
@@ -330,7 +333,7 @@ export const FolderBrowser = ({
           start={naming.folder?.name ?? ''}
           action={naming.folder ? 'Rename' : 'Make it'}
           onSave={async (name) => {
-            const done = naming.folder ? await window.codegraph.renameFolder(library, naming.folder.id, name) : await window.codegraph.makeFolder(library, name, at)
+            const done = naming.folder ? await act.renameFolder(library, naming.folder.id, name) : await act.makeFolder(library, name, at)
             if (done.ok) await reload()
             return done.ok ? '' : (done.problem ?? 'That did not work.')
           }}
@@ -344,7 +347,7 @@ export const FolderBrowser = ({
           moving={moving.id}
           current={moving.parentId}
           onPick={(parentId) =>
-            void window.codegraph.moveFolder(library, moving.id, parentId).then(async (done) => {
+            void act.moveFolder(library, moving.id, parentId).then(async (done) => {
               if (said(done)) await reload()
               setMoving(null)
             })

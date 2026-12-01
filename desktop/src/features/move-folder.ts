@@ -1,7 +1,6 @@
-// codegraph: feature move-folder in workspace
-// codegraph: uses sketches, sync
-import { listFolders, mayFileIn, readFolder, tidyFolders, writeFolder, type FolderDone } from '../modules/sketches/index.js'
-import { sendFolder } from '../modules/sync/index.js'
+// codegraph: feature move-folder uses sketches, sync
+import { listFolders, mayFileIn, readFolder, tidyFolders, writeFolder, type FolderDone } from '../modules/sketches/index.js' // codegraph: wire moves the folder
+import { sendFolder } from '../modules/sync/index.js' // codegraph: wire sends the change online
 
 /** Puts a folder inside another, or at the top with ''. Never inside itself, or
  *  inside a folder of its own. */

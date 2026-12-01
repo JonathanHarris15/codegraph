@@ -1,4 +1,4 @@
-// codegraph: component ontology-map
+// codegraph: page canvas
 // What the ontology map has written and not committed, as a pull request
 // shows it, and committing it, one repo at a time.
 import { GitCommitHorizontal } from 'lucide-react'

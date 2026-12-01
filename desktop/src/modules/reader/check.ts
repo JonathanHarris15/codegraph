@@ -18,7 +18,7 @@ export const checkFiles = (files: Map<string, string>, point: Point): Mismatch[]
   if (!files.has(CONFIG))
     return [{ file: CONFIG, line: 0, says: `There is no ${CONFIG}, so this repo is not set up for codegraph.` }]
   const facts = readFacts(point, files)
-  const { map, tagsOf, componentOf, links, calls } = facts
+  const { map, tagsOf, componentOf, links, calls, reaches } = facts
 
   const found: Mismatch[] = []
   const seen = new Set<string>()
@@ -50,6 +50,8 @@ export const checkFiles = (files: Map<string, string>, point: Point): Mismatch[]
     const at = { file: link.path, line: link.line }
     if (from.kind === 'module' && to.kind !== 'module')
       add({ ...at, says: `${Named(from)} reaches ${named(to)}; a module never reaches a feature, a page or a trigger.` })
+    else if (from.kind === 'feature' && to.kind === 'feature')
+      add({ ...at, says: `${Named(from)} reaches ${named(to)}; a feature never reaches another feature. Share the work through a module.` })
     else if (from.kind === 'feature' && (to.kind === 'page' || to.kind === 'trigger'))
       add({ ...at, says: `${Named(from)} reaches ${named(to)}; a feature never reaches a page or a trigger.` })
     else if (to.kind === 'page')
@@ -91,6 +93,9 @@ export const checkFiles = (files: Map<string, string>, point: Point): Mismatch[]
         line: call.line,
         says: `Only a module reaches outside its container, but ${named(call.from)} calls ${call.to}.`,
       })
+  for (const reach of reaches)
+    if (reach.from.kind !== 'module')
+      add({ file: reach.path, line: reach.line, says: `Only a module reaches outside its container, but ${named(reach.from)} ${reach.what}.` })
 
   for (const [path, tags] of tagsOf) {
     const component = componentOf.get(path)

@@ -1,0 +1,687 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "description": "A drawing kept with a project, or in a person's own library, not read from any repo. One file per sketch, with its mockups beside it.",
+  "type": "object",
+  "required": [
+    "id",
+    "projectId",
+    "name",
+    "createdAt",
+    "updatedAt",
+    "from",
+    "root"
+  ],
+  "properties": {
+    "id": {
+      "type": "string",
+      "description": "The sketch's own id."
+    },
+    "projectId": {
+      "type": "string",
+      "description": "The library it is kept in: the project it belongs to, or one of the person's own libraries.",
+      "pointsAt": "projects"
+    },
+    "name": {
+      "type": "string",
+      "description": "What the sketch is called."
+    },
+    "createdAt": {
+      "type": "string",
+      "description": "When it was made, as an ISO time."
+    },
+    "updatedAt": {
+      "type": "string",
+      "description": "When it was last changed, as an ISO time."
+    },
+    "from": {
+      "type": "string",
+      "description": "Where it started: empty for a blank one, or the map it was a snapshot of."
+    },
+    "root": {
+      "description": "The card at the top, with everything drawn inside it.",
+      "$ref": "#/$defs/card"
+    },
+    "layers": {
+      "description": "What is drawn over it that is not the diagram; left out, none.",
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/layer"
+      }
+    },
+    "ownerId": {
+      "type": "string",
+      "description": "A shared loose sketch's owner, by GitHub account id."
+    },
+    "members": {
+      "description": "Who a shared loose sketch is shared with, its owner among them.",
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/member"
+      }
+    },
+    "memberIds": {
+      "description": "The same members by id, in the form the online side's access rules read.",
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "roles": {
+      "description": "Each member's role by id, in the form the online side's access rules read.",
+      "type": "object",
+      "additionalProperties": {
+        "type": "string"
+      }
+    },
+    "folderId": {
+      "type": "string",
+      "description": "The folder it is filed in; left out or empty, the top of its library."
+    }
+  },
+  "$defs": {
+    "card": {
+      "description": "One card in a sketch, with what is drawn inside it. It has the same shape as a card on the map.",
+      "type": "object",
+      "required": [
+        "id",
+        "name",
+        "level",
+        "kind",
+        "children",
+        "wires"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "The card's own id."
+        },
+        "name": {
+          "type": "string",
+          "description": "What the card is called."
+        },
+        "level": {
+          "description": "How far in the card sits.",
+          "enum": [
+            "project",
+            "system",
+            "container",
+            "component",
+            "code"
+          ]
+        },
+        "kind": {
+          "type": "string",
+          "description": "Its type: a kind the app knows, or a name a person gave it."
+        },
+        "role": {
+          "type": "string",
+          "description": "A component's kind in the code, when its type is another word for it."
+        },
+        "look": {
+          "description": "How a card of a person's own type looks; left out, its kind decides.",
+          "type": "object",
+          "required": [
+            "icon",
+            "shape",
+            "color"
+          ],
+          "properties": {
+            "icon": {
+              "type": "string",
+              "description": "Its icon, by name."
+            },
+            "shape": {
+              "description": "The shape it is drawn in.",
+              "enum": [
+                "square",
+                "pill",
+                "circle",
+                "diamond",
+                "triangle",
+                "hexagon",
+                "parallelogram",
+                "person"
+              ]
+            },
+            "color": {
+              "type": "string",
+              "description": "Its colour, by name."
+            }
+          }
+        },
+        "says": {
+          "type": "string",
+          "description": "What the card says it is for."
+        },
+        "at": {
+          "type": "string",
+          "description": "A page's address, where it has one."
+        },
+        "start": {
+          "description": "Whether it is a page the app starts on.",
+          "type": "boolean"
+        },
+        "setUp": {
+          "description": "For a software system, whether its repo is set up for codegraph.",
+          "type": "boolean"
+        },
+        "names": {
+          "description": "The names declared in a file, at the code level.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "shot": {
+          "type": "string",
+          "description": "A page's screenshot, as a data URL; empty for none."
+        },
+        "mockup": {
+          "type": "string",
+          "description": "A page's mockup, by file name beside the sketch; empty for none."
+        },
+        "state": {
+          "description": "Drawing a proposal over the map: drawn new, built, or crossed out.",
+          "enum": [
+            "proposed",
+            "built",
+            "gone"
+          ]
+        },
+        "x": {
+          "description": "Where a person put it, across; left out, the canvas lays it out.",
+          "type": "number"
+        },
+        "y": {
+          "description": "Where a person put it, down; left out, the canvas lays it out.",
+          "type": "number"
+        },
+        "room": {
+          "description": "How much room it has when open, in the space its insides are laid out in.",
+          "type": "object",
+          "required": [
+            "x",
+            "y",
+            "w",
+            "h"
+          ],
+          "properties": {
+            "x": {
+              "description": "Its left edge.",
+              "type": "number"
+            },
+            "y": {
+              "description": "Its top edge.",
+              "type": "number"
+            },
+            "w": {
+              "description": "Its width.",
+              "type": "number"
+            },
+            "h": {
+              "description": "Its height.",
+              "type": "number"
+            }
+          }
+        },
+        "fields": {
+          "description": "A store's fields; null when its shape is unknown. Left out for anything that is not a store.",
+          "anyOf": [
+            {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/field"
+              }
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "others": {
+          "type": "string",
+          "description": "What any field an open store does not list may hold; empty for a fixed one."
+        },
+        "children": {
+          "description": "The cards drawn inside it.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/card"
+          }
+        },
+        "wires": {
+          "description": "The lines between the cards inside it.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/wire"
+          }
+        },
+        "notes": {
+          "description": "Words put on its level before annotations existed; now moved onto a layer.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/note"
+          }
+        }
+      }
+    },
+    "wire": {
+      "description": "A line between two cards inside one card, drawn by a person or an agent.",
+      "type": "object",
+      "required": [
+        "id",
+        "from",
+        "to",
+        "kind"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "The wire's own id."
+        },
+        "from": {
+          "type": "string",
+          "description": "The card it starts at, by id, or a hub on the card's border."
+        },
+        "to": {
+          "type": "string",
+          "description": "The card it ends at, by id, or a hub on the card's border."
+        },
+        "kind": {
+          "type": "string",
+          "description": "What sort of wire it is: calls, keeps, points at and so on."
+        },
+        "words": {
+          "type": "string",
+          "description": "What it says it is for."
+        },
+        "state": {
+          "description": "Drawing a proposal over the map: drawn new, built, or crossed out.",
+          "enum": [
+            "proposed",
+            "built",
+            "gone"
+          ]
+        },
+        "x": {
+          "description": "Where a person put its sentence, by its middle, across.",
+          "type": "number"
+        },
+        "y": {
+          "description": "Where a person put its sentence, by its middle, down.",
+          "type": "number"
+        },
+        "sides": {
+          "description": "The side of a card each end was plugged into; left out, whichever faces the other card.",
+          "type": "object",
+          "properties": {
+            "from": {
+              "enum": [
+                "n",
+                "e",
+                "s",
+                "w"
+              ],
+              "description": "The side its start is plugged into."
+            },
+            "to": {
+              "enum": [
+                "n",
+                "e",
+                "s",
+                "w"
+              ],
+              "description": "The side its end is plugged into."
+            }
+          }
+        },
+        "along": {
+          "description": "Where along each side it meets, as a share of that side; left out, the middle.",
+          "type": "object",
+          "properties": {
+            "from": {
+              "description": "Along the side at its start.",
+              "type": "number"
+            },
+            "to": {
+              "description": "Along the side at its end.",
+              "type": "number"
+            }
+          }
+        },
+        "bends": {
+          "description": "The spots a right-angle wire turns at, where a person moved its pieces.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "x",
+              "y"
+            ],
+            "properties": {
+              "x": {
+                "description": "Across.",
+                "type": "number"
+              },
+              "y": {
+                "description": "Down.",
+                "type": "number"
+              }
+            }
+          }
+        },
+        "shape": {
+          "description": "Drawn curved or at right angles, as a person chose for it; left out, as the board draws wires.",
+          "enum": [
+            "curved",
+            "square"
+          ]
+        }
+      }
+    },
+    "note": {
+      "description": "Words put anywhere on a level of a sketch.",
+      "type": "object",
+      "required": [
+        "id",
+        "text",
+        "x",
+        "y"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "The note's own id."
+        },
+        "text": {
+          "type": "string",
+          "description": "Its words."
+        },
+        "x": {
+          "description": "Across.",
+          "type": "number"
+        },
+        "y": {
+          "description": "Down.",
+          "type": "number"
+        }
+      }
+    },
+    "field": {
+      "description": "One field of a store drawn on a sketch.",
+      "type": "object",
+      "required": [
+        "name",
+        "holds",
+        "needed",
+        "pointsAt"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "The field's name."
+        },
+        "holds": {
+          "type": "string",
+          "description": "What it holds, in words."
+        },
+        "needed": {
+          "description": "Whether every record has it.",
+          "type": "boolean"
+        },
+        "pointsAt": {
+          "type": "string",
+          "description": "The store its id belongs to; empty for none."
+        }
+      }
+    },
+    "member": {
+      "description": "Someone a loose sketch is shared with.",
+      "type": "object",
+      "required": [
+        "id",
+        "login",
+        "name",
+        "avatar",
+        "role"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Their GitHub account's id."
+        },
+        "login": {
+          "type": "string",
+          "description": "Their GitHub username."
+        },
+        "name": {
+          "type": "string",
+          "description": "Their name as GitHub gives it."
+        },
+        "avatar": {
+          "type": "string",
+          "description": "Where their GitHub picture is."
+        },
+        "role": {
+          "description": "What they may do with the sketch.",
+          "enum": [
+            "owner",
+            "collaborator",
+            "viewer"
+          ]
+        }
+      }
+    },
+    "layer": {
+      "description": "A set of annotations shown or hidden together.",
+      "type": "object",
+      "required": [
+        "id",
+        "name",
+        "shown",
+        "snaps",
+        "items"
+      ],
+      "properties": {
+        "id": {
+          "description": "The layer's own id.",
+          "type": "string"
+        },
+        "name": {
+          "description": "What the layer is called.",
+          "type": "string"
+        },
+        "shown": {
+          "description": "Whether its annotations are shown.",
+          "type": "boolean"
+        },
+        "snaps": {
+          "description": "Whether its annotations line up with the diagram's cards and keep beside them.",
+          "type": "boolean"
+        },
+        "items": {
+          "description": "The annotations on it.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/annotation"
+          }
+        }
+      }
+    },
+    "annotation": {
+      "description": "Something drawn over a map or a sketch for people and agents to read: text, a sticky note, a shape, a line. It never drives the code.",
+      "type": "object",
+      "required": [
+        "id",
+        "at",
+        "kind",
+        "x",
+        "y",
+        "w",
+        "h",
+        "text"
+      ],
+      "properties": {
+        "id": {
+          "description": "The annotation's own id.",
+          "type": "string"
+        },
+        "at": {
+          "description": "The card whose insides it is drawn on: the level it belongs to.",
+          "type": "string"
+        },
+        "kind": {
+          "description": "Which shape from the library: text, sticky, diamond, arrow and so on.",
+          "type": "string"
+        },
+        "x": {
+          "description": "Where it sits on its level, across.",
+          "type": "number"
+        },
+        "y": {
+          "description": "Where it sits on its level, down.",
+          "type": "number"
+        },
+        "w": {
+          "description": "How wide it is.",
+          "type": "number"
+        },
+        "h": {
+          "description": "How tall it is.",
+          "type": "number"
+        },
+        "near": {
+          "description": "A card of the diagram it keeps beside, by how far from the card's corner, so it moves when the card does.",
+          "type": "object",
+          "required": [
+            "card",
+            "dx",
+            "dy"
+          ],
+          "properties": {
+            "card": {
+              "description": "The card it keeps beside.",
+              "type": "string"
+            },
+            "dx": {
+              "description": "How far across from the card's corner.",
+              "type": "number"
+            },
+            "dy": {
+              "description": "How far down from the card's corner.",
+              "type": "number"
+            }
+          }
+        },
+        "text": {
+          "description": "Its words.",
+          "type": "string"
+        },
+        "color": {
+          "description": "A colour by name from the library's few; empty for the shape's own.",
+          "type": "string"
+        },
+        "from": {
+          "description": "Where a line or an arrow starts.",
+          "$ref": "#/$defs/end"
+        },
+        "to": {
+          "description": "Where a line or an arrow ends.",
+          "$ref": "#/$defs/end"
+        },
+        "pointers": {
+          "description": "The arrows a sticky note points with, each by how far its tip is from the note's corner.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "dx",
+              "dy"
+            ],
+            "properties": {
+              "dx": {
+                "description": "How far across the tip is from the note's corner.",
+                "type": "number"
+              },
+              "dy": {
+                "description": "How far down the tip is from the note's corner.",
+                "type": "number"
+              }
+            }
+          }
+        },
+        "around": {
+          "description": "The cards a frame was drawn round by an agent that could not see where they sit, until the canvas first fits it to them.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "end": {
+      "description": "Where one end of a line sits: a spot on the level, a card of the diagram, or another annotation.",
+      "anyOf": [
+        {
+          "type": "object",
+          "required": [
+            "x",
+            "y"
+          ],
+          "properties": {
+            "x": {
+              "description": "Across, on the level.",
+              "type": "number"
+            },
+            "y": {
+              "description": "Down, on the level.",
+              "type": "number"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "card"
+          ],
+          "properties": {
+            "card": {
+              "description": "The card it is held to.",
+              "type": "string"
+            },
+            "seam": {
+              "description": "The side of the card it is held at; left out, whichever faces the other end.",
+              "enum": [
+                "n",
+                "e",
+                "s",
+                "w"
+              ]
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "annotation"
+          ],
+          "properties": {
+            "annotation": {
+              "description": "The annotation it is held to.",
+              "type": "string"
+            },
+            "seam": {
+              "description": "The side of the annotation it is held at; left out, whichever faces the other end.",
+              "enum": [
+                "n",
+                "e",
+                "s",
+                "w"
+              ]
+            }
+          }
+        }
+      ]
+    }
+  }
+}

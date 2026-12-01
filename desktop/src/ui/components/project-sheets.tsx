@@ -1,4 +1,4 @@
-// codegraph: component project-sheets
+// codegraph: page projects
 import { useState } from 'react'
 import type { ProjectView } from '../../features/list-projects.js'
 import { Button, Field, Sheet } from '../design-system/kit.js'

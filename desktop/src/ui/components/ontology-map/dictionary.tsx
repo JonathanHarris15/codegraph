@@ -1,4 +1,4 @@
-// codegraph: component ontology-map
+// codegraph: page canvas
 // The ontology map as a dictionary: the place to write. An index down the
 // side, a block for each software system, and one entry at a time as a sheet
 // on the drafting paper, every part of it a field, written to its file as it

@@ -1,11 +1,11 @@
 // codegraph: module sketch-steps
 // codegraph: front door applyStep, findCard, AGENT_LAYER, Step, StepDone, Cursor, End, Direction
 import { randomUUID } from 'node:crypto'
-import { annotationKind, type Annotation, type AnnotationEnd, type Layer } from '../annotations/index.js'
-import { kindsInside } from '../card-types/index.js'
-import { readField } from '../flowchart/index.js'
-import { blankCard, hubOf, isStore, wireOfHub, wireStores, type Sketch, type SketchCard, type SketchWire, type WireSides } from '../sketches/index.js'
-import { WIRE_KINDS } from '../wording/index.js'
+import { annotationKind, type Annotation, type AnnotationEnd, type Layer } from '../annotations/index.js' // codegraph: wire draws notes on the sketch
+import { kindsInside } from '../card-types/index.js' // codegraph: wire knows which kinds fit inside a card
+import { readField } from '../flowchart/index.js' // codegraph: wire reads a field written as words
+import { blankCard, hubOf, isStore, wireOfHub, wireStores, type Sketch, type SketchCard, type SketchWire, type WireSides } from '../sketches/index.js' // codegraph: wire changes the sketch card by card
+import { WIRE_KINDS } from '../wording/index.js' // codegraph: wire names each kind of wire
 import { cardSize, tidyLevel, type Direction } from './tidy.js'
 
 export type { Direction } from './tidy.js'

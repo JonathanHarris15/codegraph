@@ -1,4 +1,4 @@
-// codegraph: component ui-blocks-view
+// codegraph: page canvas
 import { ChevronDown } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import type { UiBlock, UiOption } from '../../features/show-map.js'

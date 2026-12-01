@@ -1,8 +1,7 @@
-// codegraph: feature remove-member in workspace
-// codegraph: uses members, projects, sync
-import { iMay, whoIsIn, type Changed } from '../modules/members/index.js'
-import { findProject, keepProject } from '../modules/projects/index.js'
-import { sendProject } from '../modules/sync/index.js'
+// codegraph: feature remove-member uses members, projects, sync
+import { iMay, whoIsIn, type Changed } from '../modules/members/index.js' // codegraph: wire checks the member may take someone off
+import { findProject, keepProject } from '../modules/projects/index.js' // codegraph: wire takes the member off the project
+import { sendProject } from '../modules/sync/index.js' // codegraph: wire sends the change online
 
 /** Takes a member off a project; anyone may take themselves off, but the owner,
  *  who must hand it over first. */

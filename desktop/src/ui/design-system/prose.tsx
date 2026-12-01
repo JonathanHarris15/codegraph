@@ -1,11 +1,17 @@
-// codegraph: design system
+// codegraph: module design-system
+// codegraph: ui block text/Prose
 import { type ReactNode } from 'react'
 
 /** Words a person wrote in Markdown, shown as they read: paragraphs, lists,
  *  headings, code, bold and italic. Built as elements, never as HTML, so
  *  nothing in the words can reach the page; a link shows as its words alone,
  *  and every heading is one size, under whatever names the words. */
-export const Prose = ({ text }: { text: string }) => <div className="ds-prose">{blocksOf(text).map(show)}</div>
+export const Prose = ({
+  text,
+}: {
+  /** The Markdown to show. */
+  text: string
+}) => <div className="ds-prose">{blocksOf(text).map(show)}</div>
 
 type List = { kind: 'ul' | 'ol'; items: string[] }
 type Block = { kind: 'p'; text: string } | { kind: 'h'; text: string } | { kind: 'pre'; text: string } | List

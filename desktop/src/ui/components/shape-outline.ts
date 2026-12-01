@@ -1,4 +1,5 @@
-// codegraph: component shape-outline
+// codegraph: module shape-outline
+// codegraph: front door meetOutline, polygonsOf, Seam, seamFacing, seamOf, seamsOf, textAreaOf
 
 /** What can be worked out from a shape's outline alone: where a wire meets
  *  it, and where words fit inside it. An outline is SVG path data in a 100 by

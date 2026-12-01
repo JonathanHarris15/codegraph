@@ -1,10 +1,10 @@
-// codegraph: component my-sketches
+// codegraph: page projects
 import { useCallback, useEffect, useState } from 'react'
-import type { LooseListed } from '../../features/list-my-sketches.js'
-import type { ProjectView } from '../../features/list-projects.js'
-import { LOOSE } from '../../modules/sketches/schema.js'
+import type { LooseListed } from '../../features/list-my-sketches.js' // codegraph: wire shows the sketches it returns
+import type { ProjectView } from '../../features/list-projects.js' // codegraph: wire shows the projects it returns
+import { LOOSE } from '../../modules/sketches/schema.js' // codegraph: wire knows a sketch in no project
 import { Button, Card, Field, Select, Sheet } from '../design-system/kit.js'
-import { dragSketch, FolderBrowser, FolderPickSheet, shownIn, useFolders } from './folders.js'
+import { dragSketch, FolderBrowser, FolderPickSheet, shownIn, useFolders } from './folders.js' // codegraph: wire sorts sketches into folders
 
 /** A member's own sketch library, outside any project, and what others have shared
  *  with them. Their own always open; someone else's need a connection, unless a
@@ -42,7 +42,7 @@ export const MySketches = ({
       // Only a convenience.
     }
   }
-  const { folders, reload } = useFolders(LOOSE)
+  const { folders, reload } = useFolders(LOOSE, window.codegraph)
 
   const load = useCallback(async (): Promise<void> => {
     setSketches(await window.codegraph.listMySketches())
@@ -131,6 +131,7 @@ export const MySketches = ({
     <div>
       <FolderBrowser
         library={LOOSE}
+        act={window.codegraph}
         folders={folders}
         reload={reload}
         at={here}
@@ -147,7 +148,7 @@ export const MySketches = ({
         {sketches === null ? <div className="ds-empty">Reading your sketches…</div> : null}
         {sketches?.length === 0 && !folders.length ? (
           <div className="ds-empty">
-            <div style={{ fontSize: 16, color: 'var(--ink-000)', marginBottom: 6 }}>No sketches yet</div>
+            <div style={{ fontSize: 16, color: 'var(--colors-ink-000)', marginBottom: 6 }}>No sketches yet</div>
             <div>Draw anything here: an idea, a flow, a system you have not built.</div>
           </div>
         ) : null}

@@ -1,7 +1,8 @@
-// codegraph: component quick-add
+// codegraph: module quick-add
+// codegraph: front door QuickAdd
 import { useEffect, useRef, useState } from 'react'
-import { CardMark } from './kind-glyph.js'
-import type { CardChoice } from './sketch-edits.js'
+import { CardMark } from './kind-glyph.js' // codegraph: wire draws each card's mark
+import type { CardChoice } from './sketch-edits.js' // codegraph: wire hands back the card picked
 
 /** Asks what to put at a spot on the board: after a wire is dragged onto
  *  empty board, or a double-click on it. Type to narrow the list, arrows and

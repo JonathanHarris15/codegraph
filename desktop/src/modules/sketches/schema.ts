@@ -1,6 +1,6 @@
 // codegraph: module sketches
-// codegraph: store sketches as Sketch
-import type { Layer } from '../annotations/index.js'
+// codegraph: store sketches in files from sketches.schema.json
+import type { Layer } from '../annotations/index.js' // codegraph: wire keeps notes drawn on a sketch
 
 export type Level = 'project' | 'system' | 'container' | 'component' | 'code'
 

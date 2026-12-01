@@ -1,16 +1,16 @@
 // codegraph: start page projects at /
 import { RefreshCw } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
-import type { AgentConnection } from '../../features/connect-agent.js'
+import type { AgentConnection } from '../../features/connect-agent.js' // codegraph: wire shows the agent it connects
 import type { CloudView } from '../../features/list-github-software-systems.js'
 import type { ProjectView } from '../../features/list-projects.js'
-import type { Session } from '../../features/show-session.js'
-import type { DeviceSignIn } from '../../modules/github/index.js'
+import type { Session } from '../../features/show-session.js' // codegraph: wire shows who is signed in
+import type { DeviceSignIn } from '../../modules/github/index.js' // codegraph: wire shows the GitHub sign-in code
 import { Button, Card, Field, Sheet, ThemeSwitch, Waiting } from '../design-system/kit.js'
-import { AgentNotice } from '../components/agent-notice.js'
-import { AgentWindow } from '../components/agent-window.js'
+import { AgentNotice } from '../components/agent-notice.js' // codegraph: wire says what the agent left behind
+import { AgentWindow } from '../components/agent-window.js' // codegraph: wire shows what the agent is doing
 import { GithubWindow } from '../components/github-window.js'
-import { MembersSheet } from '../components/members-sheet.js'
+import { MembersSheet } from '../components/members-sheet.js' // codegraph: wire lets members manage who is in
 import { DeleteProjectSheet, RenameProjectSheet, UnlinkRepoSheet } from '../components/project-sheets.js'
 import { MySketches } from '../components/my-sketches.js'
 import { ProjectCard } from '../components/project-card.js'
@@ -351,6 +351,7 @@ export const ProjectsPage = ({ onOpen, onOpenSketch }: { onOpen: (projectId: str
       {membersOf ? (
         <MembersSheet
           projectId={membersOf}
+          act={window.codegraph}
           onClose={() => setMembersOf('')}
           onChanged={() => void load()}
           onDelete={() => {
@@ -402,6 +403,7 @@ export const ProjectsPage = ({ onOpen, onOpenSketch }: { onOpen: (projectId: str
       {open === 'agent' ? (
         <AgentWindow
           connection={agent}
+          act={window.codegraph}
           onClose={() => setOpen('')}
           onInstructions={() => (window.location.hash = '#/settings')}
           onChanged={setAgent}
@@ -440,7 +442,7 @@ export const ProjectsPage = ({ onOpen, onOpenSketch }: { onOpen: (projectId: str
         </Sheet>
       ) : null}
       <div className="corner-notices">
-        <AgentNotice connection={agent} onChanged={setAgent} onShowMe={() => setOpen('agent')} />
+        <AgentNotice connection={agent} onChanged={setAgent} onShowMe={() => setOpen('agent')} act={window.codegraph} />
         <UpdateNotice />
       </div>
     </div>

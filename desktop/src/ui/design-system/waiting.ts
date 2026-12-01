@@ -1,4 +1,4 @@
-// codegraph: design system
+// codegraph: module design-system
 
 /** What a person is told while something slow is still going: the words for
  *  what it is waiting on, the seconds so far once they are worth showing, and

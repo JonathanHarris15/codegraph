@@ -1,6 +1,5 @@
-// codegraph: feature hold-thing in workspace
-// codegraph: uses rooms
-import { holdAll, letGoOf } from '../modules/rooms/index.js'
+// codegraph: feature hold-thing uses rooms
+import { holdAll, letGoOf } from '../modules/rooms/index.js' // codegraph: wire takes hold of things and lets go
 
 /** Takes hold of things before dragging or typing on them. All or nothing: if
  *  anyone else has one, none are taken, and it says which they have. */

@@ -1,0 +1,54 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "description": "Everything a person has written over what codegraph tells agents, kept as one file on this computer.",
+  "type": "object",
+  "required": [
+    "topics"
+  ],
+  "properties": {
+    "topics": {
+      "description": "Each topic's edits, by the topic's name, oldest first. The newest is what agents are told.",
+      "type": "object",
+      "additionalProperties": {
+        "type": "array",
+        "items": {
+          "$ref": "#/$defs/edit"
+        }
+      }
+    }
+  },
+  "additionalProperties": false,
+  "$defs": {
+    "edit": {
+      "description": "One saved state of the words for a topic. Nothing is ever taken out.",
+      "type": "object",
+      "required": [
+        "id",
+        "at",
+        "text",
+        "how"
+      ],
+      "properties": {
+        "id": {
+          "description": "The edit's own id.",
+          "type": "string"
+        },
+        "at": {
+          "description": "When it was kept, as an ISO time.",
+          "type": "string"
+        },
+        "text": {
+          "description": "The words as they stood.",
+          "type": "string"
+        },
+        "how": {
+          "description": "Whether a person wrote them or put the default back.",
+          "enum": [
+            "edited",
+            "reset"
+          ]
+        }
+      }
+    }
+  }
+}

@@ -106,6 +106,42 @@ describe('checking a repo against its tags', () => {
     ])
   })
 
+  it('keeps a feature out of another feature, so shared work goes in a module', async () => {
+    const found = await checkWith({
+      'app/features/archive.ts':
+        "// codegraph: feature archive\nimport { writeNote } from './write-note' // codegraph: wire writes it again\nexport const archive = writeNote\n",
+    })
+    expect(found).toEqual([
+      {
+        file: 'app/features/archive.ts',
+        line: 2,
+        says: 'Feature archive reaches feature write-note; a feature never reaches another feature. Share the work through a module.',
+      },
+    ])
+  })
+
+  it('sees a reach outside the container in the code itself, not only where a tag says so', async () => {
+    const found = await checkWith({
+      'app/features/run.ts': [
+        '// codegraph: feature run',
+        "import { execFile } from 'node:child_process'",
+        "import type { BrowserWindow } from 'electron'",
+        "export const run = (w?: BrowserWindow) => execFile(process.env.SHELL ?? 'sh')",
+        '',
+      ].join('\n'),
+      'app/pages/news.tsx': "// codegraph: page news at /news\nexport const News = () => fetch('https://news.example')\n",
+      'app/pages/pay.tsx':
+        "// codegraph: page pay at /pay\nexport const Pay = () => fetch('https://stripe.example') // codegraph: wire to stripe: takes the money\n",
+      'app/modules/disk.ts': "// codegraph: module disk\nimport { readFileSync } from 'node:fs'\nexport const read = () => readFileSync('x')\n",
+    })
+    expect(found).toEqual([
+      { file: 'app/features/run.ts', line: 2, says: 'Only a module reaches outside its container, but feature run imports node:child_process.' },
+      { file: 'app/features/run.ts', line: 4, says: 'Only a module reaches outside its container, but feature run reads the environment.' },
+      { file: 'app/pages/news.tsx', line: 2, says: 'Only a module reaches outside its container, but page news calls fetch.' },
+      { file: 'app/pages/pay.tsx', line: 2, says: 'Only a module reaches outside its container, but page pay calls stripe.' },
+    ])
+  })
+
   it('reads a require the way it reads an import, so a CommonJS feature can keep its uses', async () => {
     const found = await checkWith({
       'app/features/post-note.js': [

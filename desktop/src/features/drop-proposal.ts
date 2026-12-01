@@ -1,8 +1,7 @@
-// codegraph: feature drop-proposal in workspace
-// codegraph: uses projects, reader, repo
-import { listProjects } from '../modules/projects/index.js'
-import { live, readMap } from '../modules/reader/index.js'
-import { removeProposal } from '../modules/repo/index.js'
+// codegraph: feature drop-proposal uses projects, reader, repo
+import { listProjects } from '../modules/projects/index.js' // codegraph: wire finds the software system's folder
+import { live, readMap } from '../modules/reader/index.js' // codegraph: wire checks there is a proposal
+import { removeProposal } from '../modules/repo/index.js' // codegraph: wire throws the proposal away
 
 export type Dropped = { ok: boolean; problem: string }
 

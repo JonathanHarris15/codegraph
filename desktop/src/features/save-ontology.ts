@@ -1,8 +1,7 @@
-// codegraph: feature save-ontology in workspace
-// codegraph: uses projects, reader, repo
-import { findProject } from '../modules/projects/index.js'
-import { adrFileFor, live, readMap, termFileFor, writeAdr, writeTerm, type Adr, type Term } from '../modules/reader/index.js'
-import { leaveMainLine, removeWorkingFile, writeWorkingFile } from '../modules/repo/index.js'
+// codegraph: feature save-ontology uses projects, reader, repo
+import { findProject } from '../modules/projects/index.js' // codegraph: wire finds the repo's folder
+import { adrFileFor, live, readMap, termFileFor, writeAdr, writeTerm, type Adr, type Term } from '../modules/reader/index.js' // codegraph: wire writes the term or decision as text
+import { leaveMainLine, removeWorkingFile, writeWorkingFile } from '../modules/repo/index.js' // codegraph: wire writes the file on a branch
 
 /** A term as a person writes it; its file, sum and where it was borrowed
  *  from are codegraph's to say. */

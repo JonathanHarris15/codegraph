@@ -1,4 +1,4 @@
-// codegraph: component live-view
+// codegraph: page canvas
 import { useEffect, useState } from 'react'
 import { Button, Problem } from '../design-system/kit.js'
 

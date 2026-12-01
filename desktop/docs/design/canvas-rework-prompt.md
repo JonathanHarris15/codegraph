@@ -28,7 +28,7 @@ GitHub is behind). Everything is under `desktop/`. Read these and no others:
 | The sketch library, the branch/commit picker, suggested systems | `desktop/src/ui/components/sketch-library.tsx`, `point-picker.tsx`, `suggestion-bar.tsx` |
 | What a card of the map carries | `desktop/src/features/show-map.ts` (the `Card` type) |
 | What a sketch carries | `desktop/src/modules/sketches/schema.ts` |
-| Why the map works the way it does | `desktop/docs/adr/0002`, `0003`, `0007` |
+| Why the map works the way it does | `codegraph/adr/0002`, `0003`, `0007` |
 
 The projects page (`pages/projects.tsx`) is out of scope for this pass.
 

@@ -1,4 +1,4 @@
-// codegraph: component tool-rail
+// codegraph: module tool-rail
 import { X } from 'lucide-react'
 import { capsOf, KEY_GROUPS, keysFor } from './hotkeys.js'
 

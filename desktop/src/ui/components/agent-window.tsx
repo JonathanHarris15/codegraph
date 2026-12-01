@@ -1,8 +1,8 @@
-// codegraph: component agent-window
+// codegraph: module agent-window
+// codegraph: front door AgentWindow
 import { useState } from 'react'
-import type { AgentConnection } from '../../features/connect-agent.js'
-import { Button, Sheet } from '../design-system/kit.js'
-import { said, useCleanUp } from './agent-notice.js'
+import { Button, Sheet } from '../design-system/kit.js' // codegraph: wire draws its sheet and buttons
+import { said, useCleanUp, type AgentConnection, type CleanUpActs } from './agent-notice.js' // codegraph: wire says what the agent left behind and clears it
 
 /** How to connect the agent a person already uses: one command, run once.
  *  Where an older codegraph is still in it, what that is and how to clear it
@@ -13,6 +13,7 @@ export const AgentWindow = ({
   onClose,
   onInstructions,
   onChanged,
+  act,
 }: {
   connection: AgentConnection | null
   onClose: () => void
@@ -20,8 +21,9 @@ export const AgentWindow = ({
   onInstructions?: () => void
   /** Hears how the agent stands after it is cleaned up. */
   onChanged?: (connection: AgentConnection) => void
+  act: CleanUpActs
 }) => {
-  const { busy, result, cleanUp } = useCleanUp(onChanged ?? (() => undefined))
+  const { busy, result, cleanUp } = useCleanUp(onChanged ?? (() => undefined), act)
   const behind = connection?.behind ?? []
   return (
     <Sheet title="Your agent" onClose={onClose} wide>

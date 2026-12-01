@@ -1,7 +1,6 @@
-// codegraph: feature check-for-update in workspace
-// codegraph: uses updates, machine
-import { appVersion, releasesUrl, thisComputer } from '../modules/machine/index.js'
-import { newerRelease, type Computer, type Update } from '../modules/updates/index.js'
+// codegraph: feature check-for-update uses updates, machine
+import { appVersion, releasesUrl, thisComputer } from '../modules/machine/index.js' // codegraph: wire tells which version is running
+import { newerRelease, type Computer, type Update } from '../modules/updates/index.js' // codegraph: wire looks for a newer release
 
 export type UpdateCheck = {
   /** The version running now. */

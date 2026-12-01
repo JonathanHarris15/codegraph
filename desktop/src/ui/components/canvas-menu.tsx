@@ -1,7 +1,8 @@
-// codegraph: component canvas-menu
+// codegraph: module canvas-menu
+// codegraph: front door CanvasMenu, MenuItem
 import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react'
-import { keysFor } from './hotkeys.js'
-import { Glyph, type ToolGlyph } from './kind-glyph.js'
+import { keysFor } from './hotkeys.js' // codegraph: wire shows each item's keys
+import { Glyph, type ToolGlyph } from './kind-glyph.js' // codegraph: wire draws each item's icon
 
 /** How far a menu keeps from the edge of the window. */
 const EDGE = 8

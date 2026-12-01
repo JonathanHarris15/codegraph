@@ -1,6 +1,6 @@
-// codegraph: shell
+// codegraph: tooling
 import { join } from 'node:path'
-import { BrowserWindow, Menu, app, shell } from 'electron'
+import { BrowserWindow, Menu, app, shell, ipcMain } from 'electron'
 import { useFolder as useAgentsFolder } from '../modules/agents/index.js'
 import { useFolder as useAnnotationsFolder } from '../modules/annotations/index.js'
 import { useFolder as useArrangementsFolder } from '../modules/arrangements/index.js'
@@ -103,7 +103,7 @@ app.on('second-instance', () => {
 if (first) void app.whenReady().then(async () => {
   quietMenu()
   await wireModules()
-  openBridge()
+  openBridge(ipcMain)
   useHeard((what) => {
     for (const window of BrowserWindow.getAllWindows()) window.webContents.send('cloud:changed', what)
   })

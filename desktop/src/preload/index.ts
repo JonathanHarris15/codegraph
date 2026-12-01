@@ -1,4 +1,4 @@
-// codegraph: shell
+// codegraph: tooling
 import { contextBridge, ipcRenderer } from 'electron'
 import type { Features } from '../main/bridge.js'
 import type { RoomNow } from '../features/join-room.js'

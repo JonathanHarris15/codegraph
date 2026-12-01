@@ -1,0 +1,119 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "description": "Who is where on a sketch, said every moment and soon stale: one file for each agent drawing on a sketch, as a cursor for the person watching, and one for what the person has open, for an agent to ask.",
+  "type": "object",
+  "required": [
+    "library",
+    "sketchId",
+    "sketchName",
+    "inside",
+    "at"
+  ],
+  "properties": {
+    "library": {
+      "description": "The library the sketch is in: a project's id, or one of the person's own libraries.",
+      "type": "string"
+    },
+    "sketchId": {
+      "description": "The sketch they are on.",
+      "type": "string",
+      "pointsAt": "sketches"
+    },
+    "sketchName": {
+      "description": "The sketch's name, as it was then.",
+      "type": "string"
+    },
+    "inside": {
+      "description": "The card whose insides they are on: the level.",
+      "type": "string"
+    },
+    "x": {
+      "description": "Where on that level, across, in its own space.",
+      "type": "number"
+    },
+    "y": {
+      "description": "Where on that level, down, in its own space.",
+      "type": "number"
+    },
+    "at": {
+      "description": "When it was said, as an ISO time; old words mean they have gone.",
+      "type": "string"
+    },
+    "who": {
+      "description": "An agent's: who the agent is, as its own program calls it.",
+      "type": "string"
+    },
+    "target": {
+      "description": "An agent's: the thing it is at, by id.",
+      "type": "string"
+    },
+    "words": {
+      "description": "An agent's: a few words on what it is doing.",
+      "type": "string"
+    },
+    "trail": {
+      "description": "The person's: the cards from the top down to the one they are inside, by name.",
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "over": {
+      "description": "The person's: what is under their pointer, by id.",
+      "type": "string"
+    },
+    "picked": {
+      "description": "The person's: what they have picked, by id.",
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "seen": {
+      "description": "The person's: everything the level they are on shows, and where.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "what",
+          "name",
+          "x",
+          "y",
+          "w",
+          "h"
+        ],
+        "properties": {
+          "id": {
+            "description": "The thing's id.",
+            "type": "string"
+          },
+          "what": {
+            "description": "What sort of thing it is.",
+            "type": "string"
+          },
+          "name": {
+            "description": "What it is called.",
+            "type": "string"
+          },
+          "x": {
+            "description": "Its left edge, in the level's space.",
+            "type": "number"
+          },
+          "y": {
+            "description": "Its top edge, in the level's space.",
+            "type": "number"
+          },
+          "w": {
+            "description": "Its width.",
+            "type": "number"
+          },
+          "h": {
+            "description": "Its height.",
+            "type": "number"
+          }
+        }
+      }
+    }
+  }
+}

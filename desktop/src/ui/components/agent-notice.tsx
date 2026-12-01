@@ -1,8 +1,14 @@
-// codegraph: component agent-notice
+// codegraph: module agent-notice
+// codegraph: front door AgentConnection, AgentNotice, CleanUpActs, said, useCleanUp
 import { useState } from 'react'
-import type { CleanedUp } from '../../features/clean-up-agent.js'
-import type { AgentConnection } from '../../features/connect-agent.js'
-import { Button } from '../design-system/kit.js'
+import { Button } from '../design-system/kit.js' // codegraph: wire draws its button
+
+/** How Claude Code stands with codegraph, as the app reads it. */
+export type AgentConnection = Awaited<ReturnType<Window['codegraph']['connectAgent']>>
+type CleanedUp = Awaited<ReturnType<Window['codegraph']['cleanUpAgent']>>
+
+/** What bringing the agent up to date asks of the app. */
+export type CleanUpActs = Pick<Window['codegraph'], 'cleanUpAgent' | 'connectAgent'>
 
 /** What the one button does, said for what is behind: installing the skills,
  *  updating them, or clearing out an older codegraph. */
@@ -17,14 +23,14 @@ const titleFor = (behind: string[]): string =>
   behind.every((b) => b.includes('not installed')) ? "Your agent doesn't have codegraph's skills" : 'Your agent has an older codegraph'
 
 /** Brings the agent up to date through the app, then reads how it stands. */
-export const useCleanUp = (onChanged: (connection: AgentConnection) => void) => {
+export const useCleanUp = (onChanged: (connection: AgentConnection) => void, act: CleanUpActs) => {
   const [busy, setBusy] = useState(false)
   const [result, setResult] = useState<CleanedUp | null>(null)
   const cleanUp = async (): Promise<void> => {
     setBusy(true)
     try {
-      setResult(await window.codegraph.cleanUpAgent())
-      onChanged(await window.codegraph.connectAgent())
+      setResult(await act.cleanUpAgent())
+      onChanged(await act.connectAgent())
     } finally {
       setBusy(false)
     }
@@ -55,12 +61,14 @@ export const AgentNotice = ({
   connection,
   onChanged,
   onShowMe,
+  act,
 }: {
   connection: AgentConnection | null
   onChanged: (connection: AgentConnection) => void
   onShowMe: () => void
+  act: CleanUpActs
 }) => {
-  const { busy, result, cleanUp, forget } = useCleanUp(onChanged)
+  const { busy, result, cleanUp, forget } = useCleanUp(onChanged, act)
   const [hidden, setHidden] = useState(notNowTo)
   const behind = connection?.behind ?? []
   const notNow = (): void => {

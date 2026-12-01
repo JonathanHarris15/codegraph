@@ -1,11 +1,11 @@
-// codegraph: component software-system-row
+// codegraph: page projects
 import type { SoftwareSystemView } from '../../features/list-projects.js'
 import type { Point } from '../../modules/reader/index.js'
 import { MoreHorizontal } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { Badge, Button } from '../design-system/kit.js'
-import { BranchPicker } from './branch-picker.js'
-import { CopyButton, setupPrompt, WaitingButton } from './hand-to-agent.js'
+import { BranchPicker } from './branch-picker.js' // codegraph: wire lets members pick a branch
+import { CopyButton, setupPrompt, WaitingButton } from './hand-to-agent.js' // codegraph: wire hands setup to an agent
 
 const cloudWords = (
   system: SoftwareSystemView,

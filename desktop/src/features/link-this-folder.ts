@@ -1,10 +1,7 @@
-// codegraph: feature link-this-folder in agent
-// codegraph: uses projects, repo, machine
-// codegraph: command link
-import { existsSync } from 'node:fs'
-import { sameFolder } from '../modules/machine/index.js'
-import { listProjects, placeWorkingCopy } from '../modules/projects/index.js'
-import { folderName, isRepo, remoteOf, sameRemote } from '../modules/repo/index.js'
+// codegraph: feature link-this-folder uses projects, repo, machine
+import { isThere, sameFolder } from '../modules/machine/index.js' // codegraph: wire tells whether a linked folder is still there
+import { listProjects, placeWorkingCopy } from '../modules/projects/index.js' // codegraph: wire finds the repo and links the folder
+import { folderName, isRepo, remoteOf, sameRemote } from '../modules/repo/index.js' // codegraph: wire reads the folder's github address
 
 /** An agent's way to link the folder it works in as the working copy of a
  *  repo a project on this computer already has, matched by GitHub address.
@@ -19,7 +16,7 @@ export const linkThisFolder = async (folder: string): Promise<string> => {
   for (const project of listProjects())
     for (const system of project.systems.filter((s) => sameRemote(s.remote, remote))) {
       if (system.path && sameFolder(system.path, folder)) said.push(`Already linked as the working copy of ${system.name} in ${project.name}.`)
-      else if (system.path && existsSync(system.path))
+      else if (system.path && isThere(system.path))
         said.push(
           `${system.name} in ${project.name} is already linked to ${system.path}, which is still there, so it is left as it is. A person can change it in the app.`,
         )

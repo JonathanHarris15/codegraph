@@ -4,7 +4,7 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { CloudOffline, type Cloud, type Doc, type Member, type Room, type RoomNow, type Seen } from './schema.js'
-import { keepWhole } from '../machine/index.js'
+import { keepWhole } from '../machine/index.js' // codegraph: wire writes each file whole
 
 const POLL_MS = 40
 const BEAT_MS = 500

@@ -2,7 +2,7 @@
 // codegraph: front door useFolder, whoIsIn, rememberMember, forgetMember, may, roleOf, iMay, Role, Action, Changed
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import type { Member } from '../cloud/index.js'
+import type { Member } from '../cloud/index.js' // codegraph: wire knows the shape of a member
 
 /** What a member may do on a project. */
 export type Role = 'owner' | 'co-owner' | 'collaborator' | 'viewer'

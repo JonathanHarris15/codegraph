@@ -1,8 +1,7 @@
-// codegraph: feature add-to-map in workspace
-// codegraph: uses projects, sync, members
-import { iMay } from '../modules/members/index.js'
-import { addPerson, findProject, newShallowSystem } from '../modules/projects/index.js'
-import { sendProject } from '../modules/sync/index.js'
+// codegraph: feature add-to-map uses projects, sync, members
+import { iMay } from '../modules/members/index.js' // codegraph: wire checks the member may draw
+import { addPerson, findProject, newShallowSystem } from '../modules/projects/index.js' // codegraph: wire puts the person or system on the map
+import { sendProject } from '../modules/sync/index.js' // codegraph: wire sends the change online
 
 /** What a person can put on a project's map themselves: no code says either is
  *  there, so it is drawn, not read. */

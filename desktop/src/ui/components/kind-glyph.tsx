@@ -1,4 +1,5 @@
-// codegraph: component kind-glyph
+// codegraph: module kind-glyph
+// codegraph: front door CardMark, Glyph, isStore, keeps, kindClass, KindGlyph, LOOK_ICONS, lookClass, LookGlyph, ToolGlyph
 import {
   AlarmClock,
   SquareDashed,
@@ -148,7 +149,7 @@ export type ToolGlyph = keyof typeof TOOL_GLYPHS
  *  `kind-of--…` classes; this only says which cards are shaped like a store. */
 export const keeps = (kind: string): boolean => kind === 'database'
 
-export { isStore } from '../../modules/sketches/schema.js'
+export { isStore } from '../../modules/sketches/schema.js' // codegraph: wire tells which cards are stores
 
 export const kindClass = (kind: string): string => `kind-of--${(kind || 'container').replace(/\s+/g, '-')}`
 

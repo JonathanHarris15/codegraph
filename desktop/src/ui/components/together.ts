@@ -1,10 +1,11 @@
-// codegraph: component together
+// codegraph: module who-is-here
+// codegraph: front door AGENT_COLOR, agentsAsOthers, pathTo, togetherOn, useAgents, useFollowAgent, useLooking, useRoom
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import type { RoomNow } from '../../features/join-room.js'
-import type { Whereabouts } from '../../features/say-where.js'
+import type { RoomNow } from '../../modules/rooms/index.js' // codegraph: wire knows who is in the room now
 import type { Together } from './map-canvas.js'
 import type { Other } from './together-layer.js'
 
+// codegraph: exception each member's cursor colour, picked in code from their id
 const COLORS = ['#e5484d', '#3e63dd', '#30a46c', '#f76b15', '#8e4ec6', '#0091a8', '#d6409f', '#ad7f58']
 
 /** The same colour for one member on every computer. */
@@ -12,20 +13,26 @@ export const colorOf = (id: string): string => COLORS[[...id].reduce((sum, c) =>
 
 const EVERY_MS = 100
 
+/** Where a member's cursor and hands are, as they tell the room. */
+type Whereabouts = Parameters<Window['codegraph']['sayWhere']>[0]
+
+/** What a room asks of the app. */
+type RoomActs = Pick<Window['codegraph'], 'joinRoom' | 'sayWhere' | 'holdThings' | 'letGoOfThings'>
+
 export type Person = { id: string; name: string; color: string; where: Whereabouts }
 
 /** Being in a room with others: who is there, and what this member's hands and
  *  cursor tell them. With no room, there is nobody, and everything is free. */
-export const useRoom = (room: string, me: string) => {
+export const useRoom = (room: string, me: string, act: RoomActs) => {
   const [now, setNow] = useState<RoomNow>({ people: [], held: {} })
   useEffect(() => {
     if (!room) return
-    void window.codegraph.joinRoom(room, setNow)
+    void act.joinRoom(room, setNow)
     return () => {
-      void window.codegraph.joinRoom('', () => undefined)
+      void act.joinRoom('', () => undefined)
       setNow({ people: [], held: {} })
     }
-  }, [room])
+  }, [room, act])
 
   const people = useMemo(
     (): Person[] =>
@@ -47,9 +54,9 @@ export const useRoom = (room: string, me: string) => {
     timer.current = setTimeout(() => {
       timer.current = null
       sentAt.current = Date.now()
-      void window.codegraph.sayWhere(said.current)
+      void act.sayWhere(said.current)
     }, wait)
-  }, [])
+  }, [act])
   useEffect(
     () => () => {
       if (timer.current) clearTimeout(timer.current)
@@ -62,13 +69,13 @@ export const useRoom = (room: string, me: string) => {
   // while the hold on it is still on its way cannot leave it held.
   const line = useRef<Promise<unknown>>(Promise.resolve())
   const hold = useCallback((items: string[]): Promise<boolean> => {
-    const asked = line.current.then(() => window.codegraph.holdThings(items)).then((got) => got.ok)
+    const asked = line.current.then(() => act.holdThings(items)).then((got) => got.ok)
     line.current = asked.catch(() => false)
     return asked
-  }, [])
+  }, [act])
   const letGo = useCallback((items?: string[]): void => {
-    line.current = line.current.then(() => window.codegraph.letGoOfThings(items)).catch(() => undefined)
-  }, [])
+    line.current = line.current.then(() => act.letGoOfThings(items)).catch(() => undefined)
+  }, [act])
 
   return { people, held: now.held, say, hold, letGo }
 }

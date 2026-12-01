@@ -1,7 +1,6 @@
-// codegraph: feature forget-working-copy in workspace
-// codegraph: uses projects, members
-import type { Changed } from '../modules/members/index.js'
-import { placeWorkingCopy } from '../modules/projects/index.js'
+// codegraph: feature forget-working-copy uses projects, members
+import type { Changed } from '../modules/members/index.js' // codegraph: wire says how the unlinking went
+import { placeWorkingCopy } from '../modules/projects/index.js' // codegraph: wire unlinks the folder from the repo
 
 /** Unlinks this computer's folder from a repo on the project. The repo stays
  *  on the project, for this member and everyone else, with no working copy

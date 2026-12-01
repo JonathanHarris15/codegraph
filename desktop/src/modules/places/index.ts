@@ -1,10 +1,10 @@
 // codegraph: module places
 // codegraph: front door mapKey, mapsNow, readingFolder, onLocalMap, keyIsShared, belongsTo, readSpots, writeSpots, readLayers, writeLayers, takeUpMerges, PROJECT_KEY, MapAt
-import { arrangementKeys, readArrangementFile, writeArrangementFile, type Arrangement } from '../arrangements/index.js'
-import { annotationKeys, annotationMarks, hasAnnotations, readAnnotations, writeAnnotations, type Layer } from '../annotations/index.js'
-import type { Point } from '../reader/index.js'
-import { isAncestor, mainLineRef, mergeBase, mirrorFolder, tipOf } from '../repo/index.js'
-import type { SoftwareSystem } from '../projects/index.js'
+import { arrangementKeys, readArrangementFile, writeArrangementFile, type Arrangement } from '../arrangements/index.js' // codegraph: wire keeps each map's arrangement
+import { annotationKeys, annotationMarks, hasAnnotations, readAnnotations, writeAnnotations, type Layer } from '../annotations/index.js' // codegraph: wire keeps each map's notes
+import type { Point } from '../reader/index.js' // codegraph: wire names where each map was read
+import { isAncestor, mainLineRef, mergeBase, mirrorFolder, tipOf } from '../repo/index.js' // codegraph: wire follows branches and their history
+import type { SoftwareSystem } from '../projects/index.js' // codegraph: wire knows the shape of a software system
 
 /** What the project's top level is known by among its maps: there is one, for
  *  everyone. */

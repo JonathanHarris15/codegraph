@@ -1,7 +1,7 @@
-// codegraph: component design-view
+// codegraph: page canvas
 import { X } from 'lucide-react'
 import { useEffect, useState, type CSSProperties } from 'react'
-import type { DesignSystem, RecipeShown, Token, TokenGroup, UiBlock } from '../../features/show-map.js'
+import type { DesignSystem, RecipeShown, Token, TokenGroup, UiBlock } from '../../features/show-map.js' // codegraph: wire shows the design system it returns
 import { Badge, Button } from '../design-system/kit.js'
 import { DesignStart } from './design-start.js'
 import { RecipesView } from './recipes-view.js'

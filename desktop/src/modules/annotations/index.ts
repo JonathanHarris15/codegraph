@@ -3,13 +3,18 @@
 import { existsSync, readdirSync, readFileSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
 import type { Layer } from './schema.js'
-import { keepWhole } from '../machine/index.js'
+import { keepWhole } from '../machine/index.js' // codegraph: wire writes each file whole
+import schema from './annotations.schema.json'
+import { checkerFor } from '../schemas/index.js' // codegraph: wire checks each record against the store's shape before it is written
 
 export { firstLayer } from './schema.js'
 export { annotationWords } from './words.js'
 export { annotationKind, annotationKinds } from './kinds.js'
 export type { AnnotationKind } from './kinds.js'
 export type { Annotation, AnnotationEnd, Layer, Pointer } from './schema.js'
+
+/** Holds every write to an annotations file to its shape (ADR 0023). */
+const check = checkerFor(schema, 'annotations')
 
 let folder = ''
 
@@ -43,7 +48,9 @@ export const readAnnotations = (projectId: string, key = ''): Layer[] => {
 /** Written to a neighbour first, then moved over, so a crash cannot shred it. */
 export const writeAnnotations = (projectId: string, layers: Layer[], key = '', marks: AnnotationMarks = annotationMarks(projectId, key)): void => {
   const file = fileOf(projectId, key)
-  keepWhole(file, JSON.stringify({ layers, ...marks }, null, 2))
+  const record = { layers, ...marks }
+  check(record)
+  keepWhole(file, JSON.stringify(record, null, 2))
 }
 
 /** For telling when a branch these notes are on has been merged. */

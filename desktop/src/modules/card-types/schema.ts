@@ -1,5 +1,5 @@
 // codegraph: module card-types
-// codegraph: store card-types as CardType
+// codegraph: store card-types in files from card-types.schema.json
 import type { CardShape } from '../sketches/schema.js'
 
 /** A type of card a person made up and saved to use again: what it is called,

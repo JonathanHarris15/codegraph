@@ -1,13 +1,12 @@
-// codegraph: feature list-projects in workspace
-// codegraph: uses projects, repo, reader, cloud, members, machine, claude-code, instructions
-import { isConnected } from '../modules/cloud/index.js'
-import { installedSkills } from '../modules/claude-code/index.js'
-import { SETUP } from '../modules/instructions/index.js'
-import { appVersion, olderVersion } from '../modules/machine/index.js'
-import { roleOf, whoIsIn, type Role } from '../modules/members/index.js'
-import { chooseBranch, listProjects as stored, type ProjectMember } from '../modules/projects/index.js'
-import { listPoints, pointFor, type Point } from '../modules/reader/index.js'
-import { findWorkingCopy, isSetUp, readSoftwareSystem, type RepoFacts } from '../modules/repo/index.js'
+// codegraph: feature list-projects uses projects, repo, reader, cloud, members, machine, claude-code, instructions
+import { isConnected } from '../modules/cloud/index.js' // codegraph: wire tells whether there is an online side
+import { installedSkills } from '../modules/claude-code/index.js' // codegraph: wire reads which skills are installed
+import { SETUP } from '../modules/instructions/index.js' // codegraph: wire tells the setup this app gives
+import { appVersion, olderVersion } from '../modules/machine/index.js' // codegraph: wire compares versions with this app
+import { roleOf, whoIsIn, type Role } from '../modules/members/index.js' // codegraph: wire tells what the person may do
+import { chooseBranch, listProjects as stored, type ProjectMember } from '../modules/projects/index.js' // codegraph: wire reads the kept projects
+import { listPoints, pointFor, type Point } from '../modules/reader/index.js' // codegraph: wire finds where each map opens
+import { findWorkingCopy, isSetUp, readSoftwareSystem, type RepoFacts } from '../modules/repo/index.js' // codegraph: wire reads how each repo stands
 
 /** How a working copy stands against the copy on GitHub. */
 export type Cloud =

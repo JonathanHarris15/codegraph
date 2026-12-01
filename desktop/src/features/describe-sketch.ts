@@ -1,11 +1,9 @@
-// codegraph: feature describe-sketch in agent
-// codegraph: uses reader, projects, sketches, wording, annotations
-// codegraph: command sketch
-import { annotationWords } from '../modules/annotations/index.js'
-import { listProjects } from '../modules/projects/index.js'
-import { live, readMap } from '../modules/reader/index.js'
-import { isStore, listSketches, mockupFile, readSketch, wireOfHub, withNotesAsAnnotations, type SketchCard } from '../modules/sketches/index.js'
-import { sentenceOf } from '../modules/wording/index.js'
+// codegraph: feature describe-sketch uses reader, projects, sketches, wording, annotations
+import { annotationWords } from '../modules/annotations/index.js' // codegraph: wire puts the sketch's annotations in words
+import { listProjects } from '../modules/projects/index.js' // codegraph: wire finds the projects
+import { live, readMap } from '../modules/reader/index.js' // codegraph: wire reads which projects the repo serves
+import { isStore, listSketches, mockupFile, readSketch, wireOfHub, withNotesAsAnnotations, type SketchCard } from '../modules/sketches/index.js' // codegraph: wire reads the sketch
+import { sentenceOf } from '../modules/wording/index.js' // codegraph: wire puts each wire in a sentence
 
 /** A store drawn on a sketch and its fields, a field to a line (ADR 0023). */
 const storeWords = (card: SketchCard, pad: string, name: string): string[] => {

@@ -1,8 +1,7 @@
-// codegraph: feature rename-project in workspace
-// codegraph: uses members, projects, sync
-import { iMay, type Changed } from '../modules/members/index.js'
-import { findProject, renameProject as rename } from '../modules/projects/index.js'
-import { sendProject } from '../modules/sync/index.js'
+// codegraph: feature rename-project uses members, projects, sync
+import { iMay, type Changed } from '../modules/members/index.js' // codegraph: wire checks the member may rename
+import { findProject, renameProject as rename } from '../modules/projects/index.js' // codegraph: wire renames the project
+import { sendProject } from '../modules/sync/index.js' // codegraph: wire sends the change online
 
 /** Gives a project a new name, for everyone on it. Its short name stays, so no
  *  repo has to change. A viewer may not. */

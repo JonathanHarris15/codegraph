@@ -1,13 +1,11 @@
-// codegraph: feature draw-sketch in agent
-// codegraph: uses reader, projects, sketches, card-types, flowchart, members, sync
-// codegraph: command draw
-import { readCardTypes } from '../modules/card-types/index.js'
-import { readFlowchart, type FlowchartNote } from '../modules/flowchart/index.js'
-import { iMay } from '../modules/members/index.js'
-import { listProjects } from '../modules/projects/index.js'
-import { live, readMap } from '../modules/reader/index.js'
-import { blankCard, listSketches, newSketch, readSketch, wireStores, writeSketch, type Sketch, type SketchCard } from '../modules/sketches/index.js'
-import { oweSketch } from '../modules/sync/index.js'
+// codegraph: feature draw-sketch uses reader, projects, sketches, card-types, flowchart, members, sync
+import { readCardTypes } from '../modules/card-types/index.js' // codegraph: wire reads the card types
+import { readFlowchart, type FlowchartNote } from '../modules/flowchart/index.js' // codegraph: wire reads the agent's flowchart
+import { iMay } from '../modules/members/index.js' // codegraph: wire checks the member may draw
+import { listProjects } from '../modules/projects/index.js' // codegraph: wire finds the projects
+import { live, readMap } from '../modules/reader/index.js' // codegraph: wire reads which projects the repo serves
+import { blankCard, listSketches, newSketch, readSketch, wireStores, writeSketch, type Sketch, type SketchCard } from '../modules/sketches/index.js' // codegraph: wire keeps the drawn sketch
+import { oweSketch } from '../modules/sync/index.js' // codegraph: wire sends the sketch online later
 
 /** The layer an agent's notes go on, so drawing again replaces them. */
 const NOTES_LAYER = 'flowchart-notes'

@@ -1,13 +1,10 @@
-// codegraph: feature describe-map in agent
-// codegraph: uses reader, wording, projects, annotations, machine, repo
-// codegraph: command map
-import { existsSync } from 'node:fs'
-import { annotationWords, readAnnotations } from '../modules/annotations/index.js'
-import { sameFolder } from '../modules/machine/index.js'
-import { listProjects } from '../modules/projects/index.js'
-import { DESIGN, holdsWords, live, readMap, RECIPES, type DesignSystem, type Point, type Store, type SystemMap } from '../modules/reader/index.js'
-import { remoteOf, sameRemote } from '../modules/repo/index.js'
-import { sentenceOf } from '../modules/wording/index.js'
+// codegraph: feature describe-map uses reader, wording, projects, annotations, machine, repo
+import { annotationWords, readAnnotations } from '../modules/annotations/index.js' // codegraph: wire reads what people drew over the map
+import { isThere, sameFolder } from '../modules/machine/index.js' // codegraph: wire tells whether a folder is there
+import { listProjects } from '../modules/projects/index.js' // codegraph: wire finds which project links this folder
+import { DESIGN, holdsWords, live, readMap, RECIPES, type DesignSystem, type Point, type Store, type SystemMap } from '../modules/reader/index.js' // codegraph: wire reads the map
+import { remoteOf, sameRemote } from '../modules/repo/index.js' // codegraph: wire reads the repo's github address
+import { sentenceOf } from '../modules/wording/index.js' // codegraph: wire puts each wire in a sentence
 
 /** Whether this folder is the working copy a project on this computer has for
  *  its repo: reading a folder works on any folder, so the map says plainly. */
@@ -17,7 +14,7 @@ const linkWords = async (repo: string, serves: string[]): Promise<string> => {
   if (linked.length) return `Linked on this computer as ${linked.join(', and as ')}.`
   const remote = await remoteOf(repo)
   const listing = projects.flatMap((p) =>
-    p.systems.filter((s) => sameRemote(s.remote, remote)).map((s) => ({ p, s, here: Boolean(s.path && existsSync(s.path)) })),
+    p.systems.filter((s) => sameRemote(s.remote, remote)).map((s) => ({ p, s, here: Boolean(s.path && isThere(s.path)) })),
   )
   if (listing.length) {
     const words = listing.map(({ p, s, here }) => `${p.name} has ${s.remote}, with ${here ? `its working copy at ${s.path}` : 'no working copy here'}`)
