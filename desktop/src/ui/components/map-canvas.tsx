@@ -1412,7 +1412,7 @@ export const MapCanvas = ({
       select([])
       setAnnoPicked([])
       setAnnoEditing('')
-      // What was under the pointer may have just opened, or gone out of reach.
+      // What was under the pointer may have just opened, or can no longer be picked.
       setHover('')
       setEditing(null)
       setQuick(null)

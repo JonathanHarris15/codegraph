@@ -23,7 +23,7 @@ Shift-clicking picks one thing. Out around the open card this picks annotations,
 and only annotations. A plain press out there still moves the board, so a press
 without Shift still cannot land on the wrong level.
 
-Cards, wires and notes out there stay out of reach until a person backs out.
+Cards, wires and notes out there cannot be picked until a person backs out.
 
 A picked annotation is in hand wherever it is: it stops fading and can be moved,
 resized, written on, copied or deleted. It fades again once let go.

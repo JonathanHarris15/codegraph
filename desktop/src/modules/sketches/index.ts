@@ -134,7 +134,7 @@ export const listFolders = (library: string): SketchFolder[] => {
 
 /** Two people moving folders at once, or one deleting a folder another is
  *  filing into, can leave a folder inside a folder that is gone, or inside
- *  itself. Such a folder is shown at the top, so nothing is ever out of reach. */
+ *  itself. Such a folder is shown at the top, so nothing is ever hidden. */
 export const tidyFolders = (folders: SketchFolder[]): SketchFolder[] => {
   const byId = new Map(folders.map((f) => [f.id, byId_(f, folders)]))
   // A loop is broken where the walk up first comes back round.
