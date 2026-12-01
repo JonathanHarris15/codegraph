@@ -85,7 +85,7 @@ export const SketchEditor = ({
   /** Reads and keeps the card types a person has saved. */
   act: Pick<Window['codegraph'], 'showCardTypes' | 'saveCardTypes'>
 }) => {
-  const [selected, setSelected] = useState<string[]>([])
+  const [pickedIds, setPickedIds] = useState<string[]>([])
   /** The types of card a person has saved, for every sketch. */
   const [cardTypes, setCardTypes] = useState<CardType[]>([])
   useEffect(() => {
@@ -176,8 +176,8 @@ export const SketchEditor = ({
   // Whatever is picked and has since gone, by undo or delete, is let go.
   useEffect(() => {
     const there = new Set([...focus.children.map((c) => c.id), ...focus.wires.map((w) => w.id), ...focus.notes.map((n) => n.id)])
-    if (selected.some((id) => !there.has(id))) setSelected(selected.filter((id) => there.has(id)))
-  }, [focus, selected])
+    if (pickedIds.some((id) => !there.has(id))) setPickedIds(pickedIds.filter((id) => there.has(id)))
+  }, [focus, pickedIds])
 
   useEffect(() => {
     const typing = (target: EventTarget | null): boolean =>
@@ -199,15 +199,15 @@ export const SketchEditor = ({
       }
       if (mod && key === 'a') {
         event.preventDefault()
-        setSelected([...focus.children.map((c) => c.id), ...focus.notes.map((n) => n.id)])
+        setPickedIds([...focus.children.map((c) => c.id), ...focus.notes.map((n) => n.id)])
         return
       }
-      if (mod && (key === 'c' || key === 'x') && selected.length) {
+      if (mod && (key === 'c' || key === 'x') && pickedIds.length) {
         event.preventDefault()
-        clipboard = copyOf(focus, selected)
+        clipboard = copyOf(focus, pickedIds)
         if (key === 'x') {
-          change((f) => remove(f, selected))
-          setSelected([])
+          change((f) => remove(f, pickedIds))
+          setPickedIds([])
         }
         return
       }
@@ -220,38 +220,38 @@ export const SketchEditor = ({
           ids = made
           return next
         })
-        setSelected(ids)
+        setPickedIds(ids)
         return
       }
-      if (mod && key === 'd' && selected.length) {
+      if (mod && key === 'd' && pickedIds.length) {
         event.preventDefault()
-        const held = copyOf(focus, selected)
+        const copied = copyOf(focus, pickedIds)
         let ids: string[] = []
         change((f) => {
-          const [next, made] = paste(f, held, 24)
+          const [next, made] = paste(f, copied, 24)
           ids = made
           return next
         })
-        setSelected(ids)
+        setPickedIds(ids)
         return
       }
-      if ((event.key === 'Delete' || event.key === 'Backspace') && selected.length) {
+      if ((event.key === 'Delete' || event.key === 'Backspace') && pickedIds.length) {
         event.preventDefault()
-        change((f) => remove(f, selected))
-        setSelected([])
+        change((f) => remove(f, pickedIds))
+        setPickedIds([])
         return
       }
       const arrows: Record<string, [number, number]> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }
       const arrow = arrows[event.key]
-      if (arrow && selected.length && !mod) {
+      if (arrow && pickedIds.length && !mod) {
         event.preventDefault()
         const by = event.shiftKey ? 24 : 4
-        change((f) => nudge(f, selected, arrow[0] * by, arrow[1] * by), 'nudge')
+        change((f) => nudge(f, pickedIds, arrow[0] * by, arrow[1] * by), 'nudge')
       }
     }
     window.addEventListener('keydown', keys)
     return () => window.removeEventListener('keydown', keys)
-  }, [focus, selected, change, undo, redo])
+  }, [focus, pickedIds, change, undo, redo])
 
   const copy = (ids: string[]): void => {
     clipboard = copyOf(focus, ids)
@@ -259,7 +259,7 @@ export const SketchEditor = ({
   const cut = (ids: string[]): void => {
     copy(ids)
     change((f) => remove(f, ids))
-    setSelected([])
+    setPickedIds([])
   }
   /** Pastes what Copy holds: beside where it came from, or centred on a spot. */
   const pasteNow = (at?: { x: number; y: number }): string[] => {
@@ -287,17 +287,17 @@ export const SketchEditor = ({
     return ids
   }
   const duplicate = (ids: string[], by = 24): string[] => {
-    const held = copyOf(focus, ids)
+    const copied = copyOf(focus, ids)
     let made: string[] = []
     change((f) => {
-      const [next, copies] = paste(f, held, by)
+      const [next, copies] = paste(f, copied, by)
       made = copies
       return next
     })
     return made
   }
 
-  const picked = selected.length === 1 ? pick(focus, selected[0]!) : null
+  const picked = pickedIds.length === 1 ? pick(focus, pickedIds[0]!) : null
 
   /** The panel floats at the board's right edge, always in the same place; the
    *  board slides what is picked, and what it is wired to, out from under it. */
@@ -334,7 +334,7 @@ export const SketchEditor = ({
         annotating={{ layers: sketch.layers ?? [], onChange: (layers, step) => keep({ ...now.current, layers }, step === 'pin' ? '' : (step ?? ''), step === 'pin') }}
         {...(together ? { together } : {})}
         drawing={{
-          selected,
+          pickedIds,
           mockups,
           canUndo: past.current.length > 0,
           canRedo: future.current.length > 0,
@@ -343,7 +343,7 @@ export const SketchEditor = ({
           onLevel: setLevelId,
           onRoom: (to, room, join) =>
             keep({ ...now.current, root: changeAt(now.current.root, to, (card) => ({ ...card, room })) }, join ? 'join' : ''),
-          onSelect: setSelected,
+          onPick: setPickedIds,
           onPin: (arrangement) => change((f) => pinAll(f, arrangement), '', true),
           onPlace: (at, kind, from, hub, look, shape) => {
             let id = ''
@@ -368,7 +368,7 @@ export const SketchEditor = ({
           onInside: (id, into) => {
             change((f) => moveInside(f, id, into))
             // What it went into is picked, so the person sees where it went.
-            setSelected([into])
+            setPickedIds([into])
           },
           onWire: (from, to, kind, sides, shape) => {
             let id = ''
@@ -392,7 +392,7 @@ export const SketchEditor = ({
           onCut: cut,
           onPaste: pasteNow,
           onDuplicate: duplicate,
-          onSelectAll: () => setSelected([...focus.children.map((c) => c.id), ...focus.notes.map((n) => n.id)]),
+          onPickAll: () => setPickedIds([...focus.children.map((c) => c.id), ...focus.notes.map((n) => n.id)]),
           onKind: (id, kind, look) => {
             change((f) => (pick(f, id)?.kind === 'wire' ? changeWire(f, id, { kind }) : changeCard(f, id, { kind, look })))
           },

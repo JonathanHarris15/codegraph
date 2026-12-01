@@ -178,7 +178,7 @@ export const CardFace = ({
   placed,
   picture,
   opens,
-  selected,
+  picked,
   up,
   linked,
   passing,
@@ -207,7 +207,7 @@ export const CardFace = ({
   /** Mostly out of sight, at the edge of the board or under a panel. */
   glimpsed?: boolean
   opens: boolean
-  selected: boolean
+  picked: boolean
   /** How many levels out from the one in hand it is. Past none, it cannot be
    *  touched until a person has backed out to it. */
   up: number
@@ -251,7 +251,7 @@ export const CardFace = ({
   // A page with no picture to show: zoomed out to names, it is only its name.
   if (isFrame(card) && !picture && !(drawing ? '' : card.mockup)) classes.push('map-frame--unseen')
   if (card.outOfReach) classes.push('map-card--out-of-reach')
-  if (selected) classes.push('map-card--selected')
+  if (picked) classes.push('map-card--picked')
   if (locked) classes.push('map-up', `map-up--${Math.min(up, 3)}`)
   if (target) classes.push('map-card--target')
   if (drawing) classes.push('map-card--drawn')
@@ -331,7 +331,7 @@ export const CardFace = ({
       style={{ left: box.x, top: box.y, width: box.w, height: box.h, ['--name-fit' as string]: `${nameFit(card.name, box)}px` }}
       role={reachable ? 'button' : undefined}
       aria-label={drawing ? card.name || 'Unnamed card' : opens ? `Open ${card.name}` : card.name}
-      aria-pressed={drawing && !locked ? selected : undefined}
+      aria-pressed={drawing && !locked ? picked : undefined}
       aria-disabled={locked || undefined}
       tabIndex={reachable ? 0 : undefined}
       onPointerDown={locked ? undefined : onPress}
@@ -462,7 +462,7 @@ export const Sentence = ({
   widest,
   missing,
   unfinished,
-  selected,
+  picked,
   pickable,
   lit,
   quiet,
@@ -486,7 +486,7 @@ export const Sentence = ({
   missing: boolean
   /** On a sketch, nobody has said what this wire is for yet. */
   unfinished: boolean
-  selected: boolean
+  picked: boolean
   pickable: boolean
   /** The card at one end of its wire is under the pointer. */
   lit: boolean
@@ -505,7 +505,7 @@ export const Sentence = ({
   if (state) classes.push(`map-sentence--${state}`)
   if (small) classes.push('map-sentence--small')
   if (missing) classes.push('map-sentence--missing')
-  if (selected) classes.push('map-sentence--selected')
+  if (picked) classes.push('map-sentence--picked')
   if (pickable) classes.push('map-sentence--pickable')
   if (movable) classes.push('map-sentence--movable')
   if (lit) classes.push('map-sentence--lit')

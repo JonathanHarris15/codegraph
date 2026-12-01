@@ -877,7 +877,7 @@ select.map-add-field-holds {
   content: none;
 }
 
-.map-card--keeps.map-card--selected:not(.map-card--open) {
+.map-card--keeps.map-card--picked:not(.map-card--open) {
   box-shadow: 0 0 0 1px var(--colors-accent);
 }
 
@@ -953,9 +953,9 @@ select.map-add-field-holds {
 
 /* A picked card wears one mark, the accent outline; its own edge stays as it
    was, and the pointer's hint and the wire light do not pile on top. */
-.map-card--selected,
-.map-card--selected[role='button']:hover,
-.map-card--selected[role='button']:focus-visible {
+.map-card--picked,
+.map-card--picked[role='button']:hover,
+.map-card--picked[role='button']:focus-visible {
   outline: var(--stroke-open) solid var(--colors-accent);
   outline-offset: 2px;
   border-color: var(--colors-line-card);
@@ -963,9 +963,9 @@ select.map-add-field-holds {
 
 /* A card with corner marks is picked by them: they and its edge take the
    accent, and the marks stand at their full size. */
-.map-card--selected:not(.map-card--open):not(.map-card--shaped),
-.map-card--selected:not(.map-card--open):not(.map-card--shaped)[role='button']:hover,
-.map-card--selected:not(.map-card--open):not(.map-card--shaped)[role='button']:focus-visible {
+.map-card--picked:not(.map-card--open):not(.map-card--shaped),
+.map-card--picked:not(.map-card--open):not(.map-card--shaped)[role='button']:hover,
+.map-card--picked:not(.map-card--open):not(.map-card--shaped)[role='button']:focus-visible {
   outline: none;
   border-color: var(--colors-accent);
   --mark-color: var(--colors-accent);
@@ -1147,7 +1147,7 @@ select.map-add-field-holds {
 
 .map-card--open:hover .map-grip,
 .map-card--open.map-card--resizing .map-grip,
-.map-card--open.map-card--selected .map-grip {
+.map-card--open.map-card--picked .map-grip {
   opacity: 1;
 }
 
@@ -1929,7 +1929,7 @@ select.map-add-field-holds {
 /* the wires of the level around the card that is open */
 
 
-.map-wire--selected path {
+.map-wire--picked path {
   stroke: var(--colors-wire-strong);
   stroke-width: var(--stroke-wire-strong);
 }
@@ -2017,7 +2017,7 @@ select.map-add-field-holds {
   background: var(--colors-state-problem);
 }
 
-.map-sentence--selected {
+.map-sentence--picked {
   border-color: var(--colors-wire-strong);
 }
 
@@ -2544,7 +2544,7 @@ select.map-add-field-holds {
   font-style: italic;
 }
 
-.map-sentence--selected {
+.map-sentence--picked {
   border-color: var(--colors-accent);
   box-shadow: 0 0 0 2px color-mix(in srgb, var(--colors-accent) 30%, transparent);
 }
@@ -2566,7 +2566,7 @@ select.map-add-field-holds {
   cursor: pointer;
 }
 
-.map-wire--selected path:first-child {
+.map-wire--picked path:first-child {
   stroke: var(--colors-accent);
   stroke-width: var(--stroke-wire-strong);
 }
@@ -3413,7 +3413,7 @@ kbd {
   transition: stroke 140ms ease-out, stroke-width 140ms ease-out;
 }
 
-.map-wire--lit:not(.map-wire--selected) path:first-child {
+.map-wire--lit:not(.map-wire--picked) path:first-child {
   opacity: 1;
 }
 
@@ -3486,7 +3486,7 @@ kbd {
 }
 
 /* a wire picked by a click answers at once, without waiting for its line */
-.map-world .map-sentence--selected {
+.map-world .map-sentence--picked {
   animation: map-sentence-in 140ms ease-out;
 }
 
@@ -3534,8 +3534,8 @@ kbd {
   border-color: color-mix(in srgb, var(--colors-wire-strong) 55%, var(--colors-line-card));
 }
 
-.map-card--selected.map-card--hovered:not(.map-card--shaped):not(.map-card--open),
-.map-card--selected.map-card--wired:not(.map-card--shaped):not(.map-card--open) {
+.map-card--picked.map-card--hovered:not(.map-card--shaped):not(.map-card--open),
+.map-card--picked.map-card--wired:not(.map-card--shaped):not(.map-card--open) {
   border-color: var(--colors-accent);
   box-shadow: var(--shadow-card);
 }
@@ -3564,7 +3564,7 @@ kbd {
 @media (prefers-reduced-motion: reduce) {
   .map-wire .map-wire-flow,
   .map-sentence--lit,
-  .map-sentence--selected {
+  .map-sentence--picked {
     animation: none;
   }
 
@@ -5962,7 +5962,7 @@ input.map-layers-name:focus {
   overflow: visible;
 }
 
-.map-card--shaped.map-card--selected,
+.map-card--shaped.map-card--picked,
 .map-card--shaped.map-card--target {
   outline: none;
   box-shadow: none;
@@ -5984,7 +5984,7 @@ input.map-layers-name:focus {
   filter: drop-shadow(0 1px 2px var(--colors-shadow-brown-a14));
 }
 
-.map-card--shaped.map-card--selected .map-card-outline path,
+.map-card--shaped.map-card--picked .map-card-outline path,
 .map-card--shaped.map-card--target .map-card-outline path {
   stroke: var(--colors-accent);
   stroke-width: 3;

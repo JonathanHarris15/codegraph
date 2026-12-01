@@ -65,10 +65,10 @@ const GAP = 8
 /** What a bar keeps off: other cards, the tabs of open ones, notes, wires' words and
  *  annotations. */
 const AROUND =
-  '.map-card:not(.map-card--selected):not(.map-card--open):not(.map-up), .map-lip, .map-note:not(.map-card--selected), .map-sentence:not(.map-sentence--selected), .map-anno:not(.map-anno--behind):not(.map-anno--picked), .map-anno-wire-words:not(.map-anno-wire-words--picked), .map-anno-line-words'
+  '.map-card:not(.map-card--picked):not(.map-card--open):not(.map-up), .map-lip, .map-note:not(.map-card--picked), .map-sentence:not(.map-sentence--picked), .map-anno:not(.map-anno--behind):not(.map-anno--picked), .map-anno-wire-words:not(.map-anno-wire-words--picked), .map-anno-line-words'
 /** What is picked, which a bar never covers. */
 const PICKED =
-  '.map-card--selected, .map-sentence--selected, .map-anno--picked, .map-anno-line--picked, .map-anno-wire-words--picked'
+  '.map-card--picked, .map-sentence--picked, .map-anno--picked, .map-anno-line--picked, .map-anno-wire-words--picked'
 
 /** The panels that float over the board, which a bar keeps clear of. */
 const PANELS = '.sketch-panel, .map-side, .map-proposal-list'

@@ -99,13 +99,13 @@ export type Drawing = {
   /** How much room an open card has, by the path to it. Joining makes it one
    *  step with the one before. */
   onRoom: (path: string[], room: Box, join?: boolean) => void
-  selected: string[]
+  pickedIds: string[]
   mockups: Record<string, string>
   canUndo: boolean
   canRedo: boolean
   onUndo: () => void
   onRedo: () => void
-  onSelect: (ids: string[]) => void
+  onPick: (ids: string[]) => void
   /** Pins every card on a level where the canvas laid it out, so it stays. */
   onPin: (arrangement: Arrangement) => void
   /** A card of a kind, centred on a spot, wired from another card if given,
@@ -142,7 +142,7 @@ export type Drawing = {
   onPaste: (at?: Spot) => string[]
   /** Copies things where they are, and hands back the copies' ids. */
   onDuplicate: (ids: string[], by?: number) => string[]
-  onSelectAll: () => void
+  onPickAll: () => void
   onKind: (id: string, kind: string, look?: CardLook) => void
   /** How a card looks: its icon, shape and colour. */
   onLook: (id: string, look: CardLook) => void
@@ -336,7 +336,7 @@ type Gesture =
   | { type: 'pan'; x: number; y: number; vx: number; vy: number; moved: boolean; button: number }
   | { type: 'zoombox'; from: Spot }
   /** A box drawn to pick with, and the level under where it was started. */
-  | { type: 'select'; from: Spot; base: string[]; annoBase: string[]; depth: number; moved: boolean }
+  | { type: 'pick'; from: Spot; base: string[]; annoBase: string[]; depth: number; moved: boolean }
   | {
       type: 'move'
       ids: string[]
@@ -566,7 +566,7 @@ export const MapCanvas = ({
   /** The dot under the pointer where a wire from outside crosses into the open card. */
   const [portHover, setPortHover] = useState('')
   /** What is picked on a map that is only shown. A sketch keeps its own. */
-  const [held, setHeld] = useState<string[]>([])
+  const [pickedOnMap, setPickedOnMap] = useState<string[]>([])
   const [live, setLive] = useState<Live>({})
   /** Words being written in place: a card's name, a wire's, or a note's. */
   const [editing, setEditing] = useState<{
@@ -640,12 +640,12 @@ export const MapCanvas = ({
     [setView],
   )
 
-  const selected = drawing?.selected ?? held
+  const pickedIds = drawing?.pickedIds ?? pickedOnMap
   /** Picking something, on a sketch or on a map. */
-  const select = useCallback(
+  const setPickedIds = useCallback(
     (ids: string[]): void => {
-      if (drawing) drawing.onSelect(ids)
-      else setHeld(ids)
+      if (drawing) drawing.onPick(ids)
+      else setPickedOnMap(ids)
     },
     [drawing],
   )
@@ -1162,7 +1162,7 @@ export const MapCanvas = ({
   /** What reaches a busy card, listed beside it, because a wall of chips
    *  says nothing and a list says everything. */
   const pins = useMemo(() => {
-    const id = selected.length === 1 ? selected[0]! : hover
+    const id = pickedIds.length === 1 ? pickedIds[0]! : hover
     if (!id) return null
     const rows = wires.filter((wire) => wire.to === id)
     if (rows.length <= BUSY) return null
@@ -1170,7 +1170,7 @@ export const MapCanvas = ({
     const card = children.find((c) => c.id === id)
     if (!at || !card) return null
     return { at, name: card.name, rows: rows.slice(0, 6), more: rows.length - 6 }
-  }, [selected, hover, children, wires, where])
+  }, [pickedIds, hover, children, wires, where])
 
   /** How a wire is picked: on a sketch by its own id, and on the map, where
    *  the code gives wires none, by the key it is drawn under. */
@@ -1183,9 +1183,9 @@ export const MapCanvas = ({
   /** What is in focus: the cards and wires picked, which hold the focus until
    *  they are let go, or else the card under the pointer (ADR 0031). */
   const inFocus = useMemo(() => {
-    const picked = selected.filter((id) => children.some((c) => c.id === id) || shapes.all.some((one) => wireRef(one) === id))
+    const picked = pickedIds.filter((id) => children.some((c) => c.id === id) || shapes.all.some((one) => wireRef(one) === id))
     return picked.length ? picked : hover ? [hover] : []
-  }, [selected, hover, children, shapes, wireRef])
+  }, [pickedIds, hover, children, shapes, wireRef])
 
   /** The wires of the cards in focus, which light up so a person can see at
    *  a glance what reaches them and what they reach, and the cards at their
@@ -1324,7 +1324,7 @@ export const MapCanvas = ({
     }
     if (clear.w <= 0 || clear.h <= 0) return
     if (ownOnly) {
-      const own = selected.flatMap((id) => {
+      const own = pickedIds.flatMap((id) => {
         const box = where.get(id)
         return box ? [box] : []
       })
@@ -1353,7 +1353,7 @@ export const MapCanvas = ({
     const k = Math.min(v.k, clear.w / whole.w, clear.h / whole.h)
     slidFor.current = 0
     glide({ k, x: clear.x + clear.w / 2 - (whole.x + whole.w / 2) * k, y: clear.y + clear.h / 2 - (whole.y + whole.h / 2) * k })
-  }, [selected, where, placed, noteBoxes, glide])
+  }, [pickedIds, where, placed, noteBoxes, glide])
   const clearOfCoverNow = useRef(clearOfCover)
   clearOfCoverNow.current = clearOfCover
   /** The board never slides under a hand that is still pressing: a slide asked
@@ -1368,11 +1368,11 @@ export const MapCanvas = ({
     coverWas.current = coverKey
     // A panel that came out for a pick only clears the pick; one that came
     // out on its own clears the level.
-    clearSoon(selected.length > 0)
+    clearSoon(pickedIds.length > 0)
   }, [coverKey])
   // Picking something else while a panel is out brings it out from under the
   // panel, if it is there; the board stays put otherwise.
-  const pickKey = selected.join(',')
+  const pickKey = pickedIds.join(',')
   const pickWas = useRef(pickKey)
   useEffect(() => {
     if (pickWas.current === pickKey) return
@@ -1409,7 +1409,7 @@ export const MapCanvas = ({
         arriving: new Set([...drawnUnwired.current].filter((id) => !unwired.has(id))),
       })
       drawing?.onLevel(path[path.length - 1] ?? '')
-      select([])
+      setPickedIds([])
       setAnnoPicked([])
       setAnnoEditing('')
       // What was under the pointer may have just opened, or can no longer be picked.
@@ -1647,10 +1647,10 @@ export const MapCanvas = ({
       const note = notes.find((n) => n.id === id)
       const was = card ? (says ? card.says : card.name) : wire ? wire.words : note ? note.text : null
       if (was === null) return
-      select([id])
+      setPickedIds([id])
       setEditing({ id, text: was, was, says: Boolean(card && says), since: Date.now() })
     },
-    [drawing, focus, notes, drawnIds, select],
+    [drawing, focus, notes, drawnIds, setPickedIds],
   )
 
   // Something being written on is always in sight: a card made off the edge
@@ -1710,7 +1710,7 @@ export const MapCanvas = ({
       return [...level, { id: made, x: Math.round(at.x - w / 2), y: Math.round(at.y - h / 2) }]
     })
     if (!id) return
-    select([id])
+    setPickedIds([id])
     setNameSoon(id)
   }
 
@@ -1736,7 +1736,7 @@ export const MapCanvas = ({
       const choice = choices.find((one) => one.key === key)
       const hub = shapes.hubs.find((one) => one.id === from)
       const id = drawing.onPlace(at, choice?.kind ?? key, from, hub ? { into: hub.into, kind: hub.kind } : undefined, look ?? choice?.look, from && drawAs !== wireStyle ? drawAs : undefined)
-      drawing.onSelect([id])
+      drawing.onPick([id])
       writeSoon(id)
     },
     [drawing, choices, shapes.hubs, drawAs, wireStyle],
@@ -1750,7 +1750,7 @@ export const MapCanvas = ({
         const [layers, layerId] = ready
         const [next, id] = placeAnnotation(layers, layerId, focus.id, 'sticky', { x: at.x + 90, y: at.y + 55 })
         annotating.onChange(next)
-        drawing?.onSelect([])
+        drawing?.onPick([])
         setAnnoPicked([id])
         setAnnoFresh(id)
         setTimeout(() => setAnnoEditing(id), 0)
@@ -1758,7 +1758,7 @@ export const MapCanvas = ({
       }
       if (!drawing) return
       const id = drawing.onNote(at)
-      drawing.onSelect([id])
+      drawing.onPick([id])
       writeSoon(id)
     },
     [drawing, annotating, focus.id, ready],
@@ -1804,7 +1804,7 @@ export const MapCanvas = ({
       // drawn, and the ones after it; or else the one wire picked.
       if (event.key === 'Tab' && plain && !event.shiftKey && drawing) {
         const drawingOne = gesture.current?.type === 'connect' || tool === 'wire'
-        const wire = !drawingOne && selected.length === 1 ? shapes.inner.find((x) => x.wire.id === selected[0])?.wire : undefined
+        const wire = !drawingOne && pickedIds.length === 1 ? shapes.inner.find((x) => x.wire.id === pickedIds[0])?.wire : undefined
         if (drawingOne) {
           event.preventDefault()
           setDrawAs((was) => (was === 'square' ? 'curved' : 'square'))
@@ -1824,15 +1824,15 @@ export const MapCanvas = ({
         else if (quick) setQuick(null)
         else if (armed) setArmed('')
         else if (tool !== 'pick') setTool('pick')
-        else if (selected.length) select([])
+        else if (pickedIds.length) setPickedIds([])
         else backOut()
         return
       }
       // Delete takes people and shallow software systems drawn by hand off a map.
-      if (!drawing && event.key === 'Delete' && handDrawn && !annoPicked.length && selected.length && selected.every((id) => drawnIds.has(id))) {
+      if (!drawing && event.key === 'Delete' && handDrawn && !annoPicked.length && pickedIds.length && pickedIds.every((id) => drawnIds.has(id))) {
         event.preventDefault()
-        handDrawn.onRemove(selected)
-        select([])
+        handDrawn.onRemove(pickedIds)
+        setPickedIds([])
         return
       }
       // Backspace on a picked annotation takes it away, not the level.
@@ -1886,7 +1886,7 @@ export const MapCanvas = ({
       window.removeEventListener('keydown', down)
       window.removeEventListener('keyup', up)
     }
-  }, [backOut, drawing, fit, zoomBy, quick, armed, tool, selected, startEditing, hover, frameOn, frameBox, view, palette, annoOpen, annotating, annoArmed, annoPicked, select, keysOpen, focus.level, ready, choices, iconsFor, shapes, wireStyle, handDrawn, drawnIds])
+  }, [backOut, drawing, fit, zoomBy, quick, armed, tool, pickedIds, startEditing, hover, frameOn, frameBox, view, palette, annoOpen, annotating, annoArmed, annoPicked, setPickedIds, keysOpen, focus.level, ready, choices, iconsFor, shapes, wireStyle, handDrawn, drawnIds])
 
   useEffect(() => {
     if (!layerSaid) return
@@ -1950,8 +1950,8 @@ export const MapCanvas = ({
 
   // Picking a card lets go of any annotation, and the other way round.
   useEffect(() => {
-    if (selected.length) setAnnoPicked([])
-  }, [selected.length])
+    if (pickedIds.length) setAnnoPicked([])
+  }, [pickedIds.length])
 
   /** A spot on the board, in the board's own pixels, kept far enough from its
    *  edges that a menu opened there fits. */
@@ -1991,11 +1991,11 @@ export const MapCanvas = ({
     // Something another member has hold of cannot be picked up.
     if (together?.heldBy.has(id)) return
     const add = event.shiftKey || event.ctrlKey || event.metaKey
-    let picked = selected
-    if (add) picked = selected.includes(id) ? selected.filter((one) => one !== id) : [...selected, id]
-    else if (!selected.includes(id)) picked = [id]
+    let picked = pickedIds
+    if (add) picked = pickedIds.includes(id) ? pickedIds.filter((one) => one !== id) : [...pickedIds, id]
+    else if (!pickedIds.includes(id)) picked = [id]
     if (together) picked = picked.filter((one) => !together.heldBy.has(one))
-    select(picked)
+    setPickedIds(picked)
     if (!picked.includes(id)) return
     // Where each card really sits, not shrunk to its name when zoomed out.
     const starts = new Map<string, Box>()
@@ -2015,7 +2015,7 @@ export const MapCanvas = ({
       starts.clear()
       for (const [key, box] of copied) starts.set(key, box)
       carried = copies
-      drawing.onSelect(copies)
+      drawing.onPick(copies)
     }
     gesture.current = {
       type: 'move',
@@ -2049,7 +2049,7 @@ export const MapCanvas = ({
     const one = shapes.inner.find((each) => each.key === key)
     const ref = one ? wireRef(one) : ''
     const pick = (): void => {
-      if (ref) select(event.shiftKey ? [...selected, ref] : [ref])
+      if (ref) setPickedIds(event.shiftKey ? [...pickedIds, ref] : [ref])
     }
     if (!canMove) {
       // On a map that is only shown, pressing a sentence just picks its wire.
@@ -2239,10 +2239,10 @@ export const MapCanvas = ({
         })?.wire.id ?? '')
       : ''
     const under = wire || card || note
-    let ids = selected
-    if (under && !selected.includes(under)) {
+    let ids = pickedIds
+    if (under && !pickedIds.includes(under)) {
       ids = [under]
-      select(ids)
+      setPickedIds(ids)
     } else if (!under) ids = []
     const rect = frame.current!.getBoundingClientRect()
     setMenu({
@@ -2338,7 +2338,7 @@ export const MapCanvas = ({
     return notes[0]?.a.id ?? ''
   }
   const pointerAt = useRef<{ x: number; y: number } | null>(null)
-  const pickedNow = [...selected, ...annoPicked]
+  const pickedNow = [...pickedIds, ...annoPicked]
   const tellLooking = (): void => {
     const at = pointerAt.current
     together?.onLooking?.({
@@ -2368,7 +2368,7 @@ export const MapCanvas = ({
       setQuick(null)
       setIconsFor('')
       setMenu(null)
-      gesture.current = { type: 'select', from: worldOf(event), base: selected, annoBase: annoPicked, depth, moved: false }
+      gesture.current = { type: 'pick', from: worldOf(event), base: pickedIds, annoBase: annoPicked, depth, moved: false }
       capture(event)
       return
     }
@@ -2446,9 +2446,9 @@ export const MapCanvas = ({
       setView((v) => ({ ...v, x: now.vx + dx, y: now.vy + dy }))
       return
     }
-    if (now.type === 'zoombox' || now.type === 'select') {
+    if (now.type === 'zoombox' || now.type === 'pick') {
       const box = { x: Math.min(now.from.x, at.x), y: Math.min(now.from.y, at.y), w: Math.abs(at.x - now.from.x), h: Math.abs(at.y - now.from.y) }
-      if (now.type === 'select') {
+      if (now.type === 'pick') {
         if (!now.moved && box.w * seen.current.k < 4 && box.h * seen.current.k < 4) return
         now.moved = true
         hold()
@@ -2583,7 +2583,7 @@ export const MapCanvas = ({
       const at = lastPointer.current
       const el = frame.current
       if (!now || !at || !el || now.type === 'pan' || now.type === 'zoombox') return
-      if (now.type !== 'select' && !now.moved) return
+      if (now.type !== 'pick' && !now.moved) return
       const rect = el.getBoundingClientRect()
       const push = (near: number): number => (near < EDGE ? Math.ceil(((EDGE - near) / EDGE) * FASTEST) : 0)
       const dx = push(at.clientX - rect.left) - push(rect.right - at.clientX)
@@ -2654,7 +2654,7 @@ export const MapCanvas = ({
         openMenu({ clientX: now.x, clientY: now.y }, pressed)
       // A click on the empty board, not a drag, lets go of what is picked,
       // and with it the focus a pick holds.
-      else if (!now.moved && now.button === 0 && (!canMove || tool === 'pick')) select([])
+      else if (!now.moved && now.button === 0 && (!canMove || tool === 'pick')) setPickedIds([])
       return
     }
     if (now.type === 'zoombox') {
@@ -2667,13 +2667,13 @@ export const MapCanvas = ({
       }
       return
     }
-    if (now.type === 'select') {
+    if (now.type === 'pick') {
       dragged.current = now.moved
       if (now.moved) {
         const cards = shown.picked ?? now.base
         const added = cards.length > now.base.length
         // Whatever the box caught is what is picked: cards or annotations.
-        select(added || !annoPicked.some((id) => !now.annoBase.includes(id)) ? cards : [])
+        setPickedIds(added || !annoPicked.some((id) => !now.annoBase.includes(id)) ? cards : [])
         return
       }
       // A Shift-click out around the open card, where an annotation cannot
@@ -2683,7 +2683,7 @@ export const MapCanvas = ({
         const after = annosPicked({ x: at.x, y: at.y, w: 0, h: 0 }, now.depth, was)
         if (after.some((id) => !was.includes(id))) {
           setAnnoPicked(after)
-          select([])
+          setPickedIds([])
           dragged.current = true
         }
       }
@@ -2758,7 +2758,7 @@ export const MapCanvas = ({
           [target, plugged],
         ])
         const id = drawing.onWire(from, to, hub?.kind, { from: sideAt.get(from), to: sideAt.get(to) }, drawAs === wireStyle ? undefined : drawAs)
-        drawing.onSelect([id])
+        drawing.onPick([id])
         return
       }
       // A wire let go on empty board asks what it reaches, and makes it.
@@ -2808,19 +2808,19 @@ export const MapCanvas = ({
 
   /** What is picked, and where its bar floats, on the screen. */
   const picking = useMemo((): { what: Picking; box: Box } | null => {
-    if (!drawing || selected.length === 0 || editing || menu || live.moves || live.marquee) return null
-    if (selected.length > 1) {
+    if (!drawing || pickedIds.length === 0 || editing || menu || live.moves || live.marquee) return null
+    if (pickedIds.length > 1) {
       const boxes = [
-        ...placed.filter((p) => selected.includes(p.card.id)).map((p) => p.box),
-        ...noteBoxes.filter((n) => selected.includes(n.note.id)).map((n) => n.box),
+        ...placed.filter((p) => pickedIds.includes(p.card.id)).map((p) => p.box),
+        ...noteBoxes.filter((n) => pickedIds.includes(n.note.id)).map((n) => n.box),
       ]
       if (!boxes.length) return null
       return {
-        what: { what: 'many', ids: selected, cards: placed.filter((p) => selected.includes(p.card.id)).length },
+        what: { what: 'many', ids: pickedIds, cards: placed.filter((p) => pickedIds.includes(p.card.id)).length },
         box: boundsOf(boxes),
       }
     }
-    const id = selected[0]!
+    const id = pickedIds[0]!
     const card = placed.find((p) => p.card.id === id)
     if (card)
       return {
@@ -2846,7 +2846,7 @@ export const MapCanvas = ({
     }
     const note = noteBoxes.find((n) => n.note.id === id)
     return note ? { what: { what: 'note', id }, box: note.box } : null
-  }, [drawing, selected, editing, menu, live, placed, noteBoxes, shapes, sizes])
+  }, [drawing, pickedIds, editing, menu, live, placed, noteBoxes, shapes, sizes])
 
   /** Everything on this level the person has moved, for putting back. */
   const movedHere = (): string[] =>
@@ -2897,7 +2897,7 @@ export const MapCanvas = ({
         danger: true,
         act: () => {
           handDrawn.onRemove(ids)
-          select([])
+          setPickedIds([])
         },
       },
       'rule',
@@ -2919,7 +2919,7 @@ export const MapCanvas = ({
                 glyph: 'undo' as const,
                 act: () => {
                   rearranging.onForget(mine)
-                  select([])
+                  setPickedIds([])
                 },
               },
             ]
@@ -2931,7 +2931,7 @@ export const MapCanvas = ({
                 glyph: 'cards' as const,
                 act: () => {
                   rearranging.onForget(moved)
-                  select([])
+                  setPickedIds([])
                 },
               },
             ]
@@ -2950,9 +2950,9 @@ export const MapCanvas = ({
         { name: 'Add a note here', glyph: 'note', act: () => noteAt(inside) },
         'rule',
         ...(drawing.canPaste
-          ? [{ name: 'Paste here', glyph: 'copy' as const, keys: 'Ctrl+V', act: () => drawing.onSelect(drawing.onPaste(inside)) }]
+          ? [{ name: 'Paste here', glyph: 'copy' as const, keys: 'Ctrl+V', act: () => drawing.onPick(drawing.onPaste(inside)) }]
           : []),
-        { name: 'Pick everything', glyph: 'pickAll', keys: 'Ctrl+A', act: () => drawing.onSelectAll() },
+        { name: 'Pick everything', glyph: 'pickAll', keys: 'Ctrl+A', act: () => drawing.onPickAll() },
         'rule',
         ...lookItems(menu!.screen).filter((item) => item !== 'rule'),
       ]
@@ -2979,11 +2979,11 @@ export const MapCanvas = ({
       'rule',
       { name: 'Cut', keys: 'Ctrl+X', act: () => drawing.onCut(ids) },
       { name: 'Copy', glyph: 'copy', keys: 'Ctrl+C', act: () => drawing.onCopy(ids) },
-      { name: 'Duplicate', keys: 'Ctrl+D', act: () => drawing.onSelect(drawing.onDuplicate(ids)) },
+      { name: 'Duplicate', keys: 'Ctrl+D', act: () => drawing.onPick(drawing.onDuplicate(ids)) },
       'rule',
       { name: drawing.removeName ?? (ids.length > 1 ? `Delete these ${ids.length} from sketch` : 'Delete from sketch'), glyph: 'bin', keys: 'Delete', danger: true, act: () => {
         drawing.onRemove(ids)
-        drawing.onSelect([])
+        drawing.onPick([])
       } },
     ]
   }
@@ -2991,13 +2991,13 @@ export const MapCanvas = ({
   const wireGroup = (list: typeof shapes.inner): ReactElement[] =>
     list.map(({ wire, key, shape, depth }) => {
       const ref = wireRef({ wire, key })
-      const picked = Boolean(ref && selected.includes(ref))
+      const picked = Boolean(ref && pickedIds.includes(ref))
       const tone = picked ? 'picked' : lit.has(key) ? 'lit' : wire.state === 'proposed' || wire.state === 'gone' ? wire.state : ''
       return (
       <g
         key={key}
         className={`map-wire map-wire--${wire.kind.replace(/\s+/g, '-')}${
-          picked ? ' map-wire--selected' : ''
+          picked ? ' map-wire--picked' : ''
         }${upClass(workAt - depth)}${wire.state ? ` map-wire--${wire.state}` : ''}${
           lit.has(key) ? ' map-wire--lit' : ''
         }`}
@@ -3014,7 +3014,7 @@ export const MapCanvas = ({
             onPointerDown={(event) => {
               event.stopPropagation()
               setQuick(null)
-              select(event.shiftKey ? [...selected, ref] : [ref])
+              setPickedIds(event.shiftKey ? [...pickedIds, ref] : [ref])
             }}
             onDoubleClick={(event) => {
               if (!drawing || !wire.id) return
@@ -3037,7 +3037,7 @@ export const MapCanvas = ({
   const editingArea = editingShape && editingBox ? textAreaOf(CARD_SHAPES[editingShape].d) : null
   const editingNote = editing ? noteBoxes.find((n) => n.note.id === editing.id) : undefined
   const editingWire = editing ? shapes.inner.find((one) => one.wire.id === editing.id) : undefined
-  const pickedWire = drawing && selected.length === 1 ? shapes.inner.find((one) => one.wire.id === selected[0]) : undefined
+  const pickedWire = drawing && pickedIds.length === 1 ? shapes.inner.find((one) => one.wire.id === pickedIds[0]) : undefined
   const childLevel = levelIn(focus)
   /** Where each open card's name tab sits: scaled so its name stays readable,
    *  and kept inside what can be seen of the board, clear of any panel over
@@ -3333,7 +3333,7 @@ export const MapCanvas = ({
                 wires fanning from one dot only tangle. */}
             {ports.flatMap((port) =>
               port.through
-                .filter((one) => portHover === port.key || hover === one.id || selected.includes(one.id))
+                .filter((one) => portHover === port.key || hover === one.id || pickedIds.includes(one.id))
                 .map((one) => (
                   <path
                     key={`${port.key}>${one.id}`}
@@ -3377,13 +3377,13 @@ export const MapCanvas = ({
                   preview={annoPreview}
                   onPreview={setAnnoPreview}
                   k={view.k}
-                  selected={annoPicked.filter((id) => annoLevel.get(id) === level.card.id)}
+                  pickedIds={annoPicked.filter((id) => annoLevel.get(id) === level.card.id)}
                   editing={annoEditing}
                   fresh={annoFresh}
                   toWorld={toWorld}
-                  onSelect={(ids) => {
+                  onPick={(ids) => {
                     if (annotating.frozen) return
-                    if (ids.length) select([])
+                    if (ids.length) setPickedIds([])
                     setAnnoPicked(together ? ids.filter((id) => !together.heldBy.has(id)) : ids)
                   }}
                   onEdit={(id) => {
@@ -3406,7 +3406,7 @@ export const MapCanvas = ({
               picture={drawing?.mockups[p.card.id] ?? p.card.shot}
               glimpsed={glimpsed.has(p.card.id)}
               opens={canOpen(p.card)}
-              selected={false}
+              picked={false}
               up={workAt - p.depth}
               linked={linked.has(p.card.id) ? 'wired' : undefined}
               passing={passingOf(p.card.id)}
@@ -3420,7 +3420,7 @@ export const MapCanvas = ({
           ))}
 
           {placed.map((p) => {
-            const picked = (live.picked ?? selected).includes(p.card.id)
+            const picked = (live.picked ?? pickedIds).includes(p.card.id)
             return (
               <CardFace
                 key={p.card.id}
@@ -3428,14 +3428,14 @@ export const MapCanvas = ({
                 picture={drawing?.mockups[p.card.id] ?? p.card.shot}
                 glimpsed={glimpsed.has(p.card.id)}
                 opens={canOpen(p.card)}
-                selected={picked}
+                picked={picked}
                 up={0}
                 linked={focused.has(p.card.id) ? 'self' : linked.has(p.card.id) ? 'wired' : undefined}
                 passing={passingOf(p.card.id)}
                 onIcon={drawing && restyles(p.card) && !drawing.locked?.includes(p.card.id) ? () => setIconsFor(p.card.id) : undefined}
                 onType={drawing && restyles(p.card) && !drawing.locked?.includes(p.card.id) ? () => startTyping(p.card) : undefined}
                 target={live.line?.target === p.card.id || live.into === p.card.id}
-                handles={Boolean(drawing) && (tool === 'pick' || tool === 'wire') && !armed && (hover === p.card.id || (picked && selected.length === 1)) && !live.moves}
+                handles={Boolean(drawing) && (tool === 'pick' || tool === 'wire') && !armed && (hover === p.card.id || (picked && pickedIds.length === 1)) && !live.moves}
                 movable={canMove}
                 drawing={Boolean(drawing)}
                 agent={agent && holds(p.card, agent.card) ? agent.words : undefined}
@@ -3494,12 +3494,12 @@ export const MapCanvas = ({
           <HoverWatch placed={placed} where={frame} view={view} onHover={setHover} />
 
           {everyNote.map(({ note, box, depth }) => {
-            const picked = (live.picked ?? selected).includes(note.id)
+            const picked = (live.picked ?? pickedIds).includes(note.id)
             const here = depth === workAt
             return (
               <div
                 key={note.id}
-                className={`${picked ? 'map-note map-card--selected' : 'map-note'}${upClass(workAt - depth)}`}
+                className={`${picked ? 'map-note map-card--picked' : 'map-note'}${upClass(workAt - depth)}`}
                 style={{ left: box.x, top: box.y }}
                 role={drawing && here ? 'button' : undefined}
                 aria-label={`Note: ${note.text || 'empty'}`}
@@ -3521,7 +3521,7 @@ export const MapCanvas = ({
             const own = depth === workAt
             const spot = at
             const ref = wireRef({ wire, key })
-            const picked = Boolean(own && ref && selected.includes(ref))
+            const picked = Boolean(own && ref && pickedIds.includes(ref))
             return (
               <Sentence
                 key={key}
@@ -3533,7 +3533,7 @@ export const MapCanvas = ({
                 {...(widest ? { widest } : {})}
                 missing={!drawing && !wire.words && wire.kind !== 'leads to' && wire.kind !== 'keeps'}
                 unfinished={Boolean(drawing) && !wire.words && wire.kind !== 'leads to' && Boolean(wire.id)}
-                selected={picked}
+                picked={picked}
                 pickable={Boolean(own && ref)}
                 lit={lit.has(key)}
                 quiet={!picked && !lit.has(key) && !live.moves?.has(key)}
@@ -3565,13 +3565,13 @@ export const MapCanvas = ({
                   preview={annoPreview}
                   onPreview={setAnnoPreview}
                   k={view.k}
-                  selected={annoPicked.filter((id) => annoLevel.get(id) === level.card.id)}
+                  pickedIds={annoPicked.filter((id) => annoLevel.get(id) === level.card.id)}
                   editing={annoEditing}
                   fresh={annoFresh}
                   toWorld={toWorld}
-                  onSelect={(ids) => {
+                  onPick={(ids) => {
                     if (annotating.frozen) return
-                    if (ids.length) select([])
+                    if (ids.length) setPickedIds([])
                     setAnnoPicked(together ? ids.filter((id) => !together.heldBy.has(id)) : ids)
                   }}
                   onEdit={(id) => {
@@ -3848,7 +3848,7 @@ export const MapCanvas = ({
 
           {live.marquee ? (
             <div
-              className={gesture.current?.type === 'select' ? 'map-marquee map-marquee--pick' : 'map-marquee'}
+              className={gesture.current?.type === 'pick' ? 'map-marquee map-marquee--pick' : 'map-marquee'}
               style={{ left: live.marquee.x, top: live.marquee.y, width: live.marquee.w, height: live.marquee.h }}
             />
           ) : null}
@@ -3868,7 +3868,7 @@ export const MapCanvas = ({
             onPlaced={(next, id, keepGoing) => {
               annotating.onChange(next)
               setActiveLayer(layerOf(next, id)?.id ?? '')
-              select([])
+              setPickedIds([])
               setAnnoPicked([id])
               if (!keepGoing) setAnnoArmed('')
               setAnnoFresh(id)
@@ -3940,9 +3940,9 @@ export const MapCanvas = ({
 
         {keysOpen ? <KeyList onClose={() => setKeysOpen(false)} /> : null}
 
-        {picking && !(storeFor && selected.length === 1 && selected[0] === storeFor) ? (
+        {picking && !(storeFor && pickedIds.length === 1 && pickedIds[0] === storeFor) ? (
           <ContextBar
-            key={selected.join(',')}
+            key={pickedIds.join(',')}
             picking={picking.what}
             below={view.y + picking.box.y * view.k < 56}
             at={{
@@ -3964,17 +3964,17 @@ export const MapCanvas = ({
             onStore={(id) => setStoreFor(storeFor === id ? '' : id)}
             onAlign={(ids, how) => drawing?.onAlign(ids, how)}
             {...(drawing?.onWireShape ? { onShape: (id: string, shape: WireStyle) => drawing.onWireShape!(id, shape) } : {})}
-            locked={selected.length === 1 && Boolean(drawing?.locked?.includes(selected[0]!))}
+            locked={pickedIds.length === 1 && Boolean(drawing?.locked?.includes(pickedIds[0]!))}
             removeName={drawing?.removeName}
             onRemove={(ids) => {
               drawing?.onRemove(ids)
-              select([])
+              setPickedIds([])
             }}
           />
         ) : null}
 
         {/* While a store's design is open beside it, it stands in for the bar. */}
-        {storeFor && drawing?.storeEditor && selected.length === 1 && selected[0] === storeFor && where.get(storeFor) ? (() => {
+        {storeFor && drawing?.storeEditor && pickedIds.length === 1 && pickedIds[0] === storeFor && where.get(storeFor) ? (() => {
           const box = where.get(storeFor)!
           const width = frame.current?.clientWidth ?? 0
           const height = frame.current?.clientHeight ?? 0
