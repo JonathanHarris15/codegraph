@@ -453,11 +453,11 @@ an entity. 11.5, 11.6 and 11.9 can then run side by side; 11.7 and 11.8 need
 - **CG-11.9** (done) Setup finds lifecycles: the instructions find a store's
   status field, write the entity's lifecycle and tag its moves in the keeping
   module. An entity written before its code is built by the agent from its
-  lifecycle. Bumps the setup to 0.8.0, which also asks for thin pages (11.2)
+  lifecycle. Bumps the setup to 0.8.0 (named 0.7.0 since ADR 0044), which also asks for thin pages (11.2)
   and a start for every feature (11.3).
 - **CG-11.10** (ask) Set Wardrobe's garment up as the first entity, on a branch,
   and try it before merging. Built on wardrobe-backend's local branch
-  `claude/garment-entity` (setup 0.8.0, Wardrobe's tests pass); waiting on a
+  `claude/garment-entity` (setup 0.8.0, now 0.7.0, Wardrobe's tests pass); waiting on a
   person to try it and say whether to merge.
 - **CG-11.11** (done) [research] A status decided outside its module: can the
   reader find a status compared by a feature or page, such as `status ===

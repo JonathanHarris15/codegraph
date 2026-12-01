@@ -58,10 +58,11 @@ export type SoftwareSystemView = {
    *  everyone on it, the version installed on this computer for it ('' for
    *  none), and whether that is older than this app. */
   skills: { on: boolean; installed: string; behind: boolean }
-  /** The setup its config says it got ('' for none), whether that is older
-   *  than the setup this app gives, and what the older one left on its main
-   *  line (ADR 0039). */
-  setup: { version: string; behind: boolean; leftOver: string[] }
+  /** The setup its config says it got ('' for none), named for the release
+   *  that brought it; whether that is older than the setup this app gives, or
+   *  newer than any it knows (ADRs 0039, 0044); and what an older one left on
+   *  its main line. */
+  setup: { version: string; behind: boolean; ahead: boolean; leftOver: string[] }
 }
 
 export type ProjectView = {
@@ -142,6 +143,7 @@ export const listProjects = async (fetchFirst = false): Promise<ProjectView[]> =
             setup: {
               version: facts.setup,
               behind: isSetUp(facts) && (!facts.setup || olderVersion(facts.setup, SETUP)),
+              ahead: isSetUp(facts) && Boolean(facts.setup) && olderVersion(SETUP, facts.setup),
               leftOver: facts.leftOver,
             },
           }

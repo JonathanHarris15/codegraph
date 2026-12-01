@@ -1,6 +1,6 @@
 {
   "projects": ["codegraph"],
-  "setup": "0.8.0",
+  "setup": "0.7.0",
   "containers": {
     "app": {
       "kind": "desktop app",

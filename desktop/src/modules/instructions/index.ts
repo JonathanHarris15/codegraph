@@ -23,10 +23,10 @@ export type { Edit } from './schema.js'
 const check = checkerFor(schema, 'instructions')
 
 /** The setup these instructions give, written into a repo's config as
- *  `"setup"` when it is set up. It moves only when what setup asks of a repo
- *  changes, so the app can say which repos an older setup left behind
- *  (ADR 0039). */
-export const SETUP = '0.8.0'
+ *  `"setup"` when it is set up. It is named for the release that brought it:
+ *  the version of the last release that changed what setup asks of a repo,
+ *  so a repo's setup also says which app it needs (ADRs 0039, 0044). */
+export const SETUP = '0.7.0'
 
 /** Everything codegraph tells an agent lives here, and only here, so it is
  *  served the same way to whichever agent asks (ADR 0004). A person may write

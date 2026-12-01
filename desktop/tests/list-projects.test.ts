@@ -200,6 +200,7 @@ describe('a repo set up by an older codegraph (ADR 0039)', () => {
     expect((await listProjects())[0]?.systems[0]?.setup).toEqual({
       version: '',
       behind: true,
+      ahead: false,
       leftOver: ['CONTEXT.md', 'docs/adr/', 'the legacy codegraph plugin, turned on in .claude/settings.json'],
     })
   })
@@ -209,8 +210,14 @@ describe('a repo set up by an older codegraph (ADR 0039)', () => {
     await linkSoftwareSystem(id, setUpWith('api', '0.5.0'))
     await linkSoftwareSystem(id, setUpWith('web', SETUP))
     const [api, web] = (await listProjects())[0]!.systems
-    expect(api?.setup).toEqual({ version: '0.5.0', behind: true, leftOver: [] })
-    expect(web?.setup).toEqual({ version: SETUP, behind: false, leftOver: [] })
+    expect(api?.setup).toEqual({ version: '0.5.0', behind: true, ahead: false, leftOver: [] })
+    expect(web?.setup).toEqual({ version: SETUP, behind: false, ahead: false, leftOver: [] })
+  })
+
+  it('says a repo set up by a newer codegraph than this app is ahead, not behind (ADR 0044)', async () => {
+    const { id } = await createProject('Mosaic')
+    await linkSoftwareSystem(id, setUpWith('api', '99.0.0'))
+    expect((await listProjects())[0]?.systems[0]?.setup).toEqual({ version: '99.0.0', behind: false, ahead: true, leftOver: [] })
   })
 
   it('reads the setup from the main line, not the branch checked out', async () => {
