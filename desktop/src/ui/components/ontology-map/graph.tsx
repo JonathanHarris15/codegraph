@@ -189,6 +189,7 @@ export const GraphView = ({
   focus,
   onOpen,
   onEntity,
+  onSketchStore,
 }: {
   ontology: Model
   edits: Edits
@@ -197,6 +198,8 @@ export const GraphView = ({
   onOpen: (key: string) => void
   /** Reads an entity's code, for the view it opens into. */
   onEntity: (repo: string, term: string) => Promise<EntityShown>
+  /** Opens a sketch with a store of a repo on it. */
+  onSketchStore?: (repo: string, store: { id: string; path: string; container: string }) => void
 }) => {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const nodes = useRef(new Map<string, GNode>())
@@ -833,6 +836,7 @@ export const GraphView = ({
           onRoom={fitEntity}
           onClose={closeEntity}
           onOpen={onOpen}
+          onSketchStore={onSketchStore ? (store) => onSketchStore(term.repo, store) : undefined}
         />
       ) : null}
 

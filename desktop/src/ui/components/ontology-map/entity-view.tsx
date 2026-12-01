@@ -4,7 +4,7 @@
 // between them, each move saying what sets it off. On the left, a small map of
 // the architecture shows the cards it lives across; on the right, its entry.
 // Picking a status, a move or a card lights what it runs through in all three.
-import { ArrowLeft } from 'lucide-react'
+import { ArrowLeft, PenLine } from 'lucide-react'
 import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react'
 import { CardsMap } from './cards-map.js'
 import { TermEntry } from './dictionary.js'
@@ -29,6 +29,7 @@ export const EntityView = ({
   onRoom,
   onClose,
   onOpen,
+  onSketchStore,
 }: {
   term: ViewTerm
   ontology: Model
@@ -45,6 +46,9 @@ export const EntityView = ({
   onRoom: (room: Room) => void
   onClose: () => void
   onOpen: (key: string) => void
+  /** Opens a sketch with the entity's store on it, to draw a change to the
+   *  store and hand it to the agent as a proposal (ADR 0020). */
+  onSketchStore?: (store: { id: string; path: string; container: string }) => void
 }) => {
   const lifecycle = term.lifecycle!
   const entity = shown?.entity ?? null
@@ -190,6 +194,18 @@ export const EntityView = ({
         ) : (
           <CardsMap shown={shown} term={term.name} lit={lit} picking={picking} onPick={choose} />
         )}
+        {entity?.store && onSketchStore ? (
+          <button
+            type="button"
+            className="ds-button oe-sketch"
+            onClick={() => {
+              const store = shown?.stores.find((s) => s.id === entity.store)
+              if (store) onSketchStore(store)
+            }}
+          >
+            <PenLine size={14} aria-hidden="true" /> Change the store on a sketch
+          </button>
+        ) : null}
         {entity?.keeper ? (
           <p className="oe-cards-foot">
             {!pick

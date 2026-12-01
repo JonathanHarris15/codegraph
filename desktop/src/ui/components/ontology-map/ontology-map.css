@@ -655,3 +655,4 @@
 .ol-end--new { background: transparent; border: var(--stroke-edge) dashed var(--colors-line-edge); }
 .ol-add-end.ds-input { width: auto; padding: 0 var(--spacing-px18) 0 var(--spacing-1); font-size: var(--text-xs); }
 .ol-start { align-self: flex-start; }
+.oe-sketch { align-self: flex-start; }

@@ -48,6 +48,10 @@ beforeAll(async () => {
   await view.getByRole('button', { name: 'Motion' }).click()
 }, 60_000)
 
+const openGarmentIfClosed = async (): Promise<void> => {
+  if (!(await page.getByRole('group', { name: "Garment's lifecycle" }).count())) await openGarment()
+}
+
 afterAll(async () => {
   await app?.close()
   closeYard(yard)
@@ -108,10 +112,22 @@ describe('an entity opened on the ontology graph', () => {
   })
 
   it('closes with Escape back to the whole graph, leaving the ontology map open', async () => {
+    await openGarmentIfClosed()
     await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur())
     await page.keyboard.press('Escape')
     await page.getByLabel('What the graph shows').waitFor({ timeout: PATIENCE })
     expect(await page.getByRole('group', { name: "Garment's lifecycle" }).count()).toBe(0)
     expect(await page.getByRole('region', { name: 'Ontology map' }).isVisible()).toBe(true)
+  })
+
+  it('opens a sketch with its store on it, to change the store as a proposal', async () => {
+    await openGarment()
+    await page.getByRole('button', { name: 'Change the store on a sketch' }).click()
+    const name = page.getByLabel('Sketch name')
+    await name.waitFor({ timeout: PATIENCE })
+    expect(await name.inputValue()).toMatch(/^Change garments \(sketch /)
+    await page.locator('.map-world').getByRole('button', { name: 'garments', exact: true }).waitFor({ timeout: PATIENCE })
+    expect(await page.getByRole('region', { name: 'Ontology map' }).count()).toBe(0)
+    await picture('entity-store-sketch')
   })
 })

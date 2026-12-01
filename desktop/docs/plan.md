@@ -447,8 +447,9 @@ an entity. 11.5, 11.6 and 11.9 can then run side by side; 11.7 and 11.8 need
   on the right; on the left, a small map of the whole architecture with the
   entity's cards in colour and the rest in grey. Picking a status, a move or a
   card lights what it runs through, in all three. Escape goes back.
-- **CG-11.8** Change the store from an entity: opens a sketch with the store on
-  it, to hand to the agent as a proposal (ADR 0020).
+- **CG-11.8** (done) Change the store from an entity: opens a sketch with the
+  store on it, in the database that keeps it, to hand to the agent as a
+  proposal (ADR 0020).
 - **CG-11.9** Setup finds lifecycles: the instructions find a store's status
   field, write the entity's lifecycle and tag its moves in the keeping module.
   An entity written before its code is built by the agent from its lifecycle.

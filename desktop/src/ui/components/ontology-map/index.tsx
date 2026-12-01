@@ -21,7 +21,16 @@ const typing = (target: EventTarget | null): boolean =>
 /** How long after the last keystroke an entry is written to its file. */
 const SETTLE = 450
 
-export const OntologyMapView = ({ projectId, onClose }: { projectId: string; onClose: () => void }) => {
+export const OntologyMapView = ({
+  projectId,
+  onClose,
+  onSketchStore,
+}: {
+  projectId: string
+  onClose: () => void
+  /** Leaves the ontology map for a sketch with a repo's store on it. */
+  onSketchStore?: (systemId: string, store: { id: string; path: string; container: string }) => void
+}) => {
   const [server, setServer] = useState<Model | null>(null)
   // What has been changed here this session, by key: shown over what was read,
   // until the view closes, so a half-written entry is never undone by a reload.
@@ -226,6 +235,7 @@ export const OntologyMapView = ({ projectId, onClose }: { projectId: string; onC
               setView('dictionary')
             }}
             onEntity={(repo, term) => window.codegraph.showEntity(projectId, systemOf(repo), term)}
+            onSketchStore={onSketchStore ? (repo, store) => onSketchStore(systemOf(repo), store) : undefined}
           />
         ) : (
           <DictionaryView
