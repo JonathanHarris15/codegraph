@@ -22,14 +22,29 @@ const picture = async (name: string): Promise<void> => {
 }
 const pressed = async (name: string | RegExp): Promise<string | null> => page.getByRole('button', { name, exact: typeof name === 'string' }).first().getAttribute('aria-pressed')
 
-/** Flies the graph to Garment, so it sits in the middle of the canvas, and clicks it. */
-const openGarment = async (): Promise<void> => {
+/** Flies the graph to Garment, so it sits in the middle of the canvas, and
+ *  clicks it: once for its two cards, twice for its lifecycle. */
+const clickGarment = async (times: 1 | 2): Promise<void> => {
   const view = page.getByRole('region', { name: 'Ontology map' })
   await view.getByLabel('Find in the graph').fill('Garment')
   await page.waitForTimeout(1500)
   const box = (await view.getByLabel('Ontology graph').boundingBox())!
-  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2)
+  if (times === 2) await page.mouse.dblclick(box.x + box.width / 2, box.y + box.height / 2)
+  else await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2)
 }
+const openGarment = (): Promise<void> => clickGarment(2)
+/** Waits until the term's file says what is wanted, as the entry writes it once typing settles. */
+const fileSays = async (words: string): Promise<string> => {
+  const until = Date.now() + PATIENCE
+  let text = ''
+  while (Date.now() < until) {
+    text = readFileSync(join(repo, 'codegraph/terms/garment.md'), 'utf8')
+    if (text.includes(words)) break
+    await page.waitForTimeout(100)
+  }
+  return text
+}
+const blur = (): Promise<void> => page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur())
 
 beforeAll(async () => {
   yard = openYard('entity-view-page')
@@ -48,9 +63,6 @@ beforeAll(async () => {
   await view.getByRole('button', { name: 'Motion' }).click()
 }, 60_000)
 
-const openGarmentIfClosed = async (): Promise<void> => {
-  if (!(await page.getByRole('group', { name: "Garment's lifecycle" }).count())) await openGarment()
-}
 
 afterAll(async () => {
   await app?.close()
@@ -58,7 +70,20 @@ afterAll(async () => {
 })
 
 describe('an entity opened on the ontology graph', () => {
-  it('blooms into its statuses and moves, each move saying what sets it off', async () => {
+  it('opens its two cards with one click, over the graph as it is', async () => {
+    await clickGarment(1)
+    await page.getByRole('complementary', { name: 'Across the architecture' }).waitFor({ timeout: PATIENCE })
+    await page.getByRole('article', { name: 'Term Garment' }).waitFor()
+    // The graph is still there to look at and use.
+    expect(await page.getByLabel('Find in the graph').isVisible()).toBe(true)
+    expect(await page.getByLabel('What the graph shows').isVisible()).toBe(true)
+    expect(await page.getByRole('group', { name: "Garment's lifecycle" }).count()).toBe(0)
+    await picture('entity-cards')
+  })
+
+  it('blooms into its statuses and moves on a double click, each move saying what sets it off', async () => {
+    await blur()
+    await page.keyboard.press('Escape')
     await openGarment()
     const bloom = page.getByRole('group', { name: "Garment's lifecycle" })
     await bloom.waitFor({ timeout: PATIENCE })
@@ -90,6 +115,7 @@ describe('an entity opened on the ontology graph', () => {
     expect(await pressed('store garments')).toBe('true')
     expect(await pressed('trigger photo-kept')).toBe('false')
     expect(await pressed('Pick saveTags')).toBe('true')
+    expect(await page.getByRole('article', { name: 'Term Garment' }).textContent()).toContain('Started by cutout-kept; called by tagging.')
     await picture('entity-move-picked')
   })
 
@@ -106,22 +132,41 @@ describe('an entity opened on the ontology graph', () => {
     await page.getByLabel('Add a status').fill('sold')
     await page.getByLabel('Add a status').press('Enter')
     await page.getByRole('group', { name: "Garment's lifecycle" }).getByRole('button', { name: 'Status sold', exact: true }).waitFor({ timeout: PATIENCE })
-    const until = Date.now() + PATIENCE
-    while (!readFileSync(join(repo, 'codegraph/terms/garment.md'), 'utf8').includes('sold:') && Date.now() < until) await page.waitForTimeout(100)
-    expect(readFileSync(join(repo, 'codegraph/terms/garment.md'), 'utf8')).toContain('    sold:')
+    expect(await fileSays('    sold:')).toContain('    sold:')
   })
 
-  it('closes with Escape back to the whole graph, leaving the ontology map open', async () => {
-    await openGarmentIfClosed()
-    await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur())
+  it('changes a move by switching the statuses it goes from and to, and adds one the same way', async () => {
+    const entry = page.getByRole('article', { name: 'Term Garment' })
+    await entry.getByRole('button', { name: 'Change saveTags' }).click()
+    const editor = entry.getByRole('form', { name: 'Change saveTags' })
+    await editor.getByRole('group', { name: 'Goes to' }).getByRole('button', { name: 'sold' }).click()
+    await editor.getByRole('button', { name: 'Done' }).click()
+    expect(await fileSays('saveTags: tagging -> staged, sold')).toContain('    saveTags: tagging -> staged, sold')
+
+    await entry.getByRole('button', { name: 'Add a move' }).click()
+    const adding = entry.getByRole('form', { name: 'New move' })
+    await adding.getByLabel('Move name').fill('sell')
+    await adding.getByRole('group', { name: 'Goes from' }).getByRole('button', { name: 'staged' }).click()
+    await adding.getByRole('group', { name: 'Goes to' }).getByRole('button', { name: 'sold' }).click()
+    await adding.getByRole('button', { name: 'Done' }).click()
+    expect(await fileSays('sell: staged -> sold')).toContain('    sell: staged -> sold')
+    expect(await entry.getByRole('list', { name: 'Moves' }).textContent()).toContain('Not built: no move tag in the code says it yet.')
+    await picture('entity-moves')
+  })
+
+  it('steps back with Escape: the lifecycle first, then the cards, leaving the ontology map open', async () => {
+    await blur()
     await page.keyboard.press('Escape')
     await page.getByLabel('What the graph shows').waitFor({ timeout: PATIENCE })
     expect(await page.getByRole('group', { name: "Garment's lifecycle" }).count()).toBe(0)
+    expect(await page.getByRole('complementary', { name: 'Across the architecture' }).isVisible()).toBe(true)
+    await page.keyboard.press('Escape')
+    await page.getByRole('complementary', { name: 'Across the architecture' }).waitFor({ state: 'detached', timeout: PATIENCE })
     expect(await page.getByRole('region', { name: 'Ontology map' }).isVisible()).toBe(true)
   })
 
   it('opens a sketch with its store on it, to change the store as a proposal', async () => {
-    await openGarment()
+    await clickGarment(1)
     await page.getByRole('button', { name: 'Change the store on a sketch' }).click()
     const name = page.getByLabel('Sketch name')
     await name.waitFor({ timeout: PATIENCE })

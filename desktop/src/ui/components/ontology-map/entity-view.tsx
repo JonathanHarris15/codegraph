@@ -4,7 +4,7 @@
 // between them, each move saying what sets it off. On the left, a small map of
 // the architecture shows the cards it lives across; on the right, its entry.
 // Picking a status, a move or a card lights what it runs through in all three.
-import { ArrowLeft, PenLine } from 'lucide-react'
+import { ArrowLeft, Maximize2, PenLine, X } from 'lucide-react'
 import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react'
 import { CardsMap } from './cards-map.js'
 import { TermEntry } from './dictionary.js'
@@ -30,6 +30,9 @@ export const EntityView = ({
   onClose,
   onOpen,
   onSketchStore,
+  bloom,
+  onBloom,
+  onUnbloom,
 }: {
   term: ViewTerm
   ontology: Model
@@ -49,6 +52,12 @@ export const EntityView = ({
   /** Opens a sketch with the entity's store on it, to draw a change to the
    *  store and hand it to the agent as a proposal (ADR 0020). */
   onSketchStore?: (store: { id: string; path: string; container: string }) => void
+  /** The lifecycle is open on the graph; otherwise only the two cards show,
+   *  over the graph as it is. */
+  bloom: boolean
+  onBloom: () => void
+  /** Back from the lifecycle to the graph, the two cards still open. */
+  onUnbloom: () => void
 }) => {
   const lifecycle = term.lifecycle!
   const entity = shown?.entity ?? null
@@ -58,11 +67,13 @@ export const EntityView = ({
   const left = useRef<HTMLElement>(null)
   const right = useRef<HTMLElement>(null)
 
-  // Everything starts on the entity and moves out to its place on the next frame.
+  // Each time the lifecycle opens, everything starts on the entity and moves out to its place.
   useEffect(() => {
-    const id = requestAnimationFrame(() => requestAnimationFrame(() => setOut(true)))
+    setOut(false)
+    if (!bloom) return
+    let id = requestAnimationFrame(() => (id = requestAnimationFrame(() => setOut(true))))
     return () => cancelAnimationFrame(id)
-  }, [])
+  }, [bloom])
 
   // Tell the graph how much room the two cards leave, so it can fit the bloom in it.
   useLayoutEffect(() => {
@@ -71,7 +82,7 @@ export const EntityView = ({
     const b = right.current?.getBoundingClientRect()
     if (canvas && a && b) onRoom({ left: a.right - canvas.left, right: b.left - canvas.left })
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [shown === null])
+  }, [shown === null, bloom])
 
   const nameOf = (id: string): string => shown?.components.find((c) => c.id === id)?.name ?? shown?.stores.find((s) => s.id === id)?.path ?? id.split(':').pop() ?? id
   const shift = { x: hub.x - laid.hub.x, y: hub.y - laid.hub.y }
@@ -88,6 +99,7 @@ export const EntityView = ({
 
   return (
     <>
+      {bloom ? (
       <svg className={picking ? 'oe-layer oe-layer--picking' : 'oe-layer'} aria-label={`${term.name}'s lifecycle`} role="group">
         <defs>
           <marker id="oe-tip" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
@@ -171,17 +183,33 @@ export const EntityView = ({
           </g>
         </g>
       </svg>
+      ) : null}
 
-      <div className="oe-back">
-        <button type="button" className="ds-button" onClick={onClose}>
-          <ArrowLeft size={14} aria-hidden="true" /> All terms
-        </button>
-        <span className="oe-back-name">
-          <span className="og-glyph og-glyph--entities" aria-hidden="true" /> {term.name}
-        </span>
-      </div>
+      {bloom ? (
+        <div className="oe-back">
+          <button type="button" className="ds-button" onClick={onUnbloom}>
+            <ArrowLeft size={14} aria-hidden="true" /> All terms
+          </button>
+          <span className="oe-back-name">
+            <span className="og-glyph og-glyph--entities" aria-hidden="true" /> {term.name}
+          </span>
+        </div>
+      ) : null}
 
-      <aside ref={left} className="oe-cards ds-card" aria-label="Across the architecture">
+      <aside ref={left} className={bloom ? 'oe-cards ds-card' : 'oe-cards oe-cards--beside ds-card'} aria-label="Across the architecture">
+        <div className="oe-cards-top">
+          <span className="oe-back-name">
+            <span className="og-glyph og-glyph--entities" aria-hidden="true" /> {term.name}
+          </span>
+          {bloom ? null : (
+            <button type="button" className="ds-button" onClick={onBloom}>
+              <Maximize2 size={14} aria-hidden="true" /> Open its lifecycle
+            </button>
+          )}
+          <button type="button" className="ds-button ds-button--bare" aria-label={`Close ${term.name}`} onClick={onClose}>
+            <X size={14} />
+          </button>
+        </div>
         <header className="oe-cards-head">
           <span className="ds-label">Across the architecture</span>
           <span className="od-quiet">{ontology.repos.find((r) => r.address === term.repo)?.name}</span>
@@ -234,7 +262,7 @@ export const EntityView = ({
         />
       </aside>
 
-      <div className="oe-key" aria-hidden="true">
+      <div className="oe-key" aria-hidden="true" hidden={!bloom}>
         <span>
           <span className="oe-key-status" /> status
         </span>

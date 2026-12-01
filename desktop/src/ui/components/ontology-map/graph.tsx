@@ -228,6 +228,11 @@ export const GraphView = ({
   const [entity, setEntity] = useState('')
   const entityRef = useRef('')
   entityRef.current = entity
+  // One click opens an entity's two cards over the graph as it is; a double
+  // click opens its lifecycle, the rest of the graph gone.
+  const [bloom, setBloom] = useState(false)
+  const bloomRef = useRef(false)
+  bloomRef.current = bloom
   const [shown, setShown] = useState<EntityShown | null>(null)
   const [pick, setPick] = useState<Pick>(null)
   /** How far the rest of the graph has faded away, and where it is going. */
@@ -308,7 +313,7 @@ export const GraphView = ({
       const live = motionRef.current
       // Forces: everything pushes everything, links pull, each repo has a home.
       // While an entity is open the graph holds still under it.
-      const alpha = entityRef.current ? 0 : Math.max(heat.current, live ? 0.06 : 0)
+      const alpha = bloomRef.current ? 0 : Math.max(heat.current, live ? 0.06 : 0)
       if (alpha > 0) {
         for (let i = 0; i < all.length; i++)
           for (let j = i + 1; j < all.length; j++) {
@@ -626,46 +631,61 @@ export const GraphView = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  /** Opens an entity where it sits: the rest of the graph fades away, and its
-   *  code is read for the cards beside it. */
+  /** Opens an entity's two cards, its small map and its entry, over the
+   *  graph as it is, and reads its code for them. */
   const openEntity = (id: string): void => {
     const n = nodes.current.get(id)
-    if (!n) return
-    const { tx, ty, tk } = view.current
-    before.current = { tx, ty, tk }
-    n.held = true
+    if (!n || entityRef.current === id) return
     setPick(null)
     setShown(null)
-    setPicked('')
+    setPicked(id)
     setEntity(id)
-    fade.current.to = 1
     void onEntity(n.repo, n.name).then((read) => {
       if (entityRef.current === id) setShown(read)
     })
   }
-  const closeEntity = useCallback((): void => {
+  /** Opens its lifecycle where it sits: the rest of the graph goes. */
+  const bloomEntity = (): void => {
+    const n = nodes.current.get(entityRef.current)
+    if (!n || bloomRef.current) return
+    const { tx, ty, tk } = view.current
+    before.current = { tx, ty, tk }
+    n.held = true
+    setPick(null)
+    setBloom(true)
+    fade.current.to = 1
+  }
+  /** Back to the graph from the lifecycle, the two cards still open. */
+  const unbloom = useCallback((): void => {
     const n = nodes.current.get(entityRef.current)
     if (n) n.held = false
-    setEntity('')
-    setShown(null)
+    setBloom(false)
     setPick(null)
     fade.current.to = 0
     Object.assign(view.current, before.current)
     heat.current = Math.max(heat.current, 0.2)
   }, [])
+  const closeEntity = useCallback((): void => {
+    if (bloomRef.current) unbloom()
+    setEntity('')
+    setShown(null)
+    setPick(null)
+    setPicked('')
+  }, [unbloom])
 
-  // Escape closes the entity before it closes the ontology map.
+  // Escape steps back, the lifecycle first and then the cards, before it closes the ontology map.
   useEffect(() => {
     if (!entity) return
     const keys = (e: KeyboardEvent): void => {
       const typing = e.target instanceof HTMLElement && (e.target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target.tagName))
       if (e.key !== 'Escape' || typing) return
       e.stopImmediatePropagation()
-      closeEntity()
+      if (bloomRef.current) unbloom()
+      else closeEntity()
     }
     window.addEventListener('keydown', keys, true)
     return () => window.removeEventListener('keydown', keys, true)
-  }, [entity, closeEntity])
+  }, [entity, closeEntity, unbloom])
 
   const term = entity ? ontology.terms.find((t) => termKey(t) === entity) : undefined
   // An entity that loses its lifecycle, or its term, is no longer open.
@@ -687,11 +707,18 @@ export const GraphView = ({
     [term?.lifecycle, shown],
   )
 
-  /** Fits the bloom into the room the two cards leave. */
+  /** Fits the lifecycle into the room the two cards leave; with only the
+   *  cards open, moves the entity out from under them if it is hidden. */
   const fitEntity = (room: Room): void => {
     const n = nodes.current.get(entityRef.current)
     const box = canvasRef.current?.getBoundingClientRect()
     if (!n || !box || !laid) return
+    if (!bloomRef.current) {
+      const v = view.current
+      const sx = box.width / 2 + v.tx + n.x * v.tk
+      if (sx < room.left + 24 || sx > room.right - 24) v.tx += (room.left + room.right) / 2 - sx
+      return
+    }
     const left = room.left + 24
     const right = room.right - 24 > left + 200 ? room.right - 24 : box.width - 24
     const top = 64
@@ -715,8 +742,8 @@ export const GraphView = ({
 
   const down = (e: React.PointerEvent<HTMLCanvasElement>): void => {
     const at = toWorld(e.clientX, e.clientY)
-    // With an entity open, the paper only pans; nothing else is there to take hold of.
-    const hit = entityRef.current ? undefined : nodeAt(at)
+    // With a lifecycle open, the paper only pans; nothing else is there to take hold of.
+    const hit = bloomRef.current ? undefined : nodeAt(at)
     const start = { x: e.clientX, y: e.clientY, vx: view.current.tx, vy: view.current.ty }
     let moved = false
     if (hit && e.shiftKey && hit.kind === 'term') pointer.current.linking = hit.id
@@ -755,21 +782,28 @@ export const GraphView = ({
       if (hit) {
         hit.held = false
         pointer.current.drag = ''
-        if (!moved && hit.kind === 'entity') openEntity(hit.id)
-        else if (!moved) {
+        if (!moved) {
           // A second click on the same node soon after opens it. Counted here,
           // from the node each press landed on, so a node the forces nudge
           // between the two clicks still opens.
           const last = lastClick.current
           lastClick.current = { id: hit.id, at: u.timeStamp }
-          if (last.id === hit.id && u.timeStamp - last.at < DOUBLE_CLICK_MS) {
-            lastClick.current = { id: '', at: 0 }
-            onOpen(hit.id)
-          } else setPicked(hit.id === pickedRef.current ? '' : hit.id)
+          const twice = last.id === hit.id && u.timeStamp - last.at < DOUBLE_CLICK_MS
+          if (twice) lastClick.current = { id: '', at: 0 }
+          if (hit.kind === 'entity') {
+            // An entity: once for its cards, twice for its lifecycle.
+            openEntity(hit.id)
+            if (twice) bloomEntity()
+          } else if (twice) onOpen(hit.id)
+          else {
+            if (entityRef.current) closeEntity()
+            setPicked(hit.id === pickedRef.current ? '' : hit.id)
+          }
         }
       } else if (!moved) {
-        setPicked('')
-        setPick(null)
+        if (bloomRef.current) setPick(null)
+        else if (entityRef.current) closeEntity()
+        else setPicked('')
       }
       heat.current = Math.max(heat.current, 0.3)
     }
@@ -778,7 +812,7 @@ export const GraphView = ({
   }
 
   const hover = (e: React.PointerEvent<HTMLCanvasElement>): void => {
-    const hit = entityRef.current ? undefined : nodeAt(toWorld(e.clientX, e.clientY))
+    const hit = bloomRef.current ? undefined : nodeAt(toWorld(e.clientX, e.clientY))
     const id = hit?.id ?? ''
     if (id !== pointer.current.hover) {
       pointer.current.hover = id
@@ -836,17 +870,20 @@ export const GraphView = ({
           onPick={setPick}
           onRoom={fitEntity}
           onClose={closeEntity}
+          bloom={bloom}
+          onBloom={bloomEntity}
+          onUnbloom={unbloom}
           onOpen={onOpen}
           onSketchStore={onSketchStore ? (store) => onSketchStore(term.repo, store) : undefined}
         />
       ) : null}
 
-      <div className="og-find" hidden={Boolean(entity)}>
+      <div className="og-find" hidden={bloom}>
         <Search size={14} aria-hidden="true" />
         <input aria-label="Find in the graph" placeholder="Find a term or decision" value={query} onChange={(e) => findOne(e.target.value)} />
       </div>
 
-      <div className="og-controls" aria-label="What the graph shows" hidden={Boolean(entity)}>
+      <div className="og-controls" aria-label="What the graph shows" hidden={bloom}>
         <span className="og-label">Show</span>
         {(
           [
@@ -881,8 +918,8 @@ export const GraphView = ({
         </button>
       </div>
 
-      <p className="og-hint" hidden={Boolean(entity)}>
-        Drag to pull · Shift-drag from a term to wire it · Click an entity to open it · Double-click to open
+      <p className="og-hint" hidden={bloom}>
+        Drag to pull · Shift-drag from a term to wire it · Double-click to open, an entity into its lifecycle
       </p>
 
       {node && (pickedTerm || adr) ? (

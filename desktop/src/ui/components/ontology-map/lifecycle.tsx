@@ -2,9 +2,9 @@
 // A term's lifecycle in its entry (ADR 0043): the field that holds the
 // status, the statuses as a row to pick from, and the moves as a table, each
 // written to the term's file like any other field.
-import { Diamond, Plus, X } from 'lucide-react'
+import { Pencil, Plus, X } from 'lucide-react'
 import { useEffect, useState } from 'react'
-import { NEW, setOffWords, type EntityShown, type Lifecycle, type Pick } from './entity.js'
+import { NEW, type EntityShown, type Lifecycle, type MoveInCode, type Pick } from './entity.js'
 
 type Props = {
   lifecycle: Lifecycle | null
@@ -37,35 +37,33 @@ const NameField = ({ value, label, onDone }: { value: string; label: string; onD
   )
 }
 
-/** Statuses a move goes from or to, as chips, with another picked from a list. */
-const Ends = ({ values, choices, label, locked, onChange }: { values: string[]; choices: string[]; label: string; locked: boolean; onChange: (v: string[]) => void }) => (
-  <div className="ol-ends">
-    {values.map((s) => (
-      <span key={s} className={s === NEW ? 'ol-end ol-end--new' : 'ol-end'}>
-        {s}
-        {locked ? null : (
-          <button type="button" className="od-chip-x" aria-label={`Take ${s} out of ${label}`} onClick={() => onChange(values.filter((v) => v !== s))}>
-            <X size={10} />
-          </button>
-        )}
-      </span>
-    ))}
-    {locked || choices.every((c) => values.includes(c)) ? null : (
-      <select className="ds-input ol-add-end" aria-label={`Add to ${label}`} value="" onChange={(e) => e.target.value && onChange([...values, e.target.value])}>
-        <option value="">+</option>
-        {choices
-          .filter((c) => !values.includes(c))
-          .map((c) => (
-            <option key={c}>{c}</option>
-          ))}
-      </select>
-    )}
-  </div>
-)
+/** The statuses a move goes from or to, read as words: `cutting or tagging`. */
+const Statuses = ({ names }: { names: string[] }) =>
+  names.length ? (
+    <span className="ol-ends">
+      {names.map((n, i) => (
+        <span key={n} className="ol-ends-one">
+          {i ? <span className="ol-or">or</span> : null}
+          <span className={n === NEW ? 'ol-end ol-end--new' : 'ol-end'}>{n}</span>
+        </span>
+      ))}
+    </span>
+  ) : (
+    <span className="ol-or">nowhere yet</span>
+  )
+
+/** What sets a move off, as a sentence: what starts it, and what calls it. */
+const setOffSentence = (code: MoveInCode | undefined, nameOf: (id: string) => string): string => {
+  if (!code?.at) return 'Not built: no move tag in the code says it yet.'
+  const starts = [...code.triggers, ...code.pages].map(nameOf)
+  const calls = code.features.map(nameOf)
+  if (!calls.length) return 'Built, but no feature calls it yet.'
+  return `${starts.length ? `Started by ${starts.join(', ')}; called` : 'Called'} by ${calls.join(', ')}.`
+}
 
 export const LifecycleSection = ({ lifecycle, kept, locked, onChange, entity, nameOf = (id) => id.split(':').pop() ?? id, pick = null, lit, onPick = () => {} }: Props) => {
   const [status, setStatus] = useState('')
-  const [move, setMove] = useState('')
+  const [editing, setEditing] = useState<{ was: string | null; name: string; from: string[]; to: string[] } | null>(null)
   if (!lifecycle) {
     if (locked || !kept) return null
     return (
@@ -90,6 +88,81 @@ export const LifecycleSection = ({ lifecycle, kept, locked, onChange, entity, na
       statuses: lifecycle.statuses.map((s) => (s.name === from ? { ...s, name: to } : s)),
       moves: lifecycle.moves.map((m) => ({ ...m, from: m.from.map((s) => (s === from ? to : s)), to: m.to.map((s) => (s === from ? to : s)) })),
     })
+
+  // One move written at a time: its name, and the statuses it goes from and to, each a button to switch on.
+  const save = (): void => {
+    if (!editing) return
+    const name = editing.name.trim()
+    const taken = lifecycle.moves.some((m) => m.name === name && m.name !== editing.was)
+    if (!name || taken) return
+    const move = { name, from: editing.from, to: editing.to }
+    set({ moves: editing.was === null ? [...lifecycle.moves, move] : lifecycle.moves.map((m) => (m.name === editing.was ? move : m)) })
+    setEditing(null)
+  }
+  const flip = (side: 'from' | 'to', status: string): void =>
+    setEditing((e) => (e ? { ...e, [side]: e[side].includes(status) ? e[side].filter((x) => x !== status) : [...e[side], status] } : e))
+  const nameTaken = Boolean(editing && lifecycle.moves.some((m) => m.name === editing.name.trim() && m.name !== editing.was))
+  const editor = editing ? (
+    <form
+      className="ol-editor"
+      aria-label={editing.was === null ? 'New move' : `Change ${editing.was}`}
+      onSubmit={(e) => {
+        e.preventDefault()
+        save()
+      }}
+    >
+      <label className="ol-editor-row">
+        <span className="od-label">Name</span>
+        <input
+          className="ds-input od-mono"
+          aria-label="Move name"
+          autoFocus
+          value={editing.name}
+          placeholder="the function that makes it, like saveTags"
+          onChange={(e) => setEditing({ ...editing, name: e.target.value })}
+        />
+      </label>
+      {(['from', 'to'] as const).map((side) => (
+        <div key={side} className="ol-editor-row" role="group" aria-label={side === 'from' ? 'Goes from' : 'Goes to'}>
+          <span className="od-label">{side === 'from' ? 'From' : 'To'}</span>
+          <div className="ol-statuses">
+            {(side === 'from' ? [NEW, ...names] : names).map((st) => (
+              <button
+                key={st}
+                type="button"
+                className={`ol-status${st === NEW ? ' ol-status--new' : ''} ol-choice`}
+                aria-pressed={editing[side].includes(st)}
+                onClick={() => flip(side, st)}
+              >
+                {st}
+              </button>
+            ))}
+          </div>
+        </div>
+      ))}
+      {nameTaken ? <p className="od-finding od-finding--problem">There is already a move called {editing.name.trim()}.</p> : null}
+      <div className="ol-editor-foot">
+        <button type="submit" className="ds-button ds-button--loud" disabled={!editing.name.trim() || nameTaken}>
+          Done
+        </button>
+        <button type="button" className="ds-button" onClick={() => setEditing(null)}>
+          Cancel
+        </button>
+        {editing.was !== null ? (
+          <button
+            type="button"
+            className="ds-button ds-button--bare ol-remove"
+            onClick={() => {
+              set({ moves: lifecycle.moves.filter((m) => m.name !== editing.was) })
+              setEditing(null)
+            }}
+          >
+            <X size={13} aria-hidden="true" /> Remove this move
+          </button>
+        ) : null}
+      </div>
+    </form>
+  ) : null
 
   return (
     <section className="od-section ol" aria-label="Lifecycle">
@@ -190,46 +263,39 @@ export const LifecycleSection = ({ lifecycle, kept, locked, onChange, entity, na
 
       <div className="ol-moves-head">
         <span className="ds-label">Moves</span>
-        {entity ? <span className="od-quiet">and what sets each off</span> : null}
+        {locked || editing !== null ? null : (
+          <button type="button" className="ds-button ds-button--bare ol-add-move" onClick={() => setEditing({ was: null, name: '', from: [], to: [] })}>
+            <Plus size={14} aria-hidden="true" /> Add a move
+          </button>
+        )}
       </div>
       <ul className="ol-moves" aria-label="Moves">
-        {lifecycle.moves.map((m, i) => {
-          const words = setOffWords(codeOf(m.name), nameOf)
-          const change = (c: Partial<typeof m>): void => set({ moves: lifecycle.moves.map((x, j) => (j === i ? { ...x, ...c } : x)) })
+        {editing && editing.was === null ? <li className="ol-move ol-move--editing">{editor}</li> : null}
+        {lifecycle.moves.map((m) => {
+          if (editing?.was === m.name) return <li key={m.name} className="ol-move ol-move--editing">{editor}</li>
+          const code = codeOf(m.name)
+          const picked = pickedMove?.name === m.name
           return (
-            <li key={`${m.name}-${i}`} className={`ol-move${pickedMove?.name === m.name ? ' ol-move--picked' : ''}${dim(`move:${m.name}`)}`}>
-              <button type="button" className="ol-move-pick" aria-pressed={pickedMove?.name === m.name} aria-label={`Pick ${m.name}`} onClick={() => choose({ kind: 'move', name: m.name })}>
-                <Diamond size={10} aria-hidden="true" />
+            <li key={m.name} className={`ol-move${picked ? ' ol-move--picked' : ''}${dim(`move:${m.name}`)}`}>
+              <button type="button" className="ol-move-pick" aria-pressed={picked} aria-label={`Pick ${m.name}`} onClick={() => choose({ kind: 'move', name: m.name })}>
+                <span className="ol-move-name">{m.name}</span>
+                <span className="ol-route" aria-label={`from ${m.from.join(' or ') || 'nowhere'} to ${m.to.join(' or ') || 'nowhere'}`}>
+                  <Statuses names={m.from} />
+                  <span className="ol-arrow" aria-hidden="true">→</span>
+                  <Statuses names={m.to} />
+                </span>
+                {entity ? <span className={code?.at ? 'ol-setoff' : 'ol-setoff ol-setoff--unbuilt'}>{setOffSentence(code, nameOf)}</span> : null}
               </button>
-              {locked ? <code className="ol-move-name">{m.name}</code> : <NameField value={m.name} label="Move" onDone={(name) => change({ name })} />}
-              {locked ? <span /> : (
-                <button type="button" className="ds-button ds-button--bare" aria-label={`Take away ${m.name}`} onClick={() => set({ moves: lifecycle.moves.filter((_, j) => j !== i) })}>
-                  <X size={12} />
+              {locked ? null : (
+                <button type="button" className="ds-button ds-button--bare ol-edit" aria-label={`Change ${m.name}`} onClick={() => setEditing({ was: m.name, name: m.name, from: m.from, to: m.to })}>
+                  <Pencil size={13} aria-hidden="true" />
                 </button>
               )}
-              {words.length ? <span className={codeOf(m.name)?.at ? 'ol-setoff' : 'ol-setoff ol-setoff--unbuilt'}>{words.join(' ')}</span> : null}
-              <div className="ol-route">
-                <Ends values={m.from} choices={[NEW, ...names]} label={`where ${m.name} starts`} locked={locked} onChange={(from) => change({ from })} />
-                <span className="ol-arrow" aria-hidden="true">→</span>
-                <Ends values={m.to} choices={names} label={`where ${m.name} lands`} locked={locked} onChange={(to) => change({ to })} />
-              </div>
             </li>
           )
         })}
+        {!lifecycle.moves.length && editing === null ? <li className="ol-move ol-move--none od-quiet">No moves yet. Add the ways a record goes from one status to another.</li> : null}
       </ul>
-      {locked ? null : (
-        <form
-          className="ol-add-move"
-          onSubmit={(e) => {
-            e.preventDefault()
-            const name = move.trim()
-            if (name && !lifecycle.moves.some((m) => m.name === name)) set({ moves: [...lifecycle.moves, { name, from: [], to: [] }] })
-            setMove('')
-          }}
-        >
-          <input className="ds-input od-mono" aria-label="Add a move" placeholder="+ Add a move, by its function's name" value={move} onChange={(e) => setMove(e.target.value)} />
-        </form>
-      )}
     </section>
   )
 }
