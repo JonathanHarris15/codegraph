@@ -61,6 +61,11 @@ One piece of clothing a person owns. A pair of socks is one garment.
   Each move is a function in the module that keeps the store, with a move tag
   above it (call `instructions` with topic `tags`). A move with no tag yet
   shows as not built, so a lifecycle can be written before its code.
+  To build an entity written before its code, call the codegraph `map` tool:
+  it lists each move that is not built. Write each as a function in the
+  keeping module that changes the field from its `from` to its `to`, refusing
+  a record in any other status, tag it, put it on the module's front door, and
+  have the feature that answers the ask call it.
 
 The prose says what one of these *is*, in a sentence or two, plainly enough to
 settle an argument: is a pair of socks one garment or two?
