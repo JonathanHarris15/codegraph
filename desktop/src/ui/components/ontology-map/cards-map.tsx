@@ -82,26 +82,33 @@ const lay = (shown: EntityShown) => {
   return { cards, frames, height: y }
 }
 
+/** How big the small map is, in its own units, to fit a canvas round it. */
+export const cardsMapSize = (shown: EntityShown): { w: number; h: number } => ({ w: WIDTH, h: shown.entity ? lay(shown).height : 0 })
+
 export const CardsMap = ({
   shown,
   term,
   lit,
   picking,
   onPick,
+  inside = false,
 }: {
   shown: EntityShown
   term: string
   lit: Set<string>
   picking: boolean
   onPick: (pick: Pick) => void
+  /** Drawn inside a canvas of its own, as a group, not a picture of its own size. */
+  inside?: boolean
 }) => {
   if (!shown.entity) return null
   const { cards, frames, height } = lay(shown)
   const at = new Map(cards.map((c) => [c.id, c]))
   const wires = shown.wires.filter((w) => at.has(w.from) && at.has(w.to))
   const word = term.toLowerCase()
+  const Holder = inside ? 'g' : 'svg'
   return (
-    <svg className={picking ? 'oc-map oc-map--picking' : 'oc-map'} viewBox={`0 0 ${WIDTH} ${height}`} role="group" aria-label={`Where a ${word} lives in the architecture`}>
+    <Holder className={picking ? 'oc-map oc-map--picking' : 'oc-map'} {...(inside ? {} : { viewBox: `0 0 ${WIDTH} ${height}`, role: 'group', 'aria-label': `Where a ${word} lives in the architecture` })}>
       <defs>
         <marker id="oc-tip" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto">
           <path d="M0 0 10 5 0 10z" className="oc-tip" />
@@ -157,6 +164,6 @@ export const CardsMap = ({
           ) : null}
         </g>
       ))}
-    </svg>
+    </Holder>
   )
 }

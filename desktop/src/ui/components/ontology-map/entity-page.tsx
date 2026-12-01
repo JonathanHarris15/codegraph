@@ -3,19 +3,16 @@
 // in, and on the left its lifecycle drawn above a small map of the
 // architecture it lives across. Picking a status, a move or a card lights
 // what it runs through in all three.
-import { useEffect, useMemo, useRef, useState } from 'react'
-import { CardsMap } from './cards-map.js'
+import { useEffect, useMemo, useState } from 'react'
+import { CardsMap, cardsMapSize } from './cards-map.js'
 import { TermEntry } from './dictionary.js'
 import { layOut, lightsOf, movesOf, setOffWords, type EntityShown, type Pick } from './entity.js'
 import { LifecycleDiagram } from './lifecycle-diagram.js'
+import { MiniCanvas } from './mini-canvas.js'
 import { changeOf, termFileOf, type Edits, type Model, type ViewTerm } from './model.js'
 
 /** Room round the drawing, so nothing sits on the pane's edge. */
 const MARGIN = 40
-/** The drawing fills its pane's width, but never so small its words cannot
- *  be read, nor so big it looms; the pane scrolls round what is left. */
-const SMALLEST = 0.55
-const BIGGEST = 0.9
 
 export const EntityPage = ({
   term,
@@ -35,15 +32,6 @@ export const EntityPage = ({
   const lifecycle = term.lifecycle!
   const [shown, setShown] = useState<EntityShown | null>(null)
   const [pick, setPick] = useState<Pick>(null)
-  const pane = useRef<HTMLDivElement>(null)
-  const [room, setRoom] = useState(500)
-  useEffect(() => {
-    const el = pane.current
-    if (!el) return
-    const watch = new ResizeObserver(() => setRoom(el.clientWidth))
-    watch.observe(el)
-    return () => watch.disconnect()
-  }, [lifecycle.statuses.length > 0])
 
   useEffect(() => {
     let here = true
@@ -69,7 +57,6 @@ export const EntityPage = ({
     [lifecycle, shown],
   )
   const { x, y, w, h } = laid.bounds
-  const scale = Math.min(BIGGEST, Math.max(SMALLEST, room / (w + 2 * MARGIN)))
   const ran = movesOf(pick, lifecycle, entity)
 
   return (
@@ -81,18 +68,9 @@ export const EntityPage = ({
             <span className="od-quiet">status held in {lifecycle.field || '—'}</span>
           </header>
           {lifecycle.statuses.length ? (
-            <div className="od-entity-scroll" ref={pane}>
-              <svg
-                className="od-entity-drawing"
-                width={(w + 2 * MARGIN) * scale}
-                height={(h + 2 * MARGIN) * scale}
-                viewBox={`${x - MARGIN} ${y - MARGIN} ${w + 2 * MARGIN} ${h + 2 * MARGIN}`}
-                role="group"
-                aria-label={`${term.name}'s lifecycle`}
-              >
-                <LifecycleDiagram laid={laid} lifecycle={lifecycle} lit={lit} pick={pick} onPick={setPick} id="od-entity" entity={{ name: term.name }} />
-              </svg>
-            </div>
+            <MiniCanvas bounds={{ x: x - MARGIN, y: y - MARGIN, w: w + 2 * MARGIN, h: h + 2 * MARGIN }} label={`${term.name}'s lifecycle`}>
+              <LifecycleDiagram laid={laid} lifecycle={lifecycle} lit={lit} pick={pick} onPick={setPick} id="od-entity" entity={{ name: term.name }} />
+            </MiniCanvas>
           ) : (
             <p className="od-quiet">No statuses yet. Add them in the entry, and the lifecycle draws itself here.</p>
           )}
@@ -109,9 +87,9 @@ export const EntityPage = ({
           ) : !entity.keeper ? (
             <p className="od-quiet">No store called {term.store || 'anything'} is kept in the code yet, so nothing moves a {term.name.toLowerCase()}.</p>
           ) : (
-            <div className="od-entity-map">
-              <CardsMap shown={shown} term={term.name} lit={lit} picking={pick !== null} onPick={(next) => setPick(pick && next && pick.kind === next.kind && pick.name === next.name ? null : next)} />
-            </div>
+            <MiniCanvas bounds={{ x: -8, y: -8, w: cardsMapSize(shown).w + 16, h: cardsMapSize(shown).h + 16 }} label={`Where a ${term.name.toLowerCase()} lives in the architecture`}>
+              <CardsMap inside shown={shown} term={term.name} lit={lit} picking={pick !== null} onPick={(next) => setPick(pick && next && pick.kind === next.kind && pick.name === next.name ? null : next)} />
+            </MiniCanvas>
           )}
           {entity?.keeper && pick ? (
             <p className="oe-cards-foot">

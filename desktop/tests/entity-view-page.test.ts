@@ -26,7 +26,7 @@ const pressed = async (name: string | RegExp): Promise<string | null> => page.ge
  *  clicks it: once for its two cards, twice for its lifecycle. */
 const clickGarment = async (times: 1 | 2): Promise<void> => {
   const view = page.getByRole('region', { name: 'Ontology map' })
-  const opened = times === 2 ? page.getByRole('group', { name: "Garment's lifecycle" }) : page.getByRole('complementary', { name: 'Across the architecture' })
+  const opened = times === 2 ? page.getByRole('group', { name: "Garment's lifecycle", exact: true }) : page.getByRole('complementary', { name: 'Across the architecture' })
   // The graph may still be settling, so it flies to Garment again until a click lands on it.
   for (let tries = 0; tries < 4 && !(await opened.count()); tries++) {
     await view.getByLabel('Find in the graph').fill('')
@@ -83,7 +83,7 @@ describe('an entity opened on the ontology graph', () => {
     // The graph is still there to look at and use.
     expect(await page.getByLabel('Find in the graph').isVisible()).toBe(true)
     expect(await page.getByLabel('What the graph shows').isVisible()).toBe(true)
-    expect(await page.getByRole('group', { name: "Garment's lifecycle" }).count()).toBe(0)
+    expect(await page.getByRole('group', { name: "Garment's lifecycle", exact: true }).count()).toBe(0)
     await picture('entity-cards')
   })
 
@@ -91,7 +91,7 @@ describe('an entity opened on the ontology graph', () => {
     await blur()
     await page.keyboard.press('Escape')
     await openGarment()
-    const bloom = page.getByRole('group', { name: "Garment's lifecycle" })
+    const bloom = page.getByRole('group', { name: "Garment's lifecycle", exact: true })
     await bloom.waitFor({ timeout: PATIENCE })
     for (const s of ['cutting', 'tagging', 'failed', 'staged']) await bloom.getByRole('button', { name: `Status ${s}`, exact: true }).waitFor()
     await bloom.getByRole('button', { name: 'Status merged, an end' }).waitFor()
@@ -137,7 +137,7 @@ describe('an entity opened on the ontology graph', () => {
   it("writes a status added in the entry to the term's file, and blooms it out", async () => {
     await page.getByLabel('Add a status').fill('sold')
     await page.getByLabel('Add a status').press('Enter')
-    await page.getByRole('group', { name: "Garment's lifecycle" }).getByRole('button', { name: 'Status sold', exact: true }).waitFor({ timeout: PATIENCE })
+    await page.getByRole('group', { name: "Garment's lifecycle", exact: true }).getByRole('button', { name: 'Status sold', exact: true }).waitFor({ timeout: PATIENCE })
     expect(await fileSays('    sold:')).toContain('    sold:')
   })
 
@@ -164,7 +164,7 @@ describe('an entity opened on the ontology graph', () => {
     await blur()
     await page.keyboard.press('Escape')
     await page.getByLabel('What the graph shows').waitFor({ timeout: PATIENCE })
-    expect(await page.getByRole('group', { name: "Garment's lifecycle" }).count()).toBe(0)
+    expect(await page.getByRole('group', { name: "Garment's lifecycle", exact: true }).count()).toBe(0)
     expect(await page.getByRole('complementary', { name: 'Across the architecture' }).isVisible()).toBe(true)
     await page.keyboard.press('Escape')
     await page.getByRole('complementary', { name: 'Across the architecture' }).waitFor({ state: 'detached', timeout: PATIENCE })
@@ -177,14 +177,41 @@ describe('an entity opened on the ontology graph', () => {
     const groups = await index.locator('.od-group').allTextContents()
     expect(groups.slice(0, 2)).toEqual(['Entities', 'Terms'])
     await index.getByRole('button', { name: /^Garment/ }).click()
-    const drawing = page.getByRole('group', { name: "Garment's lifecycle" })
+    const drawing = page.getByRole('group', { name: "Garment's lifecycle", exact: true })
     await drawing.waitFor({ timeout: PATIENCE })
     await page.getByRole('region', { name: 'Across the architecture' }).getByRole('button', { name: 'trigger cutout-kept', exact: true }).waitFor({ timeout: PATIENCE })
+    // It opens on its top, at a size to read; Fit brings the whole of it into view.
+    await page.getByRole('group', { name: "Zoom Garment's lifecycle" }).getByRole('button', { name: 'Fit' }).click()
     await drawing.getByRole('button', { name: 'Move saveTags, cutout-kept › tagging' }).click()
     expect(await pressed('trigger cutout-kept')).toBe('true')
     expect(await pressed('Pick saveTags')).toBe('true')
     await page.waitForTimeout(800)
     await picture('entity-dictionary')
+  })
+
+  it('draws the lifecycle and the architecture on small canvases of their own, to zoom and pan', async () => {
+    const tools = page.getByRole('group', { name: "Zoom Garment's lifecycle" })
+    const zoom = tools.locator('.mc-zoom')
+    const drawing = page.getByRole('group', { name: "Garment's lifecycle", exact: true })
+    const moved = (): Promise<string | null> => drawing.locator(':scope > g').getAttribute('transform')
+    const fitted = await zoom.textContent()
+    await tools.getByRole('button', { name: 'Zoom in' }).click()
+    expect(Number.parseInt((await zoom.textContent())!)).toBeGreaterThan(Number.parseInt(fitted!))
+    const before = await moved()
+    const box = (await drawing.boundingBox())!
+    await page.mouse.move(box.x + 12, box.y + box.height - 12)
+    await page.mouse.down()
+    await page.mouse.move(box.x + 80, box.y + box.height - 60, { steps: 5 })
+    await page.mouse.up()
+    expect(await moved()).not.toBe(before)
+    await tools.getByRole('button', { name: 'Fit' }).click()
+    // Fit shows the whole of it, at most as close as it opened.
+    expect(Number.parseInt((await zoom.textContent())!)).toBeLessThanOrEqual(Number.parseInt(fitted!))
+    // A click on what is drawn still picks it.
+    await drawing.getByRole('button', { name: 'Status staged', exact: true }).click()
+    expect(await pressed('Status staged')).toBe('true')
+    await page.getByRole('group', { name: 'Zoom Where a garment lives in the architecture' }).getByRole('button', { name: 'Zoom out' }).click()
+    await picture('entity-dictionary-canvases')
   })
 
   it('deletes a term, and a decision, once asked beside the button', async () => {
