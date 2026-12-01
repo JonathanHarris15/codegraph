@@ -249,11 +249,11 @@ export const AnnotationLayer = ({
   preview,
   onPreview: setPreview,
   k,
-  selected,
+  pickedIds,
   editing,
   fresh = '',
   toWorld,
-  onSelect,
+  onPick,
   onEdit,
   onChange,
   part,
@@ -278,13 +278,13 @@ export const AnnotationLayer = ({
   /** The diagram's cards on this level, where they sit on the board. */
   cards: Card[]
   k: number
-  selected: string[]
+  pickedIds: string[]
   editing: string
   /** One just put down: its first words join the step that made it, so one
    *  undo takes the whole thing away. */
   fresh?: string
   toWorld: (x: number, y: number) => Spot
-  onSelect: (ids: string[]) => void
+  onPick: (ids: string[]) => void
   onEdit: (id: string) => void
   onChange: (layers: Layer[], step?: string) => void
 }) => {
@@ -299,19 +299,19 @@ export const AnnotationLayer = ({
   const [aiming, setAiming] = useState<{ id: string; index: number | null; at: Spot } | null>(null)
   /** The one arrow picked on the picked note: Delete takes that, not the note. */
   const [arrow, setArrow] = useState<{ id: string; index: number } | null>(null)
-  const pickedArrow = arrow && selected.length === 1 && selected[0] === arrow.id ? arrow : null
+  const pickedArrow = arrow && pickedIds.length === 1 && pickedIds[0] === arrow.id ? arrow : null
 
   const layerSnaps = (id: string): boolean => drawn.find((d) => d.a.id === id)?.layer.snaps ?? true
 
   // The keys act on what is picked, while nothing is being typed.
-  const now = useRef({ layers, selected, pickedArrow })
-  now.current = { layers, selected, pickedArrow }
+  const now = useRef({ layers, pickedIds, pickedArrow })
+  now.current = { layers, pickedIds, pickedArrow }
   useEffect(() => {
-    if (selected.length === 0 || part !== 'front') return
+    if (pickedIds.length === 0 || part !== 'front') return
     const keys = (event: KeyboardEvent): void => {
       const target = event.target as HTMLElement | null
       if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable)) return
-      const { layers: all, selected: ids, pickedArrow: picked } = now.current
+      const { layers: all, pickedIds: ids, pickedArrow: picked } = now.current
       const mod = event.ctrlKey || event.metaKey
       if ((event.key === 'Delete' || event.key === 'Backspace') && picked) {
         event.preventDefault()
@@ -320,13 +320,13 @@ export const AnnotationLayer = ({
       } else if (event.key === 'Delete' || event.key === 'Backspace') {
         event.preventDefault()
         onChange(removeAnnotations(all, ids))
-        onSelect([])
-      } else if (event.key === 'Escape') onSelect([])
+        onPick([])
+      } else if (event.key === 'Escape') onPick([])
       else if (mod && event.key.toLowerCase() === 'd') {
         event.preventDefault()
         const [next, made] = duplicateAnnotations(all, ids)
         onChange(next)
-        onSelect(made)
+        onPick(made)
       } else if (event.key.startsWith('Arrow') && !mod) {
         event.preventDefault()
         const by = event.shiftKey ? 24 : 4
@@ -348,7 +348,7 @@ export const AnnotationLayer = ({
     }
     window.addEventListener('keydown', keys)
     return () => window.removeEventListener('keydown', keys)
-  }, [selected.length > 0, drawn, onChange, onSelect, onEdit, part])
+  }, [pickedIds.length > 0, drawn, onChange, onPick, onEdit, part])
 
   const world = (event: PointerEvent): Spot => toWorld(event.clientX, event.clientY)
 
@@ -363,8 +363,8 @@ export const AnnotationLayer = ({
     if (event.button !== 0) return
     event.stopPropagation()
     if (editing === d.a.id) return
-    const ids = event.shiftKey ? (selected.includes(d.a.id) ? selected.filter((x) => x !== d.a.id) : [...selected, d.a.id]) : selected.includes(d.a.id) ? selected : [d.a.id]
-    onSelect(ids)
+    const ids = event.shiftKey ? (pickedIds.includes(d.a.id) ? pickedIds.filter((x) => x !== d.a.id) : [...pickedIds, d.a.id]) : pickedIds.includes(d.a.id) ? pickedIds : [d.a.id]
+    onPick(ids)
     setArrow(null)
     const boxes = new Map(drawn.filter((x) => ids.includes(x.a.id)).map((x) => [x.a.id, x.box]))
     drag.current = { type: 'move', ids, from: world(event), boxes, moved: false }
@@ -387,7 +387,7 @@ export const AnnotationLayer = ({
   const pressPull = (d: Drawn, side: Side) => (event: PointerEvent<Element>) => {
     if (event.button !== 0) return
     event.stopPropagation()
-    onSelect([d.a.id])
+    onPick([d.a.id])
     setArrow(null)
     drag.current = { type: 'pull', id: d.a.id, side, from: world(event), moved: false }
     ;(event.currentTarget as Element).setPointerCapture(event.pointerId)
@@ -513,7 +513,7 @@ export const AnnotationLayer = ({
     const kind = shapeOf(d.a.kind)
     if (Boolean(kind.behind) === front || d.a.from) return null
     const b = boxOf(d)
-    const picked = selected.includes(d.a.id)
+    const picked = pickedIds.includes(d.a.id)
     // What is picked is in hand, even out around the card open now (ADR 0042).
     const classes = [`map-anno map-anno--${d.a.kind}${picked ? '' : upped}`]
     if (d.a.color) classes.push(`map-anno-fill--${d.a.color}`)
@@ -592,7 +592,7 @@ export const AnnotationLayer = ({
             </div>
           </div>
         ) : null}
-        {picked && selected.length === 1 && editing !== d.a.id
+        {picked && pickedIds.length === 1 && editing !== d.a.id
           ? ['nw', 'ne', 'sw', 'se'].map((corner) => (
               <span
                 key={corner}
@@ -603,7 +603,7 @@ export const AnnotationLayer = ({
               />
             ))
           : null}
-        {d.a.kind === 'sticky' && editing !== d.a.id && selected.length <= 1
+        {d.a.kind === 'sticky' && editing !== d.a.id && pickedIds.length <= 1
           ? SIDES.map(({ side, name }) => (
               <span
                 key={side}
@@ -680,7 +680,7 @@ export const AnnotationLayer = ({
         </defs>
         {lines.map((d) => {
           const [a, b] = lineEnds(d)
-          const picked = selected.includes(d.a.id)
+          const picked = pickedIds.includes(d.a.id)
           const path = pathOf(d).d
           return (
             <g
@@ -702,7 +702,7 @@ export const AnnotationLayer = ({
                   onEdit(d.a.id)
                 }}
               />
-              {picked && selected.length === 1
+              {picked && pickedIds.length === 1
                 ? (['from', 'to'] as const).map((end) => {
                     const p = end === 'from' ? a : b
                     return (
@@ -741,7 +741,7 @@ export const AnnotationLayer = ({
                   onPointerMove={move}
                   onPointerUp={up}
                 />
-                {selected.length === 1 && selected[0] === d.a.id ? (
+                {pickedIds.length === 1 && pickedIds[0] === d.a.id ? (
                   <circle
                     cx={to.x}
                     cy={to.y}
@@ -791,7 +791,7 @@ export const AnnotationLayer = ({
           // The line runs through its words, which are the wire's handle too.
           <div
             key={d.a.id}
-            className={`map-anno-wire-words${selected.includes(d.a.id) ? ' map-anno-wire-words--picked' : upped}`}
+            className={`map-anno-wire-words${pickedIds.includes(d.a.id) ? ' map-anno-wire-words--picked' : upped}`}
             style={{ left: mid.x, top: mid.y }}
             role="button"
             aria-label={`Wire words: ${d.a.text || 'none yet'}`}

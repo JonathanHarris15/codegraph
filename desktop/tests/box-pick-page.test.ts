@@ -51,7 +51,7 @@ const letGo = async (): Promise<void> => {
 }
 
 beforeAll(async () => {
-  yard = openYard('box-select')
+  yard = openYard('box-pick')
   const repo = aMappedRepo(yard)
   writeFileSync(
     join(yard.home, 'projects.json'),
@@ -171,7 +171,7 @@ describe('picking with Shift around an open card', () => {
     const [from, to] = await round(db)
     await shiftBox(from, to)
     expect(await page.getByRole('toolbar', { name: 'What to do with what is picked' }).count()).toBe(0)
-    expect(await db.evaluate((el) => el.classList.contains('map-card--selected'))).toBe(false)
+    expect(await db.evaluate((el) => el.classList.contains('map-card--picked'))).toBe(false)
   })
 
   it('deletes what it picked', async () => {

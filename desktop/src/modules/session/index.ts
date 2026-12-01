@@ -49,7 +49,7 @@ export const signInAgain = async (): Promise<void> => {
     await theCloud()?.signIn(token, me)
   } catch (problem) {
     if (!token) return signOut()
-    // Out of reach, they stay in and it is tried again. Turned down, as when GitHub
+    // Offline, they stay in and it is tried again. Turned down, as when GitHub
     // no longer knows the token, nothing would go up or come down, so they are
     // asked to sign in again rather than left looking signed in.
     if (!(problem instanceof CloudOffline)) {
