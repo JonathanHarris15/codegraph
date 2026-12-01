@@ -1,14 +1,10 @@
 {
   "name": "codegraph",
-  "description": "Codegraph: keep a codebase in modules, features and UI, with a live map that fills the chat.",
+  "description": "Codegraph: skills and an MCP connection that let Claude Code work with the codegraph desktop app.",
   "owner": {
     "name": "Jonathan Harris"
   },
   "plugins": [
-    {
-      "name": "codegraph",
-      "source": "./legacy"
-    },
     {
       "name": "codegraph-app",
       "source": "./desktop/plugin",
