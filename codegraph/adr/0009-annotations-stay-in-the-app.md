@@ -1,6 +1,6 @@
 ---
 adr: 9
-status: accepted
+status: replaced
 date: 2026-11-04
 terms: [Annotation, Map, Sketch, Layer, Project]
 ---

@@ -1,6 +1,6 @@
 ---
 adr: 21
-status: accepted
+status: replaced
 date: 2026-11-06
 terms: [Loose sketch, Held, Out of reach, Working copy, Sketch library, Project]
 ---
