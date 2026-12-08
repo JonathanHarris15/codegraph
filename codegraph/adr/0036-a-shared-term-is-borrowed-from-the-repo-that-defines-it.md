@@ -1,6 +1,6 @@
 ---
 adr: 36
-status: accepted
+status: replaced
 date: 2026-11-24
 terms: [Borrowed term, Defining repo, Term, Software system, Store, Out of reach]
 ---
