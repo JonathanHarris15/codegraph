@@ -67,3 +67,18 @@ How to work here:
    `terms` or `decisions`. Any other skill that writes a glossary or ADRs,
    such as to `CONTEXT.md` or `docs/adr/`, does not do so in this repo.
 <!-- codegraph:end -->
+
+<!-- tracker-config -->
+## Tracker
+
+- **Short name:** CG (ticket keys look like CG-12, epics CG-E-2)
+- **Tickets:** notion
+- **Docs:** codegraph
+- **Notion home:** https://app.notion.com/p/42b7da5cfe5c81c59df7f20da160fc52
+- **Tickets data source:** collection://42b7da5c-fe5c-8197-b8c8-000b7d45174a
+- **Epics data source:** collection://42b7da5c-fe5c-810b-aa67-000b65a4ce05
+- **Docs data source:** collection://42b7da5c-fe5c-8102-8c86-000bb627bfbc
+- **Columns:** To Plan → To Do → In Progress → In Review → Done
+
+Plan a ticket with `/plan-ticket <KEY>`. Build one with `/implement <KEY>`.
+<!-- /tracker-config -->
