@@ -9,6 +9,23 @@ its seam and ends with the tests and the check clean. A ticket marked
 **(ask)** needs a call from Jonathan before it starts; the rest can be built
 and shown.
 
+**Tickets now live in Notion** (the `CG - Codegraph` teamspace; the root
+`CLAUDE.md` links it). This plan stays as the history of how each checkpoint
+was built. The items still open here moved over on 2026-12-02:
+
+| Here | In Notion |
+| --- | --- |
+| CG-2.9 | CG-1 |
+| CG-6.1, CG-6.2 | CG-2, CG-3, under epic CG-E-1 |
+| CG-7.10 | CG-4 |
+| CG-8.6 | CG-5 |
+| CG-9.10 | CG-6 |
+| CG-11.10 | CG-7 |
+| CG-9.4 (type styles) | CG-8 |
+| CG-9.5 (cards on the canvas) | CG-9 |
+
+The "Still rough" and "Later" notes under each checkpoint did not move.
+
 ## Checkpoint 0: Ground
 
 The app speaks the new words and the rules every repo will carry are written.

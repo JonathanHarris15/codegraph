@@ -14,6 +14,33 @@ saying what it is. The check that holds the code to them runs in
 The first codegraph, a Python plugin in `legacy/`, was retired and deleted
 (ADR 0040). Its history is in git; nothing here depends on it.
 
+<!-- tracker-config -->
+## Tracker
+
+- **Short name:** CG (ticket keys look like CG-12; epics like CG-E-1)
+- **Tickets:** notion
+- **Docs:** codegraph. Not `repo`, and not Notion:
+  - **The glossary** is `codegraph/terms/`, one term to a file. Write a term
+    with codegraph's `terms` skill.
+  - **ADRs** are `codegraph/adr/`, one decision to a file. Record one with
+    codegraph's `decide` skill.
+  - Never write `CONTEXT.md` or `docs/adr/`, and never put a term or ADR in
+    Notion's Docs database or its Decisions folder. The check holds the code
+    to the files in `codegraph/`, so a decision anywhere else is not read.
+  - Research write-ups and other repo docs stay in `desktop/docs/`.
+- **Notion home:** https://app.notion.com/p/42b7da5cfe5c81c59df7f20da160fc52
+- **Tickets data source:** collection://42b7da5c-fe5c-8197-b8c8-000b7d45174a
+- **Epics data source:** collection://42b7da5c-fe5c-810b-aa67-000b65a4ce05
+- **Docs data source:** collection://42b7da5c-fe5c-8102-8c86-000bb627bfbc
+  (only for ticket PRDs, meeting notes and the like, never terms or ADRs)
+- **Columns:** To Plan → To Do → In Progress → In Review → Done
+
+Keys with a dot, like CG-11.4, are the older checkpoint items in
+`desktop/docs/plan.md`, kept as history. New work is a Notion ticket.
+
+Plan a ticket with `/plan-ticket <KEY>`. Build one with `/implement <KEY>`.
+<!-- /tracker-config -->
+
 <!-- codegraph:start -->
 ## Codegraph
 
@@ -67,18 +94,3 @@ How to work here:
    `terms` or `decisions`. Any other skill that writes a glossary or ADRs,
    such as to `CONTEXT.md` or `docs/adr/`, does not do so in this repo.
 <!-- codegraph:end -->
-
-<!-- tracker-config -->
-## Tracker
-
-- **Short name:** CG (ticket keys look like CG-12, epics CG-E-2)
-- **Tickets:** notion
-- **Docs:** codegraph
-- **Notion home:** https://app.notion.com/p/42b7da5cfe5c81c59df7f20da160fc52
-- **Tickets data source:** collection://42b7da5c-fe5c-8197-b8c8-000b7d45174a
-- **Epics data source:** collection://42b7da5c-fe5c-810b-aa67-000b65a4ce05
-- **Docs data source:** collection://42b7da5c-fe5c-8102-8c86-000bb627bfbc
-- **Columns:** To Plan → To Do → In Progress → In Review → Done
-
-Plan a ticket with `/plan-ticket <KEY>`. Build one with `/implement <KEY>`.
-<!-- /tracker-config -->
