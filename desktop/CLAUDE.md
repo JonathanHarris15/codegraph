@@ -1,8 +1,9 @@
 # codegraph desktop
 
 The codegraph app. The words are in `../codegraph/terms/`, one term to a
-file; its decisions are in `../codegraph/adr/`, one to a file; and the plan
-it is being built to is `docs/plan.md`.
+file; its decisions are in `../codegraph/adr/`, one to a file; its tickets
+are in Notion (the root `CLAUDE.md` links the board); and how it was built,
+checkpoint by checkpoint, is in `docs/plan.md`.
 
 This repo is set up for codegraph like the repos the app reads: a
 `codegraph.config.json` at the repo root, and the tags of ADR 0008 in every
