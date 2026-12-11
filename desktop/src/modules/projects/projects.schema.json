@@ -85,6 +85,30 @@
           "items": {
             "$ref": "#/$defs/member"
           }
+        },
+        "projectRepo": {
+          "description": "The project's project repo (ADR 0045): where its working copy sits on this computer, and its GitHub copy.",
+          "type": "object",
+          "required": [
+            "path",
+            "remote",
+            "pushed"
+          ],
+          "properties": {
+            "path": {
+              "description": "Where its working copy sits on this computer, in codegraph's own files folder.",
+              "type": "string"
+            },
+            "remote": {
+              "description": "owner/name of its GitHub copy; empty while it is on this computer only.",
+              "type": "string"
+            },
+            "pushed": {
+              "description": "Its history has reached the GitHub copy. False when the repo was made on GitHub but the first push failed, so trying again pushes into it.",
+              "type": "boolean"
+            }
+          },
+          "additionalProperties": false
         }
       }
     },

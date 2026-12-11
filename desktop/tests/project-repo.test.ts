@@ -8,7 +8,7 @@ import { closeYard, git, openYard, type Yard } from './yard.js'
 
 let yard: Yard
 let hub = ''
-const billing = { name: 'Billing', shortName: 'billing', systems: [] }
+const billing = { id: 'p1', name: 'Billing', shortName: 'billing', systems: [] }
 
 beforeEach(() => {
   yard = openYard('project-repo')

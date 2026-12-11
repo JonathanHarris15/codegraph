@@ -1,10 +1,11 @@
-// codegraph: feature list-projects uses projects, repo, reader, cloud, members, machine, claude-code, instructions
+// codegraph: feature list-projects uses projects, repo, reader, cloud, members, machine, claude-code, instructions, github
 import { isConnected } from '../modules/cloud/index.js' // codegraph: wire tells whether there is an online side
 import { installedSkills } from '../modules/claude-code/index.js' // codegraph: wire reads which skills are installed
 import { SETUP } from '../modules/instructions/index.js' // codegraph: wire tells the setup this app gives
+import { projectRepos, savedToken } from '../modules/github/index.js' // codegraph: wire finds the project repos the person can read
 import { appVersion, olderVersion } from '../modules/machine/index.js' // codegraph: wire compares versions with this app
 import { roleOf, whoIsIn, type Role } from '../modules/members/index.js' // codegraph: wire tells what the person may do
-import { chooseBranch, listProjects as stored, type ProjectMember } from '../modules/projects/index.js' // codegraph: wire reads the kept projects
+import { chooseBranch, listProjects as stored, takeProjectRepos, type Project, type ProjectMember } from '../modules/projects/index.js' // codegraph: wire reads the kept projects
 import { listPoints, pointFor, type Point } from '../modules/reader/index.js' // codegraph: wire finds where each map opens
 import { findWorkingCopy, isSetUp, readSoftwareSystem, type RepoFacts } from '../modules/repo/index.js' // codegraph: wire reads how each repo stands
 
@@ -91,13 +92,40 @@ export const cloudOf = (facts: RepoFacts): Cloud => {
   return 'level'
 }
 
+/** GitHub's last answer to which project repos the person can read, by
+ *  project id, so a list asked for again within a minute does not ask again. */
+let lastAsked: { token: string; at: number; ids: Set<string> } | null = null
+const STILL_FRESH_MS = 60_000
+
+/** Asks GitHub which project repos the person can read and takes them in (ADR
+ *  0049). The ids GitHub listed, or null when nobody is signed in or GitHub
+ *  could not be reached, when the projects last listed stand. */
+const readableOnGithub = async (fetchFirst: boolean): Promise<Set<string> | null> => {
+  const token = savedToken()
+  if (!token) return null
+  if (!fetchFirst && lastAsked?.token === token && Date.now() - lastAsked.at < STILL_FRESH_MS) return lastAsked.ids
+  try {
+    const found = await projectRepos(token)
+    takeProjectRepos(found.map(({ repo, config }) => ({ id: config.id, name: config.name, shortName: config.shortName, remote: repo.fullName })))
+    lastAsked = { token, at: Date.now(), ids: new Set(found.map((f) => f.config.id)) }
+    return lastAsked.ids
+  } catch {
+    return lastAsked?.token === token ? lastAsked.ids : null
+  }
+}
+
+/** A project shows unless its project repo is on GitHub and GitHub's latest
+ *  answer left it out: the person can no longer read it. */
+const stillReadable = (project: Project, readable: Set<string> | null): boolean =>
+  !readable || !project.projectRepo?.remote || !project.projectRepo.pushed || readable.has(project.id)
+
 /** Every project with the live state of each software system under it. Ask it to
  *  fetch first and it asks GitHub what it has before answering. Where there is an
  *  online side, projects need signing in to; none show for no one. */
 export const listProjects = async (fetchFirst = false): Promise<ProjectView[]> => {
-  const app = await appVersion()
+  const [app, readable] = await Promise.all([appVersion(), readableOnGithub(fetchFirst)])
   return Promise.all(
-    (isConnected() && !whoIsIn() ? [] : stored()).map(async (project) => ({
+    (isConnected() && !whoIsIn() ? [] : stored().filter((p) => stillReadable(p, readable))).map(async (project) => ({
       online: project.online ?? false,
       role: roleOf(project, whoIsIn()?.id ?? ''),
       ownerId: project.ownerId ?? '',

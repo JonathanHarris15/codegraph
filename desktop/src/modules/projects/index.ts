@@ -1,11 +1,11 @@
 // codegraph: module projects
-// codegraph: front door useFolder, listProjects, findProject, addProject, putOnline, renameProject, keepProject, removeProject, addSoftwareSystem, placeWorkingCopy, removeSoftwareSystem, chooseBranch, knownRemotes, addShallowSystem, newShallowSystem, addPerson, renameDrawn, removeDrawn, Linked, Project, SoftwareSystem, ShallowSystem, Person, ProjectMember, ProjectsFile
+// codegraph: front door useFolder, listProjects, findProject, addProject, putOnline, renameProject, keepProject, removeProject, addSoftwareSystem, placeWorkingCopy, removeSoftwareSystem, chooseBranch, knownRemotes, addShallowSystem, newShallowSystem, addPerson, renameDrawn, removeDrawn, keepProjectRepo, takeProjectRepos, FoundProject, Linked, Project, ProjectRepo, SoftwareSystem, ShallowSystem, Person, ProjectMember, ProjectsFile
 import { sameFolder } from '../machine/index.js' // codegraph: wire tells whether two folders are the same
-import { shortNameOf, type Person, type Project, type ProjectMember, type ShallowSystem, type SoftwareSystem } from './schema.js'
+import { shortNameOf, type Person, type Project, type ProjectMember, type ProjectRepo, type ShallowSystem, type SoftwareSystem } from './schema.js'
 import { newId, read, useFolder, write } from './store.js'
 
 export { useFolder }
-export type { Linked, Person, Project, ProjectMember, ShallowSystem, SoftwareSystem, ProjectsFile } from './schema.js'
+export type { Linked, Person, Project, ProjectRepo, ProjectMember, ShallowSystem, SoftwareSystem, ProjectsFile } from './schema.js'
 
 export const listProjects = (): Project[] => read().projects
 
@@ -192,4 +192,52 @@ export const removeDrawn = (projectId: string, id: string): boolean => {
   if (project.people.length + project.shallow.length === before) return false
   write(file)
   return true
+}
+
+/** Remembers a project's project repo: where its working copy is, and its
+ *  GitHub copy once it has one. False when there is no such project. */
+export const keepProjectRepo = (projectId: string, repo: ProjectRepo): boolean => {
+  const file = read()
+  const project = file.projects.find((p) => p.id === projectId)
+  if (!project) return false
+  project.projectRepo = repo
+  write(file)
+  return true
+}
+
+/** A project repo found on GitHub, with the project its root config names. */
+export type FoundProject = { id: string; name: string; shortName: string; remote: string }
+
+/** Takes in the project repos GitHub lists for the person, so the list shows
+ *  them, and shows them offline too. One this computer has is matched by its
+ *  id, so a repo renamed or moved on GitHub is still the same project, and its
+ *  name is read again from its root config, which is the truth (ADR 0049).
+ *  One it lacks is added, with no working copy here yet. */
+export const takeProjectRepos = (found: FoundProject[]): void => {
+  const file = read()
+  let changed = false
+  for (const one of found) {
+    const known = file.projects.find((p) => p.id === one.id)
+    if (!known) {
+      file.projects.push({
+        id: one.id,
+        name: one.name,
+        shortName: one.shortName,
+        createdAt: new Date().toISOString(),
+        systems: [],
+        shallow: [],
+        people: [],
+        projectRepo: { path: '', remote: one.remote, pushed: true },
+      })
+      changed = true
+      continue
+    }
+    const repo = known.projectRepo ?? { path: '', remote: '', pushed: true }
+    if (known.name === one.name && known.shortName === one.shortName && repo.remote === one.remote && repo.pushed) continue
+    known.name = one.name
+    known.shortName = one.shortName
+    known.projectRepo = { ...repo, remote: one.remote, pushed: true }
+    changed = true
+  }
+  if (changed) write(file)
 }

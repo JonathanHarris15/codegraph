@@ -7,7 +7,7 @@ export const PROJECT_TOPIC = 'codegraph-project'
 
 /** Somewhere a person could make a project repo: their own account, or an
  *  organisation they belong to, with whether codegraph may make one there. */
-export type Owner = {
+export type RepoAccount = {
   login: string
   organisation: boolean
   /** The organisation has approved codegraph. Always so for a person's own account. */
@@ -37,7 +37,7 @@ const approvedIn = async (token: string, org: string): Promise<boolean> => {
 
 /** Every place the person may be offered for a new project repo, organisations
  *  first, then their own account. */
-export const listOwners = async (token: string): Promise<Owner[]> => {
+export const listRepoAccounts = async (token: string): Promise<RepoAccount[]> => {
   const [login, memberships] = await Promise.all([
     whoAmI(token),
     json(token, '/user/memberships/orgs?state=active&per_page=100') as Promise<{ role?: string; organization?: { login?: string } }[]>,
@@ -60,8 +60,12 @@ export const listOwners = async (token: string): Promise<Owner[]> => {
 /** Makes a private project repo, in an organisation when one is named and
  *  otherwise in the person's own account, and marks it with the topic. A
  *  refusal says why in words for the person; nothing is made when GitHub
- *  refuses. */
-export const makeProjectRepo = async (token: string, { name, organisation = '' }: { name: string; organisation?: string }): Promise<GithubRepo> => {
+ *  refuses. Told not to mark it, it makes a repo laid out as a project repo
+ *  that is not one, as a member's loose sketches repo is (ADR 0050). */
+export const makeProjectRepo = async (
+  token: string,
+  { name, organisation = '', marked = true }: { name: string; organisation?: string; marked?: boolean },
+): Promise<GithubRepo> => {
   const where = organisation ? `/orgs/${encodeURIComponent(organisation)}/repos` : '/user/repos'
   const answer = await ask(token, where, 'POST', { name, private: true, auto_init: false, description: 'A codegraph project' })
   if (!answer.ok) {
@@ -74,8 +78,9 @@ export const makeProjectRepo = async (token: string, { name, organisation = '' }
     throw new GithubRefused(`GitHub answered ${answer.status}.`)
   }
   const made = repoOf((await answer.json()) as RawRepo)
-  const marked = await ask(token, `/repos/${made.fullName}/topics`, 'PUT', { names: [PROJECT_TOPIC] })
-  if (!marked.ok) throw new GithubRefused(`GitHub made ${made.fullName} but would not mark it as a codegraph project.`)
+  if (!marked) return made
+  const topicked = await ask(token, `/repos/${made.fullName}/topics`, 'PUT', { names: [PROJECT_TOPIC] })
+  if (!topicked.ok) throw new GithubRefused(`GitHub made ${made.fullName} but would not mark it as a codegraph project.`)
   return { ...made, topics: [PROJECT_TOPIC] }
 }
 

@@ -37,6 +37,7 @@ export const aFakeGithub = (where: string, orgs: FakeOrg[] = []) => {
   const repos: FakeRepo[] = []
   const calls: Call[] = []
   const refusing = new Map<string, { status: number; message: string }>()
+  const pushesFail = new Set<string>()
   const folderOf = (owner: string, name: string): string => join(hub, owner, `${name}.git`)
   const orgNamed = (login: string): FakeOrg | undefined => orgs.find((o) => o.login === login)
 
@@ -58,10 +59,17 @@ export const aFakeGithub = (where: string, orgs: FakeOrg[] = []) => {
     clone_url: `https://github.com/${repo.owner}/${repo.name}.git`,
   })
 
+  const hookPushes = (owner: string, name: string): void => {
+    const hook = join(folderOf(owner, name), 'hooks', 'pre-receive')
+    if (pushesFail.has(`${owner}/${name}`)) writeFileSync(hook, '#!/bin/sh\nexit 1\n', { mode: 0o755 })
+    else rmSync(hook, { force: true })
+  }
+
   const make = (owner: string, name: string, isPrivate = true): FakeRepo => {
     const repo: FakeRepo = { owner, name, private: isPrivate, topics: [], readers: [] }
     mkdirSync(join(hub, owner), { recursive: true })
     run(join(hub, owner), 'init', '--bare', '--quiet', '--initial-branch=main', `${name}.git`)
+    hookPushes(owner, name)
     repos.push(repo)
     return repo
   }
@@ -191,17 +199,27 @@ export const aFakeGithub = (where: string, orgs: FakeOrg[] = []) => {
         return ''
       }
     },
+    /** Every file on a repo's main line. */
+    files: (fullName: string): string[] => {
+      const [owner = '', name = ''] = fullName.split('/')
+      try {
+        return run(folderOf(owner, name), 'ls-tree', '-r', '--name-only', 'main').split('\n').filter(Boolean)
+      } catch {
+        return []
+      }
+    },
     /** Makes GitHub answer one request with a refusal until told otherwise. */
     refuse: (method: string, path: string, status: number, message: string): void => {
       refusing.set(`${method} ${path}`, { status, message })
     },
     stopRefusing: (): void => refusing.clear(),
-    /** Every push to a repo fails until told otherwise, as a dropped connection would. */
+    /** Every push to a repo fails until told otherwise, as a dropped
+     *  connection would, whether it is made yet or not. */
     failPushesTo: (fullName: string, failing = true): void => {
+      if (failing) pushesFail.add(fullName)
+      else pushesFail.delete(fullName)
       const [owner = '', name = ''] = fullName.split('/')
-      const hook = join(folderOf(owner, name), 'hooks', 'pre-receive')
-      if (failing) writeFileSync(hook, '#!/bin/sh\nexit 1\n', { mode: 0o755 })
-      else rmSync(hook, { force: true })
+      if (existsSync(folderOf(owner, name))) hookPushes(owner, name)
     },
   }
   return fake

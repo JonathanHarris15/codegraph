@@ -1,6 +1,6 @@
 // codegraph: test module github
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { codegraphRepos, GithubRefused, listOwners, makeProjectRepo, projectRepos } from '../src/modules/github/index.js'
+import { codegraphRepos, GithubRefused, listRepoAccounts, makeProjectRepo, projectRepos } from '../src/modules/github/index.js'
 import { aFakeGithub, type FakeGithub } from './fake-github.js'
 import { closeYard, openYard, type Yard } from './yard.js'
 
@@ -8,7 +8,7 @@ let yard: Yard
 let github: FakeGithub
 const me = 'token-of-jono'
 
-const billingConfig = JSON.stringify({ project: { name: 'Billing', shortName: 'billing', systems: [] } })
+const billingConfig = JSON.stringify({ project: { id: 'p-billing', name: 'Billing', shortName: 'billing', systems: [] } })
 
 beforeEach(() => {
   yard = openYard('github-project-repos')
@@ -55,21 +55,21 @@ describe('making a project repo', () => {
   })
 })
 
-describe('where a person may make a project repo', () => {
+describe('the accounts a person may make a project repo in', () => {
   it('lists organisations first, then the person’s own account', async () => {
-    const owners = await listOwners(me)
-    expect(owners.map((o) => o.login)).toEqual(['acme', 'careful', 'tight', 'jono'])
-    expect(owners.at(-1)).toEqual({ login: 'jono', organisation: false, approved: true, mayMakeRepos: true })
+    const accounts = await listRepoAccounts(me)
+    expect(accounts.map((o) => o.login)).toEqual(['acme', 'careful', 'tight', 'jono'])
+    expect(accounts.at(-1)).toEqual({ login: 'jono', organisation: false, approved: true, mayMakeRepos: true })
   })
 
   it('marks an organisation that has not approved codegraph', async () => {
-    const owners = await listOwners(me)
-    expect(owners.find((o) => o.login === 'careful')).toMatchObject({ approved: false, mayMakeRepos: false })
-    expect(owners.find((o) => o.login === 'acme')).toMatchObject({ approved: true, mayMakeRepos: true })
+    const accounts = await listRepoAccounts(me)
+    expect(accounts.find((o) => o.login === 'careful')).toMatchObject({ approved: false, mayMakeRepos: false })
+    expect(accounts.find((o) => o.login === 'acme')).toMatchObject({ approved: true, mayMakeRepos: true })
   })
 
   it('marks an organisation where members may not make repos', async () => {
-    expect((await listOwners(me)).find((o) => o.login === 'tight')).toMatchObject({ approved: true, mayMakeRepos: false })
+    expect((await listRepoAccounts(me)).find((o) => o.login === 'tight')).toMatchObject({ approved: true, mayMakeRepos: false })
   })
 })
 
@@ -82,7 +82,7 @@ describe('finding project repos', () => {
 
     const found = await projectRepos(me)
     expect(found.map((f) => f.repo.fullName)).toEqual(['jono/billing-project'])
-    expect(found[0]?.config).toEqual({ name: 'Billing', shortName: 'billing', systems: [] })
+    expect(found[0]?.config).toEqual({ id: 'p-billing', name: 'Billing', shortName: 'billing', systems: [] })
   })
 
   it('never offers a project repo as a software system to link', async () => {
