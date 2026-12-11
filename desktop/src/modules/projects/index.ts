@@ -1,5 +1,5 @@
 // codegraph: module projects
-// codegraph: front door useFolder, listProjects, findProject, addProject, putOnline, renameProject, keepProject, removeProject, addSoftwareSystem, placeWorkingCopy, removeSoftwareSystem, chooseBranch, knownRemotes, addShallowSystem, newShallowSystem, addPerson, renameDrawn, removeDrawn, keepProjectRepo, takeProjectRepos, isOnGithub, Linked, Project, ProjectRepo, SoftwareSystem, ShallowSystem, Person, ProjectMember, ProjectsFile
+// codegraph: front door useFolder, listProjects, findProject, addProject, putOnline, renameProject, keepProject, removeProject, addSoftwareSystem, placeWorkingCopy, removeSoftwareSystem, chooseBranch, knownRemotes, addShallowSystem, newShallowSystem, addPerson, renameDrawn, removeDrawn, keepProjectRepo, takeProjectRepos, isOnGithub, repoNameFor, Linked, Project, ProjectRepo, SoftwareSystem, ShallowSystem, Person, ProjectMember, ProjectsFile
 import { sameFolder } from '../machine/index.js' // codegraph: wire tells whether two folders are the same
 import { shortNameOf, type Person, type Project, type ProjectMember, type ProjectRepo, type ShallowSystem, type SoftwareSystem } from './schema.js'
 import { newId, read, useFolder, write } from './store.js'
@@ -208,6 +208,10 @@ export const keepProjectRepo = (projectId: string, repo: ProjectRepo): boolean =
 /** Whether a project's project repo has reached its GitHub copy: made there
  *  and its history pushed. Not so for one on this computer only, nor for one
  *  GitHub made whose first push failed. */
+/** The name a project's repo on GitHub is given unless the person picks
+ *  another: its short name and `-project` (ADR 0045). */
+export const repoNameFor = (name: string): string => `${shortNameOf(name)}-project`
+
 export const isOnGithub = (project: Project): boolean => Boolean(project.projectRepo?.remote && project.projectRepo.pushed)
 
 /** Takes in the project repos GitHub lists for the person, so the list shows

@@ -80,6 +80,8 @@ const NAMES: Record<keyof Features, true> = {
   finishSignIn: true,
   putProjectOnline: true,
   putProjectOnGithub: true,
+  listRepoAccounts: true,
+  suggestRepoName: true,
   inviteMember: true,
   changeRole: true,
   removeMember: true,

@@ -2,7 +2,7 @@
 // codegraph: front door startWorkingCopy, dropWorkingCopy, putOnGithub, projectsToShow, listSystem, unlistSystem, renameInConfig, forgetGithubAnswer, NewRepo, GithubCopyMade
 import { rmSync } from 'node:fs'
 import { makeRepo, markAsProjectRepo, problemWithGithub, projectRepos, savedToken } from '../github/index.js' // codegraph: wire makes and finds project repos on GitHub
-import { findProject, isOnGithub, keepProjectRepo, listProjects, takeProjectRepos, type Project } from '../projects/index.js' // codegraph: wire remembers each project's project repo
+import { findProject, isOnGithub, keepProjectRepo, listProjects, repoNameFor, takeProjectRepos, type Project } from '../projects/index.js' // codegraph: wire remembers each project's project repo
 import { changeProjectConfig, projectRepoFolder, pushRepo, startRepo } from '../repo/index.js' // codegraph: wire makes, changes and pushes the working copy
 
 /** Where a person asked for a project repo's GitHub copy to go: an
@@ -48,7 +48,7 @@ export const putOnGithub = async (projectId: string, where: NewRepo): Promise<Gi
   if (!remote) {
     try {
       const organisation = where.organisation ? { organisation: where.organisation } : {}
-      remote = (await makeRepo(token, { name: where.repoName?.trim() || `${project.shortName}-project`, ...organisation })).fullName
+      remote = (await makeRepo(token, { name: where.repoName?.trim() || repoNameFor(project.shortName), ...organisation })).fullName
     } catch (refusal) {
       return { ok: false, made: false, problem: problemWithGithub(refusal) }
     }

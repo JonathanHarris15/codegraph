@@ -6,12 +6,12 @@ import type { CloudView } from '../../features/list-github-software-systems.js'
 import type { ProjectView } from '../../features/list-projects.js'
 import type { Session } from '../../features/show-session.js' // codegraph: wire shows who is signed in
 import type { DeviceSignIn } from '../../modules/github/index.js' // codegraph: wire shows the GitHub sign-in code
-import { Button, Card, Field, Sheet, ThemeSwitch, Waiting } from '../design-system/kit.js'
+import { Button, Card, Sheet, ThemeSwitch, Waiting } from '../design-system/kit.js'
 import { AgentNotice } from '../components/agent-notice.js' // codegraph: wire says what the agent left behind
 import { AgentWindow } from '../components/agent-window.js' // codegraph: wire shows what the agent is doing
 import { GithubWindow } from '../components/github-window.js'
 import { MembersSheet } from '../components/members-sheet.js' // codegraph: wire lets members manage who is in
-import { DeleteProjectSheet, RenameProjectSheet, UnlinkRepoSheet } from '../components/project-sheets.js'
+import { DeleteProjectSheet, NewProjectSheet, RenameProjectSheet, UnlinkRepoSheet } from '../components/project-sheets.js'
 import { MySketches } from '../components/my-sketches.js'
 import { ProjectCard } from '../components/project-card.js'
 import { UpdateNotice } from '../components/update-notice.js'
@@ -30,7 +30,6 @@ export const ProjectsPage = ({ onOpen, onOpenSketch }: { onOpen: (projectId: str
   const [projects, setProjects] = useState<ProjectView[] | null>(null)
   const [cloud, setCloud] = useState<CloudView | null>(null)
   const [naming, setNaming] = useState(false)
-  const [name, setName] = useState('')
   const [linking, setLinking] = useState('')
   const [refreshing, setRefreshing] = useState(false)
   const [busyWithGithub, setBusyWithGithub] = useState(false)
@@ -100,13 +99,6 @@ export const ProjectsPage = ({ onOpen, onOpenSketch }: { onOpen: (projectId: str
     setTyping(null)
     if (done.ok) await signedIn()
     else setSignInProblem(done.problem ?? 'That did not work. Try again.')
-  }
-
-  const create = async (): Promise<void> => {
-    await window.codegraph.createProject(name)
-    setName('')
-    setNaming(false)
-    await load()
   }
 
   const link = async (projectId: string): Promise<void> => {
@@ -411,35 +403,18 @@ export const ProjectsPage = ({ onOpen, onOpenSketch }: { onOpen: (projectId: str
       ) : null}
 
       {naming ? (
-        <Sheet
-          title="New project"
-          onClose={() => {
-            setNaming(false)
-            setName('')
+        <NewProjectSheet
+          onClose={() => setNaming(false)}
+          onMade={(problem) => {
+            if (problem) setNote(problem)
+            void load()
+            void loadCloud()
           }}
-        >
-          <Field
-            label="What is it called?"
-            value={name}
-            placeholder="Mosaic Manager"
-            onChange={setName}
-            onEnter={() => void create()}
-          />
-          <div className="ds-sheet-actions">
-            <Button
-              look="bare"
-              onClick={() => {
-                setNaming(false)
-                setName('')
-              }}
-            >
-              Cancel
-            </Button>
-            <Button look="loud" onClick={() => void create()} disabled={!name.trim()}>
-              Make it
-            </Button>
-          </div>
-        </Sheet>
+          onSignIn={() => {
+            setNaming(false)
+            void signIn()
+          }}
+        />
       ) : null}
       <div className="corner-notices">
         <AgentNotice connection={agent} onChanged={setAgent} onShowMe={() => setOpen('agent')} act={window.codegraph} />

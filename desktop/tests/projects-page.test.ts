@@ -74,8 +74,13 @@ describe('the projects screen in the real app', () => {
 
   it('makes a project and shows it as a card', async () => {
     await page.getByRole('button', { name: 'New project' }).first().click()
-    await page.getByLabel('What is it called?').fill('Mosaic Manager')
-    await page.getByRole('button', { name: 'Make it' }).click()
+    const sheet = page.getByRole('dialog', { name: 'New project' })
+    // Signed out, it says the project stays here, and offers to sign in.
+    expect(await shown(sheet.getByText('on this computer only'))).toContain('Sign in with GitHub')
+    expect(await shown(sheet.getByRole('button', { name: 'Sign in with GitHub' }))).toBe('Sign in with GitHub')
+    await sheet.getByLabel('What is it called?').fill('Mosaic Manager')
+    await picture('projects-1b-new-project')
+    await sheet.getByRole('button', { name: 'Make it here' }).click()
 
     expect(await shown(page.getByText('Mosaic Manager'))).toContain('Mosaic Manager')
     expect(await shown(page.getByText('no repos yet'))).toContain('short name')

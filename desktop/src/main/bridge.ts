@@ -47,6 +47,8 @@ import { moveFolder } from '../features/move-folder.js' // codegraph: wire when 
 import { moveSketch } from '../features/move-sketch.js' // codegraph: wire when the window asks
 import { openSketch } from '../features/open-sketch.js' // codegraph: wire when the window asks
 import { putProjectOnGithub } from '../features/put-project-on-github.js' // codegraph: wire when the window asks
+import { listRepoAccounts } from '../features/list-repo-accounts.js' // codegraph: wire when the window asks
+import { suggestRepoName } from '../features/suggest-repo-name.js' // codegraph: wire when the window asks
 import { putProjectOnline } from '../features/put-project-online.js' // codegraph: wire when the window asks
 import { refreshGithub } from '../features/refresh-github.js' // codegraph: wire when the window asks
 import { removeMember } from '../features/remove-member.js' // codegraph: wire when the window asks
@@ -136,6 +138,8 @@ export const FEATURES = {
   finishSignIn,
   putProjectOnline,
   putProjectOnGithub,
+  listRepoAccounts,
+  suggestRepoName,
   inviteMember,
   changeRole,
   removeMember,

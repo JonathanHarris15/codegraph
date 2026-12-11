@@ -1,7 +1,146 @@
 // codegraph: page projects
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import type { ProjectView } from '../../features/list-projects.js'
-import { Button, Field, Sheet } from '../design-system/kit.js'
+import type { RepoAccounts } from '../../features/list-repo-accounts.js' // codegraph: wire offers the places it returns
+import { Button, Choices, Field, Sheet, Waiting, type Choice } from '../design-system/kit.js'
+
+type Account = RepoAccounts['accounts'][number]
+
+/** What one place a repo could go says under its name. */
+const choiceOf = (account: Account, askUrl: string): Choice => ({
+  value: account.login,
+  tag: account.organisation ? 'organisation' : 'you',
+  off: !account.mayMakeRepos,
+  says: !account.organisation ? (
+    'Your own account.'
+  ) : !account.approved ? (
+    <>
+      Not approved for codegraph.{' '}
+      <a href={askUrl} target="_blank" rel="noreferrer">
+        Ask for it
+      </a>
+    </>
+  ) : !account.mayMakeRepos ? (
+    'Only its owners can make repos here.'
+  ) : (
+    `Everyone in ${account.login} you add can see it.`
+  ),
+})
+
+/** Makes a project, and its project repo: on GitHub in the place picked when
+ *  the person is signed in, otherwise on this computer only (ADRs 0049, 0051).
+ *  GitHub's refusal shows here, and nothing is made. */
+export const NewProjectSheet = ({
+  onClose,
+  onMade,
+  onSignIn,
+}: {
+  onClose: () => void
+  /** The project was made; a problem says what is left to do, like a push that failed. */
+  onMade: (problem: string) => void
+  onSignIn: () => void
+}) => {
+  const [name, setName] = useState('')
+  const [repoName, setRepoName] = useState('')
+  const [named, setNamed] = useState(false)
+  const [places, setPlaces] = useState<RepoAccounts | null>(null)
+  const [place, setPlace] = useState('')
+  const [problem, setProblem] = useState('')
+  const [busy, setBusy] = useState(false)
+
+  useEffect(() => {
+    void window.codegraph.listRepoAccounts().then((found) => {
+      setPlaces(found)
+      setPlace(found.accounts.find((a) => a.mayMakeRepos)?.login ?? '')
+    })
+  }, [])
+
+  useEffect(() => {
+    if (named) return
+    let current = true
+    void window.codegraph.suggestRepoName(name).then((suggested) => {
+      if (current) setRepoName(suggested)
+    })
+    return () => {
+      current = false
+    }
+  }, [name, named])
+
+  const account = places?.accounts.find((a) => a.login === place)
+  const onGithub = Boolean(account)
+  const ready = Boolean(name.trim()) && (!onGithub || Boolean(repoName.trim())) && places !== null
+
+  const make = async (): Promise<void> => {
+    if (!ready || busy) return
+    setBusy(true)
+    setProblem('')
+    const where = account ? { ...(account.organisation ? { organisation: account.login } : {}), repoName: repoName.trim() } : undefined
+    const made = await window.codegraph.createProject(name, '', where)
+    setBusy(false)
+    if (!made.id) return setProblem(made.problem ?? 'That did not work. Try again.')
+    onMade(made.problem ?? '')
+    onClose()
+  }
+
+  return (
+    <Sheet title="New project" onClose={onClose}>
+      <Field label="What is it called?" value={name} placeholder="Mosaic Manager" focus onChange={setName} onEnter={() => void make()} />
+      {places === null ? (
+        <Waiting what="Asking GitHub where its repo can go…" />
+      ) : onGithub ? (
+        <>
+          <Choices
+            label="Where its repo goes"
+            value={place}
+            choices={places.accounts.map((a) => choiceOf(a, places.askUrl))}
+            onChange={setPlace}
+          />
+          <Field
+            label="Repo name"
+            value={repoName}
+            mono
+            onChange={(typed) => {
+              setNamed(true)
+              setRepoName(typed)
+            }}
+            onEnter={() => void make()}
+          />
+          <div className="ds-hint">
+            A private repo, <span className="ds-mono">{`${place}/${repoName.trim() || '…'}`}</span>. It holds the project’s sketches and notes, not its code.
+          </div>
+        </>
+      ) : (
+        <div className="new-project-here">
+          <div>
+            {places.problem
+              ? `${places.problem} It’ll be on this computer only for now.`
+              : places.signedIn
+                ? 'You can’t make repos anywhere on GitHub, so it’ll be on this computer only.'
+                : 'It’ll be on this computer only. Sign in with GitHub to give it a repo there, so others can join it.'}
+          </div>
+          {places.signedIn ? null : (
+            <div>
+              <Button onClick={onSignIn}>Sign in with GitHub</Button>
+            </div>
+          )}
+        </div>
+      )}
+      {problem ? (
+        <div className="ds-hint new-project-problem" role="alert">
+          {problem}
+        </div>
+      ) : null}
+      <div className="ds-sheet-actions">
+        <Button look="bare" onClick={onClose}>
+          Cancel
+        </Button>
+        <Button look="loud" disabled={!ready || busy} onClick={() => void make()}>
+          {onGithub || places === null ? 'Make it' : 'Make it here'}
+        </Button>
+      </div>
+    </Sheet>
+  )
+}
 
 /** Gives a project a new name. Its short name, which repos name it by, stays. */
 export const RenameProjectSheet = ({ project, onClose, onDone }: { project: ProjectView; onClose: () => void; onDone: () => void }) => {
