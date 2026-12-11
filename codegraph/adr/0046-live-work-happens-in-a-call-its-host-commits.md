@@ -30,7 +30,7 @@ does today, the two copies would have to be kept in step forever, and
 
 ## Decision
 
-> **Proposed changes:** ADR 0056 replaces "Working alone is a call of one"
+> **Changed by later ADRs:** ADR 0056 replaces "Working alone is a call of one"
 > and the Offline section: a member working alone keeps their pending changes
 > on their own computer and commits and pushes them; a call is started on
 > purpose, and only a call's pending changes are online. ADR 0053 says how
