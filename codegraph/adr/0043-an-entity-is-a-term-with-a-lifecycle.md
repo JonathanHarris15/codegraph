@@ -1,6 +1,6 @@
 ---
 adr: 43
-status: proposed
+status: accepted
 date: 2026-12-01
 deciders: [Jonathan Harris]
 consulted: Claude, while designing entities on Wardrobe's garment
