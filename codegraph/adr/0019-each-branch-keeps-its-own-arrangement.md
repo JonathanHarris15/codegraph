@@ -22,7 +22,7 @@ not worth protecting.
 
 ## Decision
 
-> **Proposed change:** ADR 0053 replaces this section's merge rules. Layouts
+> **Changed by a later ADR:** ADR 0053 replaces this section's merge rules. Layouts
 > merge spot by spot, a spot moved on both sides taking the side last worked
 > on, instead of taking the whole arrangement. A note removed on one side and
 > changed on the other goes to the person merging, instead of none being

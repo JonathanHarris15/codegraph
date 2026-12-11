@@ -31,10 +31,10 @@ A line-by-line diff of a sketch says nothing a person can use either.
 
 ## Decision
 
-> **Proposed change:** ADR 0053 settles how the merge below works, item by
+> **Changed by a later ADR:** ADR 0053 settles how the merge below works, item by
 > item for each kind of file, and that catching a call up uses the same merge.
 > Layouts merge spot by spot rather than whole, so this section's reliance on
-> ADR 0019 for layouts no longer holds once ADR 0053 is accepted.
+> ADR 0019 for layouts no longer holds.
 
 **Codegraph has its own git tools, and it alone merges codegraph's files.**
 In the app, a member can:

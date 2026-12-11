@@ -32,7 +32,7 @@ and writes code (ADR 0047).
 
 ## Decision
 
-> **Proposed changes:** ADR 0054 replaces the bullet below that says
+> **Changed by later ADRs:** ADR 0054 replaces the bullet below that says
 > codegraph moves rules commits itself: a rules commit moves only when a
 > member presses a button, and codegraph hands code fixes to the member's
 > agent rather than writing them. ADR 0055 says how a build server gets read

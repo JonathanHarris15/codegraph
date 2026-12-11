@@ -1,6 +1,6 @@
 ---
 adr: 57
-status: proposed
+status: accepted
 date: 2026-12-11
 deciders: [Jonathan Harris]
 consulted: Claude, while planning CG-E-2 (CG-16, CG-24)
