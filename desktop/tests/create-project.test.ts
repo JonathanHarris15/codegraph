@@ -3,7 +3,7 @@ import { existsSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createProject } from '../src/features/create-project.js'
-import { putProjectOnline } from '../src/features/put-project-online.js'
+import { putProjectOnGithub } from '../src/features/put-project-on-github.js'
 import { saveToken, useFolder as useGithubFolder } from '../src/modules/github/index.js'
 import { findProject, listProjects, useFolder as useProjectsFolder } from '../src/modules/projects/index.js'
 import { readProjectConfig } from '../src/modules/repo/index.js'
@@ -101,9 +101,23 @@ describe('making a project signed in', () => {
     expect(github.commits('jono/billing-project')).toEqual([])
 
     github.failPushesTo('jono/billing-project', false)
-    expect(await putProjectOnline(made.id, {})).toEqual({ ok: true })
+    expect(await putProjectOnGithub(made.id, {})).toEqual({ ok: true })
     expect(posts()).toBe(1)
     expect(github.commits('jono/billing-project')).toEqual(['Start the Billing project'])
     expect(findProject(made.id)?.projectRepo).toMatchObject({ remote: 'jono/billing-project', pushed: true })
+  })
+
+  it('keeps the repo it made when GitHub will not mark it, and finishes it on the next try', async () => {
+    signIn()
+    github.refuse('PUT', '/repos/jono/billing-project/topics', 500, 'Server Error')
+    const made = await createProject('Billing', '', {})
+    expect(made.problem).toMatch(/try putting it online again/)
+    expect(findProject(made.id)?.projectRepo).toMatchObject({ remote: 'jono/billing-project', pushed: false })
+
+    github.stopRefusing()
+    expect(await putProjectOnGithub(made.id, {})).toEqual({ ok: true })
+    expect(posts()).toBe(1)
+    expect(github.repo('jono/billing-project')?.topics).toEqual(['codegraph-project'])
+    expect(github.commits('jono/billing-project')).toEqual(['Start the Billing project'])
   })
 })

@@ -1,8 +1,8 @@
 // codegraph: module repo
 
 /** One software system on a project, as the project repo's root config lists
- *  it: an id of its own, and its repo on GitHub as owner/name (ADR 0049). */
-export type ConfigSystem = { id: string; repo: string }
+ *  it: an id of its own, and its GitHub copy as owner/name (ADR 0049). */
+export type ConfigSystem = { id: string; remote: string }
 
 /** What a project repo's root config says about its project. It sits under a
  *  key of its own, `project`, so a project repo is never read as a code repo
@@ -37,7 +37,7 @@ export const readProjectConfig = (text: string): ProjectConfig | null => {
     shortName,
     systems: listed.flatMap((s) => {
       const one = (s ?? {}) as Record<string, unknown>
-      return typeof one['id'] === 'string' && typeof one['repo'] === 'string' ? [{ id: one['id'], repo: one['repo'] }] : []
+      return typeof one['id'] === 'string' && typeof one['remote'] === 'string' ? [{ id: one['id'], remote: one['remote'] }] : []
     }),
   }
 }
@@ -52,4 +52,4 @@ export const ROOT_CONFIG = 'codegraph.config.json'
  *  project repo's root config: a code repo never names its own system (ADR
  *  0049). Null when the config lists none at that address. */
 export const systemOfRepo = (config: ProjectConfig | null, remote: string): ConfigSystem | null =>
-  config?.systems.find((s) => remote.length > 0 && s.repo.toLowerCase() === remote.toLowerCase()) ?? null
+  config?.systems.find((s) => remote.length > 0 && s.remote.toLowerCase() === remote.toLowerCase()) ?? null

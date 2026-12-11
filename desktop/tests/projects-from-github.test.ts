@@ -2,6 +2,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createProject } from '../src/features/create-project.js'
 import { listProjects } from '../src/features/list-projects.js'
+import { renameProject } from '../src/features/rename-project.js'
+import { forgetGithubAnswer } from '../src/modules/project-repo/index.js'
 import { aFakeGithub, type FakeGithub } from './fake-github.js'
 import { aComputer, closeYard, openYard, type Yard } from './yard.js'
 
@@ -19,6 +21,7 @@ beforeEach(() => {
   jonos = aComputer(yard, 'jono', github.hub)
   bens = aComputer(yard, 'ben', github.hub)
   jonos.be(jono)
+  forgetGithubAnswer()
 })
 
 afterEach(() => {
@@ -75,5 +78,21 @@ describe('the project list, read from GitHub', () => {
     await listProjects(true)
     github.repo('jono/billing-project')?.readers.splice(0)
     expect(await listProjects(true)).toEqual([])
+  })
+
+  it('keeps a rename made in codegraph, which its root config here now says', async () => {
+    const id = await billingOnGithub()
+    await listProjects(true)
+    expect(await renameProject(id, 'Payments')).toEqual({ ok: true })
+    expect((await listProjects(true)).map((p) => p.name)).toEqual(['Payments'])
+  })
+
+  it('hides nothing when GitHub was not read to the end', async () => {
+    await billingOnGithub()
+    bens.be(ben)
+    await listProjects(true)
+    github.repo('jono/billing-project')?.readers.splice(0)
+    github.lotsOfRepos('ben', 1000)
+    expect((await listProjects(true)).map((p) => p.name)).toEqual(['Billing'])
   })
 })

@@ -1,5 +1,5 @@
 // codegraph: module github
-// codegraph: front door useFolder, useKeystore, tokenIsSafe, saveToken, savedToken, forgetToken, whoAmI, whoFully, findAccount, startDeviceSignIn, askDeviceSignIn, listRepos, codegraphRepos, GithubRepo, GithubAccount, DeviceSignIn, GithubRefused, problemWithGithub, Keystore, listRepoAccounts, makeProjectRepo, projectRepos, PROJECT_TOPIC, RepoAccount, FoundProjectRepo
+// codegraph: front door useFolder, useKeystore, tokenIsSafe, saveToken, savedToken, forgetToken, whoAmI, whoFully, findAccount, startDeviceSignIn, askDeviceSignIn, listRepos, codegraphRepos, GithubRepo, GithubAccount, DeviceSignIn, GithubRefused, problemWithGithub, Keystore, listRepoAccounts, makeRepo, markAsProjectRepo, repoExists, projectRepos, PROJECT_TOPIC, RepoAccount, FoundProjectRepo
 import { GithubRefused, askDeviceSignIn, findAccount, listRepos, projectsServed, startDeviceSignIn, whoAmI, whoFully, type GithubRepo } from './api.js'
 import { PROJECT_TOPIC } from './project-repos.js'
 import {
@@ -28,7 +28,7 @@ export {
 export { GithubRefused }
 export type { DeviceSignIn, GithubAccount, GithubRepo } from './api.js'
 export type { Keystore } from './token.js'
-export { listRepoAccounts, makeProjectRepo, projectRepos, PROJECT_TOPIC } from './project-repos.js'
+export { listRepoAccounts, makeRepo, markAsProjectRepo, projectRepos, PROJECT_TOPIC, repoExists } from './project-repos.js'
 export type { FoundProjectRepo, RepoAccount } from './project-repos.js'
 
 /** A few questions at a time, so a hundred repos do not open a hundred calls. */

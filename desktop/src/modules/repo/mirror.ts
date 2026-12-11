@@ -31,7 +31,7 @@ export const mirrorFolder = (remote: string): string => {
 
 /** The token goes in through the surroundings, never the command line, where
  *  anything else on the computer could read it. */
-export const withToken = (token: string): NodeJS.ProcessEnv => ({
+const withToken = (token: string): NodeJS.ProcessEnv => ({
   ...process.env,
   GIT_TERMINAL_PROMPT: '0',
   ...(token
@@ -51,11 +51,13 @@ export const reachOf = (problem: unknown): Reach => {
 /** Where git finds a repo on GitHub, or on whatever stands in for it. */
 export const githubUrl = (remote: string): string => `${host}/${remote}.git`
 
-/** Where codegraph keeps a project's project repo on this computer: in its own
- *  files folder, not where the person keeps code (ADR 0026). */
-export const projectRepoFolder = (projectId: string): string => {
-  if (!folder) return ''
-  return join(folder, 'project-repos', projectId)
+/** Codegraph's own files folder on this computer, '' until the shell says. */
+export const filesFolder = (): string => folder
+
+/** One git command that reaches GitHub, with the person's token: a clone, a
+ *  fetch or a push. Throws as git does, so the caller can tell why. */
+export const gitWithToken = async (cwd: string | undefined, args: string[], token: string): Promise<void> => {
+  await started('git', args, { ...(cwd ? { cwd } : {}), env: withToken(token), windowsHide: true, timeout: 600_000, maxBuffer: 16 * 1024 * 1024 })
 }
 
 /** Brings a repo's mirror up to date, making it the first time. GitHub is what
@@ -89,12 +91,7 @@ export const fetchMirror = async (remote: string, token: string, force = false):
 export const cloneWorkingCopy = async (remote: string, into: string, token: string): Promise<Reach> => {
   if (existsSync(into)) return 'no-access'
   try {
-    await started('git', ['clone', '--quiet', `${host}/${remote}.git`, into], {
-      env: withToken(token),
-      windowsHide: true,
-      timeout: 600_000,
-      maxBuffer: 16 * 1024 * 1024,
-    })
+    await gitWithToken(undefined, ['clone', '--quiet', githubUrl(remote), into], token)
     return 'open'
   } catch (problem) {
     rmSync(into, { recursive: true, force: true })

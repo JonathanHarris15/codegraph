@@ -1,4 +1,5 @@
 // codegraph: module github
+import { readProjectConfig, ROOT_CONFIG } from '../repo/index.js' // codegraph: wire reads a project repo's root config
 const ROOT = 'https://api.github.com'
 
 /** One repo the signed-in person can reach. */
@@ -146,25 +147,30 @@ export const listRepos = async (token: string, pages = 3): Promise<GithubRepo[]>
   return all
 }
 
+/** The text of a repo's root config on GitHub, null when it has none. */
+export const rootConfigText = async (token: string, fullName: string): Promise<string | null> => {
+  const answer = await ask(token, `/repos/${fullName}/contents/${ROOT_CONFIG}`)
+  if (!answer.ok) return null
+  const body = (await answer.json()) as { content?: string }
+  return body.content ? Buffer.from(body.content, 'base64').toString('utf8') : ''
+}
+
 /** Asked once per repo per run; a repo's answer only changes when it is pushed to. */
 const seen = new Map<string, string[] | null>()
 
 /** The projects a repo serves, when it is set up for codegraph: its config
- *  names them (ADR 0006). Null where it has no config. */
+ *  names them (ADR 0006). Null where it has no config, or where it is a
+ *  project repo, whose root config names a project rather than serving any. */
 export const projectsServed = async (token: string, repo: GithubRepo): Promise<string[] | null> => {
   const key = `${repo.fullName}@${repo.pushedAt}`
   const remembered = seen.get(key)
   if (remembered !== undefined) return remembered
-  const answer = await ask(token, `/repos/${repo.fullName}/contents/codegraph.config.json`)
+  const text = await rootConfigText(token, repo.fullName)
   let projects: string[] | null = null
-  if (answer.ok) {
-    const body = (await answer.json()) as { content?: string; encoding?: string }
-    const text = body.content ? Buffer.from(body.content, 'base64').toString('utf8') : ''
+  if (text !== null && !readProjectConfig(text)) {
     try {
-      const config = JSON.parse(text) as { projects?: unknown; project?: unknown }
-      const named = config.projects
-      // A project repo's root config names a project, not the projects it serves.
-      projects = config.project !== undefined ? null : Array.isArray(named) ? named.filter((p): p is string => typeof p === 'string') : []
+      const named = (JSON.parse(text) as { projects?: unknown }).projects
+      projects = Array.isArray(named) ? named.filter((p): p is string => typeof p === 'string') : []
     } catch {
       projects = []
     }

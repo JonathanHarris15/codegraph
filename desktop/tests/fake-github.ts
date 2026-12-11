@@ -82,7 +82,10 @@ export const aFakeGithub = (where: string, orgs: FakeOrg[] = []) => {
     if (!login) return answer(401, { message: 'Bad credentials' })
     let m: RegExpMatchArray | null
     if (method === 'GET' && path === '/user') return answer(200, { login, id: login.length, name: login, avatar_url: '' })
-    if (method === 'GET' && path.startsWith('/user/repos')) return answer(200, repos.filter((r) => canRead(login, r)).map(rawRepo))
+    if (method === 'GET' && path.startsWith('/user/repos')) {
+      const page = Number(new URL(path, 'https://x').searchParams.get('page') ?? '1')
+      return answer(200, repos.filter((r) => canRead(login, r)).slice((page - 1) * 100, page * 100).map(rawRepo))
+    }
     if (method === 'GET' && path.startsWith('/user/memberships/orgs?'))
       return answer(200, orgs.filter((o) => o.members.includes(login)).map((o) => ({ state: 'active', role: o.role ?? 'member', organization: { login: o.login } })))
     if ((m = path.match(/^\/user\/memberships\/orgs\/([^/?]+)$/)) && method === 'GET') {
@@ -111,6 +114,10 @@ export const aFakeGithub = (where: string, orgs: FakeOrg[] = []) => {
       return made(org.login)
     }
     const repoAt = (owner: string, name: string): FakeRepo | undefined => repos.find((r) => r.owner === owner && r.name === name && canRead(login, r))
+    if ((m = path.match(/^\/repos\/([^/]+)\/([^/?]+)$/)) && method === 'GET') {
+      const repo = repoAt(m[1] ?? '', m[2] ?? '')
+      return repo ? answer(200, rawRepo(repo)) : answer(404, { message: 'Not Found' })
+    }
     if ((m = path.match(/^\/repos\/([^/]+)\/([^/]+)\/topics$/)) && method === 'PUT') {
       const repo = repoAt(m[1] ?? '', m[2] ?? '')
       if (!repo) return answer(404, { message: 'Not Found' })
@@ -165,6 +172,10 @@ export const aFakeGithub = (where: string, orgs: FakeOrg[] = []) => {
       run(work, 'commit', '--quiet', '-m', 'seed')
       run(work, 'push', '--quiet', folderOf(owner, name), 'main')
       rmSync(work, { recursive: true, force: true })
+    },
+    /** Many empty repos in one account, with no history: GitHub as a busy person sees it. */
+    lotsOfRepos: (owner: string, count: number): void => {
+      for (let i = 0; i < count; i++) repos.push({ owner, name: `repo-${i}`, private: true, topics: [], readers: [] })
     },
     has: (fullName: string): boolean => repos.some((r) => `${r.owner}/${r.name}` === fullName),
     repo: (fullName: string) => repos.find((r) => `${r.owner}/${r.name}` === fullName),

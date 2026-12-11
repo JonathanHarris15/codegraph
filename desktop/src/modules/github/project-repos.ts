@@ -1,6 +1,6 @@
 // codegraph: module github
-import { readProjectConfig, ROOT_CONFIG, type ProjectConfig } from '../repo/index.js' // codegraph: wire reads a project repo's root config
-import { ask, GithubRefused, json, listRepos, repoOf, whoAmI, type GithubRepo, type RawRepo } from './api.js'
+import { readProjectConfig, type ProjectConfig } from '../repo/index.js' // codegraph: wire reads a project repo's root config
+import { ask, GithubRefused, json, listRepos, repoOf, rootConfigText, whoAmI, type GithubRepo, type RawRepo } from './api.js'
 
 /** The topic codegraph marks every project repo with (ADR 0049). */
 export const PROJECT_TOPIC = 'codegraph-project'
@@ -57,52 +57,64 @@ export const listRepoAccounts = async (token: string): Promise<RepoAccount[]> =>
   return [...orgs, { login, organisation: false, approved: true, mayMakeRepos: true }]
 }
 
-/** Makes a private project repo, in an organisation when one is named and
- *  otherwise in the person's own account, and marks it with the topic. A
- *  refusal says why in words for the person; nothing is made when GitHub
- *  refuses. Told not to mark it, it makes a repo laid out as a project repo
- *  that is not one, as a member's loose sketches repo is (ADR 0050). */
-export const makeProjectRepo = async (
-  token: string,
-  { name, organisation = '', marked = true }: { name: string; organisation?: string; marked?: boolean },
-): Promise<GithubRepo> => {
-  const where = organisation ? `/orgs/${encodeURIComponent(organisation)}/repos` : '/user/repos'
-  const answer = await ask(token, where, 'POST', { name, private: true, auto_init: false, description: 'A codegraph project' })
-  if (!answer.ok) {
-    const said = await saidBy(answer)
-    const place = organisation || 'your account'
-    if (answer.status === 422) throw new GithubRefused(`There is already a repo called ${name} in ${place}.`)
-    if (answer.status === 401) throw new GithubRefused('GitHub did not accept that token.')
-    if (RESTRICTED.test(said)) throw new GithubRefused(`${organisation} has not approved codegraph yet. Ask one of its owners to approve it.`)
-    if (answer.status === 403 || answer.status === 404) throw new GithubRefused(`You can’t make repos in ${place}.`)
-    throw new GithubRefused(`GitHub answered ${answer.status}.`)
-  }
-  const made = repoOf((await answer.json()) as RawRepo)
-  if (!marked) return made
-  const topicked = await ask(token, `/repos/${made.fullName}/topics`, 'PUT', { names: [PROJECT_TOPIC] })
-  if (!topicked.ok) throw new GithubRefused(`GitHub made ${made.fullName} but would not mark it as a codegraph project.`)
-  return { ...made, topics: [PROJECT_TOPIC] }
+/** Why GitHub would not make a repo, in words for the person. */
+const refusalOf = async (answer: Response, name: string, organisation: string): Promise<GithubRefused> => {
+  const body = (await answer.json().catch(() => ({}))) as { message?: string; errors?: { message?: string }[] }
+  const said = [body.message ?? '', ...(body.errors ?? []).map((e) => e.message ?? '')].join(' ')
+  const place = organisation || 'your account'
+  if (answer.status === 422 && /already exists/i.test(said)) return new GithubRefused(`There is already a repo called ${name} in ${place}.`)
+  if (answer.status === 422) return new GithubRefused(`GitHub won’t take ${name} as a repo name. Try letters, numbers and hyphens.`)
+  if (answer.status === 401) return new GithubRefused('GitHub did not accept that token.')
+  if (RESTRICTED.test(said)) return new GithubRefused(`${organisation} has not approved codegraph yet. Ask one of its owners to approve it.`)
+  if (answer.status === 403 || answer.status === 404) return new GithubRefused(`You can’t make repos in ${place}.`)
+  return new GithubRefused(`GitHub answered ${answer.status}.`)
 }
 
-/** The root config of a repo on GitHub, as a project's; null when it has none,
- *  or one that does not name a project. */
-const configOf = async (token: string, repo: GithubRepo): Promise<ProjectConfig | null> => {
-  const answer = await ask(token, `/repos/${repo.fullName}/contents/${ROOT_CONFIG}`)
-  if (!answer.ok) return null
-  const body = (await answer.json()) as { content?: string }
-  return readProjectConfig(body.content ? Buffer.from(body.content, 'base64').toString('utf8') : '')
+/** Makes an empty private repo, in an organisation when one is named and
+ *  otherwise in the person's own account: one of codegraph's own, a project
+ *  repo or a loose sketches repo. A refusal says why in words for the person;
+ *  nothing is made when GitHub refuses. */
+export const makeRepo = async (token: string, { name, organisation = '' }: { name: string; organisation?: string }): Promise<GithubRepo> => {
+  const where = organisation ? `/orgs/${encodeURIComponent(organisation)}/repos` : '/user/repos'
+  const answer = await ask(token, where, 'POST', { name, private: true, auto_init: false, description: 'Made by codegraph' })
+  if (!answer.ok) throw await refusalOf(answer, name, organisation)
+  return repoOf((await answer.json()) as RawRepo)
+}
+
+/** Marks a repo as a project repo with the topic, so it is listed as one (ADR
+ *  0049). Safe to ask again: GitHub sets the topics, it does not add to them. */
+export const markAsProjectRepo = async (token: string, fullName: string): Promise<void> => {
+  const answer = await ask(token, `/repos/${fullName}/topics`, 'PUT', { names: [PROJECT_TOPIC] })
+  if (!answer.ok) throw new GithubRefused(`GitHub would not mark ${fullName} as a codegraph project.`)
+}
+
+/** Whether GitHub has a repo the person can read at owner/name. */
+export const repoExists = async (token: string, fullName: string): Promise<boolean> => {
+  const answer = await ask(token, `/repos/${fullName}`)
+  if (answer.ok) return true
+  if (answer.status === 404) return false
+  throw new GithubRefused(`GitHub answered ${answer.status}.`)
 }
 
 /** A project repo the person can read, with the project its root config names. */
 export type FoundProjectRepo = { repo: GithubRepo; config: ProjectConfig }
 
+/** How many pages of a hundred repos to read looking for project repos. */
+const PAGES = 10
+
 /** Every project repo the person can read on GitHub, whoever made it: the
- *  repos with the topic whose root config names a project (ADR 0049). */
-export const projectRepos = async (token: string): Promise<FoundProjectRepo[]> => {
-  const marked = (await listRepos(token)).filter((r) => r.topics.includes(PROJECT_TOPIC))
-  const configs = await Promise.all(marked.map((repo) => configOf(token, repo)))
-  return marked.flatMap((repo, i) => {
-    const config = configs[i]
-    return config ? [{ repo, config }] : []
-  })
+ *  repos with the topic whose root config names a project (ADR 0049). It reads
+ *  the person's repos most recently pushed first; `complete` is false when it
+ *  stopped before the end, so a project not found is not proof it has gone. */
+export const projectRepos = async (token: string): Promise<{ found: FoundProjectRepo[]; complete: boolean }> => {
+  const all = await listRepos(token, PAGES)
+  const marked = all.filter((r) => r.topics.includes(PROJECT_TOPIC))
+  const configs = await Promise.all(marked.map(async (repo) => readProjectConfig((await rootConfigText(token, repo.fullName)) ?? '')))
+  return {
+    found: marked.flatMap((repo, i) => {
+      const config = configs[i]
+      return config ? [{ repo, config }] : []
+    }),
+    complete: all.length < PAGES * 100,
+  }
 }

@@ -1,6 +1,6 @@
 // codegraph: test module github
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { codegraphRepos, GithubRefused, listRepoAccounts, makeProjectRepo, projectRepos } from '../src/modules/github/index.js'
+import { codegraphRepos, GithubRefused, listRepoAccounts, makeRepo, markAsProjectRepo, projectRepos } from '../src/modules/github/index.js'
 import { aFakeGithub, type FakeGithub } from './fake-github.js'
 import { closeYard, openYard, type Yard } from './yard.js'
 
@@ -26,32 +26,38 @@ afterEach(() => {
 })
 
 describe('making a project repo', () => {
-  it('makes a private repo in the person’s own account with the codegraph-project topic', async () => {
-    const made = await makeProjectRepo(me, { name: 'billing-project' })
+  it('makes a private repo in the person’s own account, and marks it with the codegraph-project topic', async () => {
+    const made = await makeRepo(me, { name: 'billing-project' })
     expect(made.fullName).toBe('jono/billing-project')
     const asked = github.calls.find((c) => c.method === 'POST')
     expect(asked).toMatchObject({ path: '/user/repos', body: { name: 'billing-project', private: true } })
+    expect(github.repo('jono/billing-project')?.topics).toEqual([])
+    await markAsProjectRepo(me, made.fullName)
     expect(github.repo('jono/billing-project')).toMatchObject({ private: true, topics: ['codegraph-project'] })
   })
 
   it('makes one in an organisation', async () => {
-    const made = await makeProjectRepo(me, { name: 'billing-project', organisation: 'acme' })
+    const made = await makeRepo(me, { name: 'billing-project', organisation: 'acme' })
     expect(made.fullName).toBe('acme/billing-project')
-    expect(github.repo('acme/billing-project')?.topics).toEqual(['codegraph-project'])
   })
 
   it('says plainly when the name is taken', async () => {
     github.aRepo('jono/billing-project', { 'a.txt': 'a' })
-    await expect(makeProjectRepo(me, { name: 'billing-project' })).rejects.toThrow(/already a repo called billing-project/)
+    await expect(makeRepo(me, { name: 'billing-project' })).rejects.toThrow(/already a repo called billing-project/)
+  })
+
+  it('says plainly when GitHub will not take the name, without blaming a repo that is not there', async () => {
+    github.refuse('POST', '/user/repos', 422, 'Repository creation failed.')
+    await expect(makeRepo(me, { name: 'bad name!' })).rejects.toThrow(/won’t take bad name! as a repo name/)
   })
 
   it('says plainly when an organisation has not approved codegraph', async () => {
-    await expect(makeProjectRepo(me, { name: 'x', organisation: 'careful' })).rejects.toThrow(GithubRefused)
-    await expect(makeProjectRepo(me, { name: 'x', organisation: 'careful' })).rejects.toThrow(/careful has not approved codegraph/)
+    await expect(makeRepo(me, { name: 'x', organisation: 'careful' })).rejects.toThrow(GithubRefused)
+    await expect(makeRepo(me, { name: 'x', organisation: 'careful' })).rejects.toThrow(/careful has not approved codegraph/)
   })
 
   it('says plainly when the person may not make repos in an organisation', async () => {
-    await expect(makeProjectRepo(me, { name: 'x', organisation: 'tight' })).rejects.toThrow(/can’t make repos in tight/)
+    await expect(makeRepo(me, { name: 'x', organisation: 'tight' })).rejects.toThrow(/can’t make repos in tight/)
   })
 })
 
@@ -80,7 +86,8 @@ describe('finding project repos', () => {
     github.aRepo('jono/broken-project', { 'codegraph.config.json': '{ not json' }, { topics: ['codegraph-project'] })
     github.aRepo('jono/no-topic', { 'codegraph.config.json': billingConfig })
 
-    const found = await projectRepos(me)
+    const { found, complete } = await projectRepos(me)
+    expect(complete).toBe(true)
     expect(found.map((f) => f.repo.fullName)).toEqual(['jono/billing-project'])
     expect(found[0]?.config).toEqual({ id: 'p-billing', name: 'Billing', shortName: 'billing', systems: [] })
   })

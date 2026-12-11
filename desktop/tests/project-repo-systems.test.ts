@@ -26,7 +26,7 @@ describe('the project’s software systems in its root config', () => {
   it('lists a linked system, with an id and its GitHub repo, in a commit', async () => {
     await linkSoftwareSystem(id, aSoftwareSystem(yard, 'web', { setUp: true, remote: 'acme/web' }))
     const system = findProject(id)?.systems[0]
-    expect(config()?.systems).toEqual([{ id: system?.id, repo: 'acme/web' }])
+    expect(config()?.systems).toEqual([{ id: system?.id, remote: 'acme/web' }])
     expect(git(findProject(id)?.projectRepo?.path ?? '', 'log', '-1', '--format=%s')).toBe('Link acme/web')
   })
 

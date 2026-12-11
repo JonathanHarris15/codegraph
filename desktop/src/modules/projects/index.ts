@@ -1,5 +1,5 @@
 // codegraph: module projects
-// codegraph: front door useFolder, listProjects, findProject, addProject, putOnline, renameProject, keepProject, removeProject, addSoftwareSystem, placeWorkingCopy, removeSoftwareSystem, chooseBranch, knownRemotes, addShallowSystem, newShallowSystem, addPerson, renameDrawn, removeDrawn, keepProjectRepo, takeProjectRepos, FoundProject, Linked, Project, ProjectRepo, SoftwareSystem, ShallowSystem, Person, ProjectMember, ProjectsFile
+// codegraph: front door useFolder, listProjects, findProject, addProject, putOnline, renameProject, keepProject, removeProject, addSoftwareSystem, placeWorkingCopy, removeSoftwareSystem, chooseBranch, knownRemotes, addShallowSystem, newShallowSystem, addPerson, renameDrawn, removeDrawn, keepProjectRepo, takeProjectRepos, isOnGithub, Linked, Project, ProjectRepo, SoftwareSystem, ShallowSystem, Person, ProjectMember, ProjectsFile
 import { sameFolder } from '../machine/index.js' // codegraph: wire tells whether two folders are the same
 import { shortNameOf, type Person, type Project, type ProjectMember, type ProjectRepo, type ShallowSystem, type SoftwareSystem } from './schema.js'
 import { newId, read, useFolder, write } from './store.js'
@@ -205,15 +205,18 @@ export const keepProjectRepo = (projectId: string, repo: ProjectRepo): boolean =
   return true
 }
 
-/** A project repo found on GitHub, with the project its root config names. */
-export type FoundProject = { id: string; name: string; shortName: string; remote: string }
+/** Whether a project's project repo has reached its GitHub copy: made there
+ *  and its history pushed. Not so for one on this computer only, nor for one
+ *  GitHub made whose first push failed. */
+export const isOnGithub = (project: Project): boolean => Boolean(project.projectRepo?.remote && project.projectRepo.pushed)
 
 /** Takes in the project repos GitHub lists for the person, so the list shows
  *  them, and shows them offline too. One this computer has is matched by its
  *  id, so a repo renamed or moved on GitHub is still the same project, and its
- *  name is read again from its root config, which is the truth (ADR 0049).
+ *  name is read again from its root config, which is the truth (ADR 0049):
+ *  GitHub's, or this computer's where it has a working copy.
  *  One it lacks is added, with no working copy here yet. */
-export const takeProjectRepos = (found: FoundProject[]): void => {
+export const takeProjectRepos = (found: { id: string; name: string; shortName: string; remote: string }[]): void => {
   const file = read()
   let changed = false
   for (const one of found) {
@@ -233,9 +236,11 @@ export const takeProjectRepos = (found: FoundProject[]): void => {
       continue
     }
     const repo = known.projectRepo ?? { path: '', remote: '', pushed: true }
-    if (known.name === one.name && known.shortName === one.shortName && repo.remote === one.remote && repo.pushed) continue
-    known.name = one.name
-    known.shortName = one.shortName
+    // With a working copy here, its own root config is ahead of GitHub's until
+    // it is pushed, so a rename made here is not undone.
+    const named = repo.path ? { name: known.name, shortName: known.shortName } : { name: one.name, shortName: one.shortName }
+    if (known.name === named.name && known.shortName === named.shortName && repo.remote === one.remote && repo.pushed) continue
+    Object.assign(known, named)
     known.projectRepo = { ...repo, remote: one.remote, pushed: true }
     changed = true
   }

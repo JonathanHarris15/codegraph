@@ -1,8 +1,8 @@
-// codegraph: feature start-sketch uses projects, sketches, sync, members, places, repo, reader, project-repo
+// codegraph: feature start-sketch uses projects, sketches, sync, members, places, repo, reader, sketches-repo
 import { randomUUID } from 'node:crypto'
 import { findProject } from '../modules/projects/index.js' // codegraph: wire finds the project
 import { iMay } from '../modules/members/index.js' // codegraph: wire checks the member may draw
-import { keepInSketchesRepo } from '../modules/project-repo/index.js' // codegraph: wire keeps a first loose sketch in the member's own repo
+import { keepInSketchesRepo } from '../modules/sketches-repo/index.js' // codegraph: wire keeps a first loose sketch in the member's own repo
 import { readingFolder } from '../modules/places/index.js' // codegraph: wire finds the folder to read
 import type { Point } from '../modules/reader/index.js' // codegraph: wire names where the map was read
 import { tipOf } from '../modules/repo/index.js' // codegraph: wire reads the commit the map was read at
@@ -66,8 +66,8 @@ const whereRead = async (projectId: string, at: SnapshotAt): Promise<string> => 
  *  the person is looking at, to draw a change over. A snapshot says where it
  *  was read from, when the page names the software system. It is ready to
  *  open at once; going online follows, as a slow connection would hold it up.
- *  A loose sketch kept while signed in to GitHub goes in the member's own
- *  loose sketches repo, made the first time (ADR 0050). */
+ *  So does keeping a loose sketch in the member's own loose sketches repo,
+ *  signed in to GitHub (ADR 0050). */
 export const startSketch = async (projectId: string, name: string, snapshot?: MapCard, at?: SnapshotAt): Promise<Sketch> => {
   const project = findProject(projectId)
   if (!project && projectId !== LOOSE) throw new Error('no project with that id')
@@ -81,6 +81,6 @@ export const startSketch = async (projectId: string, name: string, snapshot?: Ma
     : newSketch(projectId, name, blankCard(project?.id ?? randomUUID(), project?.name ?? name, 'project', 'project'))
   writeSketch(sketch)
   sendSketchSoon(sketch)
-  if (projectId === LOOSE) await keepInSketchesRepo(sketch.id, `${JSON.stringify(sketch, null, 2)}\n`)
+  if (projectId === LOOSE) void keepInSketchesRepo(sketch)
   return sketch
 }

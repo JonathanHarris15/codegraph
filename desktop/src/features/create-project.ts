@@ -1,7 +1,7 @@
 // codegraph: feature create-project uses projects, cloud, members, sync, project-repo
 import { isConnected } from '../modules/cloud/index.js' // codegraph: wire tells whether there is an online side
 import { whoIsIn } from '../modules/members/index.js' // codegraph: wire names the owner
-import { forgetHere, putOnGithub, startHere, type NewRepo } from '../modules/project-repo/index.js' // codegraph: wire makes the project's project repo
+import { dropWorkingCopy, putOnGithub, startWorkingCopy, type NewRepo } from '../modules/project-repo/index.js' // codegraph: wire makes the project's project repo
 import { addProject, putOnline, removeProject } from '../modules/projects/index.js' // codegraph: wire starts the project
 import { sendProject } from '../modules/sync/index.js' // codegraph: wire sends the project online
 
@@ -18,10 +18,11 @@ export const createProject = async (name: string, shortName = '', github?: NewRe
   const project = addProject(name, shortName)
   const undo = (problem: string): { id: string; problem: string } => {
     removeProject(project.id)
-    forgetHere(project.id)
+    dropWorkingCopy(project.id)
     return { id: '', problem }
   }
-  if (!(await startHere(project))) return undo('Could not start the project’s repo on this computer. Is git installed?')
+  const notStarted = await startWorkingCopy(project)
+  if (notStarted) return undo(notStarted)
   if (github) {
     const put = await putOnGithub(project.id, github)
     if (!put.made) return undo(put.problem ?? 'GitHub would not make the repo.')
