@@ -5,7 +5,7 @@ date: 2026-12-02
 deciders: [Jonathan Harris]
 consulted: Claude, while moving a project's files into a project repo
 area: git, projects
-related: [ADR 0007, ADR 0019, ADR 0035, ADR 0045, ADR 0046]
+related: [ADR 0007, ADR 0019, ADR 0035, ADR 0045, ADR 0046, ADR 0053]
 replaces: []
 terms: [Call, Host, Pending changes, Starting commit, Project repo, Sketch, Proposal, Working copy, GitHub copy]
 rules: []
@@ -30,6 +30,11 @@ Two things stop them doing that in git's usual tools:
 A line-by-line diff of a sketch says nothing a person can use either.
 
 ## Decision
+
+> **Proposed change:** ADR 0053 settles how the merge below works, item by
+> item for each kind of file, and that catching a call up uses the same merge.
+> Layouts merge spot by spot rather than whole, so this section's reliance on
+> ADR 0019 for layouts no longer holds once ADR 0053 is accepted.
 
 **Codegraph has its own git tools, and it alone merges codegraph's files.**
 In the app, a member can:
