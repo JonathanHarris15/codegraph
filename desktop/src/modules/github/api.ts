@@ -12,21 +12,26 @@ export type GithubRepo = {
   private: boolean
   url: string
   cloneUrl: string
+  /** Its GitHub topics: a project repo has `codegraph-project` (ADR 0049). */
+  topics: string[]
 }
 
 export class GithubRefused extends Error {}
 
-const ask = async (token: string, path: string): Promise<Response> =>
+export const ask = async (token: string, path: string, method = 'GET', body?: unknown): Promise<Response> =>
   fetch(ROOT + path, {
+    method,
     headers: {
       authorization: `Bearer ${token}`,
       accept: 'application/vnd.github+json',
       'x-github-api-version': '2022-11-28',
       'user-agent': 'codegraph-desktop',
+      ...(body === undefined ? {} : { 'content-type': 'application/json' }),
     },
+    ...(body === undefined ? {} : { body: JSON.stringify(body) }),
   })
 
-const json = async (token: string, path: string): Promise<unknown> => {
+export const json = async (token: string, path: string): Promise<unknown> => {
   const answer = await ask(token, path)
   if (answer.status === 401) throw new GithubRefused('GitHub did not accept that token.')
   if (answer.status === 403) throw new GithubRefused('GitHub refused: the token is missing the repo scope, or you have hit its rate limit.')
@@ -103,7 +108,7 @@ export const askDeviceSignIn = async (clientId: string, deviceCode: string): Pro
   throw new GithubRefused(said['error'] === 'access_denied' ? 'The sign-in was turned down on GitHub.' : said['error'] === 'expired_token' ? 'That code ran out. Start again.' : 'GitHub would not finish the sign-in.')
 }
 
-type RawRepo = {
+export type RawRepo = {
   full_name: string
   name: string
   owner: { login: string }
@@ -112,7 +117,20 @@ type RawRepo = {
   private: boolean
   html_url: string
   clone_url: string
+  topics?: string[]
 }
+
+export const repoOf = (r: RawRepo): GithubRepo => ({
+  fullName: r.full_name,
+  name: r.name,
+  owner: r.owner.login,
+  defaultBranch: r.default_branch,
+  pushedAt: r.pushed_at,
+  private: r.private,
+  url: r.html_url,
+  cloneUrl: r.clone_url,
+  topics: r.topics ?? [],
+})
 
 /** Every repo the person owns, collaborates on, or reaches through an org. */
 export const listRepos = async (token: string, pages = 3): Promise<GithubRepo[]> => {
@@ -122,18 +140,7 @@ export const listRepos = async (token: string, pages = 3): Promise<GithubRepo[]>
       token,
       `/user/repos?per_page=100&sort=pushed&affiliation=owner,collaborator,organization_member&page=${page}`,
     )) as RawRepo[]
-    for (const r of raw) {
-      all.push({
-        fullName: r.full_name,
-        name: r.name,
-        owner: r.owner.login,
-        defaultBranch: r.default_branch,
-        pushedAt: r.pushed_at,
-        private: r.private,
-        url: r.html_url,
-        cloneUrl: r.clone_url,
-      })
-    }
+    for (const r of raw) all.push(repoOf(r))
     if (raw.length < 100) break
   }
   return all
@@ -154,8 +161,10 @@ export const projectsServed = async (token: string, repo: GithubRepo): Promise<s
     const body = (await answer.json()) as { content?: string; encoding?: string }
     const text = body.content ? Buffer.from(body.content, 'base64').toString('utf8') : ''
     try {
-      const named = (JSON.parse(text) as { projects?: unknown }).projects
-      projects = Array.isArray(named) ? named.filter((p): p is string => typeof p === 'string') : []
+      const config = JSON.parse(text) as { projects?: unknown; project?: unknown }
+      const named = config.projects
+      // A project repo's root config names a project, not the projects it serves.
+      projects = config.project !== undefined ? null : Array.isArray(named) ? named.filter((p): p is string => typeof p === 'string') : []
     } catch {
       projects = []
     }
