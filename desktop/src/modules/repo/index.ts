@@ -1,5 +1,5 @@
 // codegraph: module repo
-// codegraph: front door isRepo, remoteName, mainLineRef, isSetUp, readSoftwareSystem, folderName, readWorkingFile, writeWorkingFile, removeWorkingFile, fileAtHead, changesIn, commitFolder, leaveMainLine, DiffLine, FileChange, writeProposal, removeProposal, proposalPicture, headOf, makeBranch, switchBranch, useMirrors, mirrorFolder, fetchMirror, cloneWorkingCopy, findWorkingCopy, remoteOf, sameRemote, tipOf, isAncestor, mergeBase, fetchWorkingCopy, proposalsOnBranches, RepoFacts, SetupFacts, Picture, Reach, readProjectConfig, writeProjectConfig, ROOT_CONFIG, ProjectConfig, ConfigSystem
+// codegraph: front door isRepo, remoteName, mainLineRef, isSetUp, readSoftwareSystem, folderName, readWorkingFile, writeWorkingFile, removeWorkingFile, fileAtHead, changesIn, commitFolder, leaveMainLine, DiffLine, FileChange, writeProposal, removeProposal, proposalPicture, headOf, makeBranch, switchBranch, useMirrors, mirrorFolder, fetchMirror, cloneWorkingCopy, findWorkingCopy, remoteOf, sameRemote, tipOf, isAncestor, mergeBase, fetchWorkingCopy, proposalsOnBranches, RepoFacts, SetupFacts, Picture, Reach, readProjectConfig, writeProjectConfig, ROOT_CONFIG, ProjectConfig, ConfigSystem, startProjectRepo, pushProjectRepo, projectRepoFolder
 import { existsSync } from 'node:fs'
 import { basename } from 'node:path'
 import { isRepo, mainLineRef, readGit, remoteName, type GitFacts } from './git.js'
@@ -14,7 +14,8 @@ export type { DiffLine, FileChange } from './folder.js'
 export type { Picture } from './proposal.js'
 export { switchBranch } from './switch.js'
 export type { SetupFacts } from './setup.js'
-export { cloneWorkingCopy, fetchMirror, mirrorFolder, useMirrors } from './mirror.js'
+export { cloneWorkingCopy, fetchMirror, mirrorFolder, projectRepoFolder, useMirrors } from './mirror.js'
+export { pushProjectRepo, startProjectRepo } from './project-repo.js'
 export { findWorkingCopy, remoteOf, sameRemote } from './find.js'
 export type { Reach } from './mirror.js'
 export { readProjectConfig, ROOT_CONFIG, writeProjectConfig } from './project-config.js'

@@ -31,7 +31,7 @@ export const mirrorFolder = (remote: string): string => {
 
 /** The token goes in through the surroundings, never the command line, where
  *  anything else on the computer could read it. */
-const withToken = (token: string): NodeJS.ProcessEnv => ({
+export const withToken = (token: string): NodeJS.ProcessEnv => ({
   ...process.env,
   GIT_TERMINAL_PROMPT: '0',
   ...(token
@@ -43,9 +43,19 @@ const withToken = (token: string): NodeJS.ProcessEnv => ({
     : {}),
 })
 
-const reachOf = (problem: unknown): Reach => {
+export const reachOf = (problem: unknown): Reach => {
   const said = String((problem as { stderr?: unknown })?.stderr ?? problem)
   return /could not resolve|failed to connect|network is unreachable|timed out|couldn't connect|connection refused/i.test(said) ? 'offline' : 'no-access'
+}
+
+/** Where git finds a repo on GitHub, or on whatever stands in for it. */
+export const githubUrl = (remote: string): string => `${host}/${remote}.git`
+
+/** Where codegraph keeps a project's project repo on this computer: in its own
+ *  files folder, not where the person keeps code (ADR 0026). */
+export const projectRepoFolder = (projectId: string): string => {
+  if (!folder) return ''
+  return join(folder, 'project-repos', projectId)
 }
 
 /** Brings a repo's mirror up to date, making it the first time. GitHub is what
