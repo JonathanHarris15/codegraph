@@ -8250,13 +8250,9 @@ button.map-restyle:hover {
   flex-direction: column;
   gap: var(--spacing-2);
   padding: var(--spacing-3);
-  border-left: 3px solid var(--colors-state-waiting);
+  border-left: var(--stroke-rule) solid var(--colors-state-waiting);
   border-radius: var(--rounded-sm);
   background: var(--colors-state-waiting-wash);
   color: var(--colors-ink-000);
   font-size: var(--text-sm);
-}
-
-.new-project-problem {
-  color: var(--colors-state-problem);
 }

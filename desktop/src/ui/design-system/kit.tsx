@@ -13,7 +13,7 @@
 // codegraph: ui block feedback/Waiting
 // codegraph: ui block feedback/Problem
 import { Moon, Sun, X } from 'lucide-react'
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useId, useState, type ReactNode } from 'react'
 import { whileWaiting } from './waiting.js'
 import './theme.css'
 
@@ -262,8 +262,10 @@ export const Select = ({
 
 /** One of the rows of a Choices list. */
 export type Choice = {
-  /** What it is called, and the value it hands back when picked. */
+  /** What it hands back when picked. */
   value: string
+  /** What it is called, if not its value. */
+  name?: string
   /** A second line under its name, saying what picking it means or why it cannot be picked. */
   says?: ReactNode
   /** A word at the row's right, for what kind of thing it is. */
@@ -288,33 +290,36 @@ export const Choices = ({
   choices: Choice[]
   /** Hears the new choice when one is picked. */
   onChange: (value: string) => void
-}) => (
-  <div className="ds-field" role="radiogroup" aria-label={label}>
-    <span className="ds-label">{label}</span>
-    <div className="ds-choices">
-      {choices.map((choice) => (
-        <label
-          key={choice.value}
-          className={['ds-choice', choice.value === value ? 'ds-choice--on' : '', choice.off ? 'ds-choice--off' : ''].filter(Boolean).join(' ')}
-        >
-          <input
-            type="radio"
-            name={label}
-            value={choice.value}
-            checked={choice.value === value}
-            disabled={choice.off}
-            onChange={() => onChange(choice.value)}
-          />
-          <span className="ds-choice-words">
-            <span className="ds-choice-name">{choice.value}</span>
-            {choice.says ? <span className="ds-choice-says">{choice.says}</span> : null}
-          </span>
-          {choice.tag ? <span className="ds-choice-tag">{choice.tag}</span> : null}
-        </label>
-      ))}
+}) => {
+  const group = useId()
+  return (
+    <div className="ds-field" role="radiogroup" aria-label={label}>
+      <span className="ds-label">{label}</span>
+      <div className="ds-choices">
+        {choices.map((choice) => (
+          <label
+            key={choice.value}
+            className={['ds-choice', choice.value === value ? 'ds-choice--on' : '', choice.off ? 'ds-choice--off' : ''].filter(Boolean).join(' ')}
+          >
+            <input
+              type="radio"
+              name={group}
+              value={choice.value}
+              checked={choice.value === value}
+              disabled={choice.off}
+              onChange={() => onChange(choice.value)}
+            />
+            <span className="ds-choice-words">
+              <span className="ds-choice-name">{choice.name ?? choice.value}</span>
+              {choice.says ? <span className="ds-choice-says">{choice.says}</span> : null}
+            </span>
+            {choice.tag ? <span className="ds-choice-tag">{choice.tag}</span> : null}
+          </label>
+        ))}
+      </div>
     </div>
-  </div>
-)
+  )
+}
 
 /** A small window over the page. Given a way to close, Escape or a click
  *  outside it closes it, and it carries a title with a close button. */

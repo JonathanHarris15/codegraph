@@ -35,7 +35,11 @@ const approvedIn = async (token: string, org: string): Promise<boolean> => {
   return !RESTRICTED.test(await saidBy(answer))
 }
 
-/** Every place the person may be offered for a new project repo, organisations
+/** Where a member of an organisation asks its admins to approve codegraph,
+ *  named by codegraph's GitHub app. */
+export const approvalPageFor = (clientId: string): string => `https://github.com/settings/connections/applications/${encodeURIComponent(clientId)}`
+
+/** Every repo account the person may be offered for a new project repo, organisations
  *  first, then their own account. */
 export const listRepoAccounts = async (token: string): Promise<RepoAccount[]> => {
   const [login, memberships] = await Promise.all([
