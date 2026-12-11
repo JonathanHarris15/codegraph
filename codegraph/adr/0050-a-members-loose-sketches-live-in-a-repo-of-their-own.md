@@ -28,10 +28,17 @@ project repo's is. Moving a loose sketch into a project copies it into that
 project repo and removes it from theirs. Until they sign in, loose sketches
 stay on their computer, as a local project's files do (ADR 0051).
 
+Sharing one loose sketch with other people is retired: a private repo cannot
+share one sketch without sharing all of them. To share a loose sketch, a
+member moves it into a project. CG-23 moves sketches already shared into
+their owner's sketch library and tells the others they no longer see them.
+
 ## Alternatives
 
 - **Stay in Firebase:** no change, but Firebase keeps a second kind of storage
   forever, against ADR 0046.
+- **A repo per shared sketch:** keeps sharing one sketch, but multiplies
+  repos for little gain; a project is already the thing for sharing.
 - **On this computer only:** simple, but a loose sketch no longer follows the
   member between computers.
 
@@ -43,6 +50,8 @@ Making a repo is in the `repo` scope members already grant (ADR 0045).
 
 - **Good:** One way to store everything; loose sketches get history too.
 - **Bad:** One more repo in each member's GitHub account.
+- **Bad:** People who were shown a single sketch lose it unless its owner
+  moves it into a project they share.
 - **Follow-up work:** CG-23 moves existing loose sketches out of Firebase.
 
 ## Revisit when

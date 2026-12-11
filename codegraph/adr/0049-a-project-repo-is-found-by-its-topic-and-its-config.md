@@ -30,6 +30,11 @@ topic but no valid config is left out. The root config is the truth: the
 project's name and short name are read from it, never from the topic or the
 repo's name.
 
+The root config also lists the project's software systems, each with its
+id and its GitHub repo. A system's terms live in `terms/<id>/`, and the check
+of a code repo finds its system by matching its own GitHub address against
+this list. Code repos do not name their system themselves.
+
 ## Alternatives
 
 - **Topic only:** one request finds them all, but anyone can add a topic on
@@ -52,7 +57,8 @@ repo, not per readable repo.
 - **Good:** A project repo moved or renamed on GitHub is still found.
 - **Bad:** Someone who removes the topic on github.com hides the project from
   everyone's list until it is put back.
-- **Follow-up work:** CG-13 sets both when it makes the repo.
+- **Follow-up work:** CG-13 sets both when it makes the repo, and writes each
+  linked system into the config; CG-20 and CG-21 read it.
 
 ## Revisit when
 
