@@ -5,7 +5,7 @@ date: 2026-12-08
 deciders: [Jonathan Harris]
 consulted: Claude, while moving a project's files into a project repo
 area: ontology map, check
-related: [ADR 0006, ADR 0035, ADR 0036, ADR 0045, ADR 0046, ADR 0047]
+related: [ADR 0006, ADR 0035, ADR 0036, ADR 0045, ADR 0046, ADR 0047, ADR 0049, ADR 0054, ADR 0055]
 replaces: [36]
 terms: [Project repo, Rules commit, Ontology map, Dictionary, Term, ADR, Rule, Software system, Project]
 rules: []
@@ -31,6 +31,13 @@ pay that cost itself, because it already makes branches, opens pull requests
 and writes code (ADR 0047).
 
 ## Decision
+
+> **Proposed changes:** ADR 0054 replaces the bullet below that says
+> codegraph moves rules commits itself: a rules commit moves only when a
+> member presses a button, and codegraph hands code fixes to the member's
+> agent rather than writing them. ADR 0055 says how a build server gets read
+> access (a deploy key). ADR 0049 says how a code repo finds its system's
+> `terms/<system>/` folder (the project repo's config lists each system).
 
 **A project's terms and ADRs all live in its project repo. Each code repo
 names the commit of the project repo it is checked against, and moving that

@@ -1,7 +1,7 @@
 ---
 term: Starting commit
 avoid: [baseline, call base]
-settled by: [46]
+settled by: [46, 56]
 ---
-The commit of one repo that a call's pending changes are measured against.
-Each repo in a call has one. It moves when the host commits or catches up.
+The commit of one repo that pending changes are measured against: a call's,
+or a member's own when working alone. It moves on each commit or catch-up.
