@@ -1,7 +1,171 @@
 // codegraph: page projects
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import type { ProjectView } from '../../features/list-projects.js'
-import { Button, Field, Sheet } from '../design-system/kit.js'
+import type { RepoAccounts } from '../../features/list-repo-accounts.js' // codegraph: wire offers the repo accounts it returns
+import { Button, Choices, Field, Problem, Sheet, Waiting, type Choice } from '../design-system/kit.js'
+
+type Account = RepoAccounts['accounts'][number]
+
+/** What one repo account says under its name in the list. */
+const choiceFor = (account: Account, askUrl: string): Choice => ({
+  value: account.login,
+  tag: account.organisation ? 'organisation' : 'you',
+  off: !account.mayMakeRepos,
+  says: !account.organisation ? (
+    'Your own account.'
+  ) : !account.approved ? (
+    <>
+      Not approved for codegraph.{' '}
+      <a href={askUrl} target="_blank" rel="noreferrer">
+        Ask for it
+      </a>
+    </>
+  ) : !account.mayMakeRepos ? (
+    'Members can’t make repos here.'
+  ) : (
+    `Everyone in ${account.login} you add can see it.`
+  ),
+})
+
+const NOT_ASKED = 'Codegraph could not ask GitHub where its repo can go.'
+
+/** Makes a project, and its project repo: on GitHub in the repo account picked
+ *  when the person is signed in, otherwise on this computer only (ADRs 0049,
+ *  0051). GitHub's refusal shows here, and nothing is made. */
+export const NewProjectSheet = ({
+  onClose,
+  onMade,
+  onSignIn,
+}: {
+  onClose: () => void
+  /** The project was made; a problem says what is left to do, like a push that failed. */
+  onMade: (problem: string) => void
+  onSignIn: () => void
+}) => {
+  const [name, setName] = useState('')
+  const [repoName, setRepoName] = useState('')
+  const [named, setNamed] = useState(false)
+  const [found, setFound] = useState<RepoAccounts | null>(null)
+  const [login, setLogin] = useState('')
+  const [problem, setProblem] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [asks, setAsks] = useState(0)
+
+  useEffect(() => {
+    let current = true
+    setFound(null)
+    window.codegraph
+      .listRepoAccounts()
+      .catch((): RepoAccounts => ({ signedIn: true, accounts: [], askUrl: '', problem: NOT_ASKED }))
+      .then((answer) => {
+        if (!current) return
+        setFound(answer)
+        setLogin(answer.accounts.find((a) => a.mayMakeRepos)?.login ?? '')
+      })
+    return () => {
+      current = false
+    }
+  }, [asks])
+
+  useEffect(() => {
+    if (named) return
+    let current = true
+    void window.codegraph.suggestRepoName(name).then((suggested) => {
+      if (current) setRepoName(suggested)
+    })
+    return () => {
+      current = false
+    }
+  }, [name, named])
+
+  const account = found?.accounts.find((a) => a.login === login && a.mayMakeRepos)
+  const ready = Boolean(name.trim()) && found !== null && (!account || Boolean(repoName.trim()))
+  /** Hands a change on, and clears GitHub's last refusal, which may no longer hold. */
+  const changed =
+    (set: (value: string) => void) =>
+    (value: string): void => {
+      setProblem('')
+      set(value)
+    }
+
+  const make = async (): Promise<void> => {
+    if (!ready || busy) return
+    setBusy(true)
+    setProblem('')
+    try {
+      // The suggestion may lag a name typed fast, so it is asked for once more.
+      const repo = named ? repoName.trim() : await window.codegraph.suggestRepoName(name)
+      const where = account ? { ...(account.organisation ? { organisation: account.login } : {}), repoName: repo } : undefined
+      const made = await window.codegraph.createProject(name, '', where)
+      if (!made.id) return setProblem(made.problem ?? 'That did not work. Try again.')
+      onMade(made.problem ?? '')
+      onClose()
+    } catch {
+      setProblem('That did not work. Try again.')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const why = !found
+    ? ''
+    : !found.signedIn
+      ? 'It’ll be on this computer only. Sign in with GitHub to give it a repo there, so others can join it.'
+      : found.problem
+        ? ''
+        : 'You can’t make repos in any of these, so it’ll be on this computer only.'
+
+  return (
+    <Sheet title="New project" onClose={onClose}>
+      <Field label="What is it called?" value={name} placeholder="Mosaic Manager" focus onChange={changed(setName)} onEnter={() => void make()} />
+      {found === null ? <Waiting what="Asking GitHub where its repo can go…" /> : null}
+      {found?.problem ? (
+        <Problem onRetry={() => setAsks((n) => n + 1)}>{`${found.problem} Try again, or make it on this computer only for now.`}</Problem>
+      ) : null}
+      {found && found.accounts.length > 0 ? (
+        <Choices label="Where its repo goes" value={login} choices={found.accounts.map((a) => choiceFor(a, found.askUrl))} onChange={changed(setLogin)} />
+      ) : null}
+      {account ? (
+        <>
+          <Field
+            label="Repo name"
+            value={repoName}
+            mono
+            onChange={changed((typed) => {
+              setNamed(true)
+              setRepoName(typed)
+            })}
+            onEnter={() => void make()}
+          />
+          {problem ? null : (
+            <div className="ds-hint">
+              A private repo, <span className="ds-mono">{`${account.login}/${repoName.trim() || '…'}`}</span>. It holds the project’s sketches and notes, not
+              its code.
+            </div>
+          )}
+        </>
+      ) : why ? (
+        <div className="new-project-here">
+          <div>{why}</div>
+          {found?.signedIn ? null : (
+            <div>
+              <Button onClick={onSignIn}>Sign in with GitHub</Button>
+            </div>
+          )}
+        </div>
+      ) : null}
+      {problem ? <Problem>{problem}</Problem> : null}
+      <div className="ds-sheet-actions">
+        <Button look="bare" onClick={onClose}>
+          Cancel
+        </Button>
+        <Button look="loud" disabled={!ready || busy} onClick={() => void make()}>
+          {!account && found !== null ? 'Make it here' : 'Make it'}
+        </Button>
+      </div>
+    </Sheet>
+  )
+}
 
 /** Gives a project a new name. Its short name, which repos name it by, stays. */
 export const RenameProjectSheet = ({ project, onClose, onDone }: { project: ProjectView; onClose: () => void; onDone: () => void }) => {

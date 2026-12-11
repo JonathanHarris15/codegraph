@@ -51,6 +51,8 @@ export const openYard = (what: string): Yard => {
   const path = mkdtempSync(join(tmpdir(), `codegraph-${what}-`))
   const home = join(path, 'home')
   mkdirSync(home)
+  // Codegraph's own files folder, where project repos are kept, as the shell sets it.
+  useMirrors(home, 'https://github.invalid')
   return { path, home }
 }
 

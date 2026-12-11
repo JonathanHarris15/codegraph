@@ -1,5 +1,5 @@
 // codegraph: module repo
-// codegraph: front door isRepo, remoteName, mainLineRef, isSetUp, readSoftwareSystem, folderName, readWorkingFile, writeWorkingFile, removeWorkingFile, fileAtHead, changesIn, commitFolder, leaveMainLine, DiffLine, FileChange, writeProposal, removeProposal, proposalPicture, headOf, makeBranch, switchBranch, useMirrors, mirrorFolder, fetchMirror, cloneWorkingCopy, findWorkingCopy, remoteOf, sameRemote, tipOf, isAncestor, mergeBase, fetchWorkingCopy, proposalsOnBranches, RepoFacts, SetupFacts, Picture, Reach
+// codegraph: front door isRepo, remoteName, mainLineRef, isSetUp, readSoftwareSystem, folderName, readWorkingFile, writeWorkingFile, removeWorkingFile, fileAtHead, changesIn, commitFolder, leaveMainLine, DiffLine, FileChange, writeProposal, removeProposal, proposalPicture, headOf, makeBranch, switchBranch, useMirrors, mirrorFolder, fetchMirror, cloneWorkingCopy, findWorkingCopy, remoteOf, sameRemote, tipOf, isAncestor, mergeBase, fetchWorkingCopy, proposalsOnBranches, RepoFacts, SetupFacts, Picture, Reach, readProjectConfig, writeProjectConfig, ROOT_CONFIG, ProjectConfig, ConfigSystem, startRepo, pushRepo, commitFiles, projectRepoFolder, tracksGithubCopy, changeProjectConfig, systemOfRepo, FirstCommit
 import { existsSync } from 'node:fs'
 import { basename } from 'node:path'
 import { isRepo, mainLineRef, readGit, remoteName, type GitFacts } from './git.js'
@@ -15,8 +15,12 @@ export type { Picture } from './proposal.js'
 export { switchBranch } from './switch.js'
 export type { SetupFacts } from './setup.js'
 export { cloneWorkingCopy, fetchMirror, mirrorFolder, useMirrors } from './mirror.js'
+export { changeProjectConfig, commitFiles, projectRepoFolder, pushRepo, startRepo, tracksGithubCopy } from './project-repo.js'
+export type { FirstCommit } from './project-repo.js'
 export { findWorkingCopy, remoteOf, sameRemote } from './find.js'
 export type { Reach } from './mirror.js'
+export { readProjectConfig, ROOT_CONFIG, systemOfRepo, writeProjectConfig } from './project-config.js'
+export type { ConfigSystem, ProjectConfig } from './project-config.js'
 
 /** Everything one working copy on this computer says about itself. The setup
  *  answers are the repo's, read on its main line; the branch, the changes

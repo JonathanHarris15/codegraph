@@ -43,9 +43,21 @@ const withToken = (token: string): NodeJS.ProcessEnv => ({
     : {}),
 })
 
-const reachOf = (problem: unknown): Reach => {
+export const reachOf = (problem: unknown): Reach => {
   const said = String((problem as { stderr?: unknown })?.stderr ?? problem)
   return /could not resolve|failed to connect|network is unreachable|timed out|couldn't connect|connection refused/i.test(said) ? 'offline' : 'no-access'
+}
+
+/** Where git finds a repo on GitHub, or on whatever stands in for it. */
+export const githubUrl = (remote: string): string => `${host}/${remote}.git`
+
+/** Codegraph's own files folder on this computer, '' until the shell says. */
+export const filesFolder = (): string => folder
+
+/** One git command that reaches GitHub, with the person's token: a clone, a
+ *  fetch or a push. Throws as git does, so the caller can tell why. */
+export const gitWithToken = async (cwd: string | undefined, args: string[], token: string): Promise<void> => {
+  await started('git', args, { ...(cwd ? { cwd } : {}), env: withToken(token), windowsHide: true, timeout: 600_000, maxBuffer: 16 * 1024 * 1024 })
 }
 
 /** Brings a repo's mirror up to date, making it the first time. GitHub is what
@@ -79,12 +91,7 @@ export const fetchMirror = async (remote: string, token: string, force = false):
 export const cloneWorkingCopy = async (remote: string, into: string, token: string): Promise<Reach> => {
   if (existsSync(into)) return 'no-access'
   try {
-    await started('git', ['clone', '--quiet', `${host}/${remote}.git`, into], {
-      env: withToken(token),
-      windowsHide: true,
-      timeout: 600_000,
-      maxBuffer: 16 * 1024 * 1024,
-    })
+    await gitWithToken(undefined, ['clone', '--quiet', githubUrl(remote), into], token)
     return 'open'
   } catch (problem) {
     rmSync(into, { recursive: true, force: true })

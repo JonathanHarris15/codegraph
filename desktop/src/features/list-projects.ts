@@ -1,10 +1,11 @@
-// codegraph: feature list-projects uses projects, repo, reader, cloud, members, machine, claude-code, instructions
+// codegraph: feature list-projects uses projects, repo, reader, cloud, members, machine, claude-code, instructions, project-repo
 import { isConnected } from '../modules/cloud/index.js' // codegraph: wire tells whether there is an online side
 import { installedSkills } from '../modules/claude-code/index.js' // codegraph: wire reads which skills are installed
 import { SETUP } from '../modules/instructions/index.js' // codegraph: wire tells the setup this app gives
 import { appVersion, olderVersion } from '../modules/machine/index.js' // codegraph: wire compares versions with this app
 import { roleOf, whoIsIn, type Role } from '../modules/members/index.js' // codegraph: wire tells what the person may do
-import { chooseBranch, listProjects as stored, type ProjectMember } from '../modules/projects/index.js' // codegraph: wire reads the kept projects
+import { projectsToShow } from '../modules/project-repo/index.js' // codegraph: wire reads the kept projects, with the project repos GitHub lets the person read
+import { chooseBranch, type ProjectMember } from '../modules/projects/index.js' // codegraph: wire remembers the branch each map opens on
 import { listPoints, pointFor, type Point } from '../modules/reader/index.js' // codegraph: wire finds where each map opens
 import { findWorkingCopy, isSetUp, readSoftwareSystem, type RepoFacts } from '../modules/repo/index.js' // codegraph: wire reads how each repo stands
 
@@ -95,9 +96,9 @@ export const cloudOf = (facts: RepoFacts): Cloud => {
  *  fetch first and it asks GitHub what it has before answering. Where there is an
  *  online side, projects need signing in to; none show for no one. */
 export const listProjects = async (fetchFirst = false): Promise<ProjectView[]> => {
-  const app = await appVersion()
+  const [app, projects] = await Promise.all([appVersion(), projectsToShow(fetchFirst)])
   return Promise.all(
-    (isConnected() && !whoIsIn() ? [] : stored()).map(async (project) => ({
+    (isConnected() && !whoIsIn() ? [] : projects).map(async (project) => ({
       online: project.online ?? false,
       role: roleOf(project, whoIsIn()?.id ?? ''),
       ownerId: project.ownerId ?? '',

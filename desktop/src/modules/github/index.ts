@@ -1,6 +1,7 @@
 // codegraph: module github
-// codegraph: front door useFolder, useKeystore, tokenIsSafe, saveToken, savedToken, forgetToken, whoAmI, whoFully, findAccount, startDeviceSignIn, askDeviceSignIn, listRepos, codegraphRepos, GithubRepo, GithubAccount, DeviceSignIn, GithubRefused, problemWithGithub, Keystore
+// codegraph: front door useFolder, useKeystore, tokenIsSafe, saveToken, savedToken, forgetToken, whoAmI, whoFully, findAccount, startDeviceSignIn, askDeviceSignIn, listRepos, codegraphRepos, GithubRepo, GithubAccount, DeviceSignIn, GithubRefused, problemWithGithub, Keystore, listRepoAccounts, approvalPageFor, makeRepo, markAsProjectRepo, repoExists, projectRepos, PROJECT_TOPIC, RepoAccount, FoundProjectRepo
 import { GithubRefused, askDeviceSignIn, findAccount, listRepos, projectsServed, startDeviceSignIn, whoAmI, whoFully, type GithubRepo } from './api.js'
+import { PROJECT_TOPIC } from './project-repos.js'
 import {
   forgetToken,
   saveToken,
@@ -27,6 +28,8 @@ export {
 export { GithubRefused }
 export type { DeviceSignIn, GithubAccount, GithubRepo } from './api.js'
 export type { Keystore } from './token.js'
+export { approvalPageFor, listRepoAccounts, makeRepo, markAsProjectRepo, projectRepos, PROJECT_TOPIC, repoExists } from './project-repos.js'
+export type { FoundProjectRepo, RepoAccount } from './project-repos.js'
 
 /** A few questions at a time, so a hundred repos do not open a hundred calls. */
 const atATime = async <In, Out>(
@@ -51,7 +54,7 @@ const atATime = async <In, Out>(
 /** Of the repos the person can reach, the ones set up for codegraph, with
  *  the projects each one says it serves. */
 export const codegraphRepos = async (token: string): Promise<(GithubRepo & { projects: string[] })[]> => {
-  const repos = await listRepos(token)
+  const repos = (await listRepos(token)).filter((repo) => !repo.topics.includes(PROJECT_TOPIC))
   const served = await atATime(repos, 8, (repo) => projectsServed(token, repo))
   return repos.flatMap((repo, i) => {
     const projects = served[i]

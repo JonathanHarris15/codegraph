@@ -46,6 +46,18 @@ export type Person = {
 /** Someone on a project: known by GitHub, with what they may do here. */
 export type ProjectMember = { id: string; login: string; name: string; avatar: string; role: Role }
 
+/** A project's project repo (ADR 0045): its working copy here, and its copy
+ *  on GitHub once it has one. */
+export type ProjectRepo = {
+  /** Where its working copy sits, in codegraph's own files folder. Only this computer's. */
+  path: string
+  /** owner/name on GitHub; '' while it is on this computer only (ADR 0051). */
+  remote: string
+  /** Its history has reached GitHub. False after a failed first push, so the
+   *  next try pushes into the repo already made rather than making another. */
+  pushed: boolean
+}
+
 /** A piece of work with one or more software systems under it. */
 export type Project = {
   id: string
@@ -62,6 +74,8 @@ export type Project = {
   online?: boolean
   ownerId?: string
   members?: ProjectMember[]
+  /** Its project repo, once it has one. */
+  projectRepo?: ProjectRepo
 }
 
 /** Everything this computer remembers about the person's projects. */

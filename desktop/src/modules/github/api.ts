@@ -1,4 +1,5 @@
 // codegraph: module github
+import { readProjectConfig, ROOT_CONFIG } from '../repo/index.js' // codegraph: wire reads a project repo's root config
 const ROOT = 'https://api.github.com'
 
 /** One repo the signed-in person can reach. */
@@ -12,21 +13,26 @@ export type GithubRepo = {
   private: boolean
   url: string
   cloneUrl: string
+  /** Its GitHub topics: a project repo has `codegraph-project` (ADR 0049). */
+  topics: string[]
 }
 
 export class GithubRefused extends Error {}
 
-const ask = async (token: string, path: string): Promise<Response> =>
+export const ask = async (token: string, path: string, method = 'GET', body?: unknown): Promise<Response> =>
   fetch(ROOT + path, {
+    method,
     headers: {
       authorization: `Bearer ${token}`,
       accept: 'application/vnd.github+json',
       'x-github-api-version': '2022-11-28',
       'user-agent': 'codegraph-desktop',
+      ...(body === undefined ? {} : { 'content-type': 'application/json' }),
     },
+    ...(body === undefined ? {} : { body: JSON.stringify(body) }),
   })
 
-const json = async (token: string, path: string): Promise<unknown> => {
+export const json = async (token: string, path: string): Promise<unknown> => {
   const answer = await ask(token, path)
   if (answer.status === 401) throw new GithubRefused('GitHub did not accept that token.')
   if (answer.status === 403) throw new GithubRefused('GitHub refused: the token is missing the repo scope, or you have hit its rate limit.')
@@ -103,7 +109,7 @@ export const askDeviceSignIn = async (clientId: string, deviceCode: string): Pro
   throw new GithubRefused(said['error'] === 'access_denied' ? 'The sign-in was turned down on GitHub.' : said['error'] === 'expired_token' ? 'That code ran out. Start again.' : 'GitHub would not finish the sign-in.')
 }
 
-type RawRepo = {
+export type RawRepo = {
   full_name: string
   name: string
   owner: { login: string }
@@ -112,7 +118,20 @@ type RawRepo = {
   private: boolean
   html_url: string
   clone_url: string
+  topics?: string[]
 }
+
+export const repoOf = (r: RawRepo): GithubRepo => ({
+  fullName: r.full_name,
+  name: r.name,
+  owner: r.owner.login,
+  defaultBranch: r.default_branch,
+  pushedAt: r.pushed_at,
+  private: r.private,
+  url: r.html_url,
+  cloneUrl: r.clone_url,
+  topics: r.topics ?? [],
+})
 
 /** Every repo the person owns, collaborates on, or reaches through an org. */
 export const listRepos = async (token: string, pages = 3): Promise<GithubRepo[]> => {
@@ -122,37 +141,33 @@ export const listRepos = async (token: string, pages = 3): Promise<GithubRepo[]>
       token,
       `/user/repos?per_page=100&sort=pushed&affiliation=owner,collaborator,organization_member&page=${page}`,
     )) as RawRepo[]
-    for (const r of raw) {
-      all.push({
-        fullName: r.full_name,
-        name: r.name,
-        owner: r.owner.login,
-        defaultBranch: r.default_branch,
-        pushedAt: r.pushed_at,
-        private: r.private,
-        url: r.html_url,
-        cloneUrl: r.clone_url,
-      })
-    }
+    for (const r of raw) all.push(repoOf(r))
     if (raw.length < 100) break
   }
   return all
+}
+
+/** The text of a repo's root config on GitHub, null when it has none. */
+export const rootConfigText = async (token: string, fullName: string): Promise<string | null> => {
+  const answer = await ask(token, `/repos/${fullName}/contents/${ROOT_CONFIG}`)
+  if (!answer.ok) return null
+  const body = (await answer.json()) as { content?: string }
+  return body.content ? Buffer.from(body.content, 'base64').toString('utf8') : ''
 }
 
 /** Asked once per repo per run; a repo's answer only changes when it is pushed to. */
 const seen = new Map<string, string[] | null>()
 
 /** The projects a repo serves, when it is set up for codegraph: its config
- *  names them (ADR 0006). Null where it has no config. */
+ *  names them (ADR 0006). Null where it has no config, or where it is a
+ *  project repo, whose root config names a project rather than serving any. */
 export const projectsServed = async (token: string, repo: GithubRepo): Promise<string[] | null> => {
   const key = `${repo.fullName}@${repo.pushedAt}`
   const remembered = seen.get(key)
   if (remembered !== undefined) return remembered
-  const answer = await ask(token, `/repos/${repo.fullName}/contents/codegraph.config.json`)
+  const text = await rootConfigText(token, repo.fullName)
   let projects: string[] | null = null
-  if (answer.ok) {
-    const body = (await answer.json()) as { content?: string; encoding?: string }
-    const text = body.content ? Buffer.from(body.content, 'base64').toString('utf8') : ''
+  if (text !== null && !readProjectConfig(text)) {
     try {
       const named = (JSON.parse(text) as { projects?: unknown }).projects
       projects = Array.isArray(named) ? named.filter((p): p is string => typeof p === 'string') : []
