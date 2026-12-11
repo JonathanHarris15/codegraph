@@ -5,7 +5,7 @@ date: 2026-12-02
 deciders: [Jonathan Harris]
 consulted: Claude, while moving a project's files into a project repo
 area: live work, storage
-related: [ADR 0012, ADR 0018, ADR 0019, ADR 0025, ADR 0035, ADR 0045, ADR 0048]
+related: [ADR 0012, ADR 0018, ADR 0019, ADR 0025, ADR 0035, ADR 0045, ADR 0048, ADR 0053, ADR 0056, ADR 0057]
 replaces: [21]
 terms: [Call, Host, Pending changes, Starting commit, Project repo, Held, Member, Viewer, Sketch, Map, Ontology map, Dictionary]
 rules: []
@@ -29,6 +29,13 @@ does today, the two copies would have to be kept in step forever, and
 "last to arrive wins" (ADR 0021) would decide clashes nobody saw.
 
 ## Decision
+
+> **Proposed changes:** ADR 0056 replaces "Working alone is a call of one"
+> and the Offline section: a member working alone keeps their pending changes
+> on their own computer and commits and pushes them; a call is started on
+> purpose, and only a call's pending changes are online. ADR 0053 says how
+> catching up replays them, item by item. ADR 0057 says how Firebase's rules
+> follow what GitHub lets each member do in a call.
 
 **Live work happens in a call. One member hosts it. Firebase holds only the
 call's pending changes: what its members have changed since its starting

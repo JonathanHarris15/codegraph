@@ -2,6 +2,7 @@
 adr: 19
 status: accepted
 date: 2026-11-06
+related: [ADR 0053]
 terms: [Arrangement, Annotation, Note, Map, Local map]
 ---
 # 19. Each branch keeps its own arrangement and notes
@@ -20,6 +21,12 @@ use, people shift cards out of the way all the time, and where a card sits is
 not worth protecting.
 
 ## Decision
+
+> **Proposed change:** ADR 0053 replaces this section's merge rules. Layouts
+> merge spot by spot, a spot moved on both sides taking the side last worked
+> on, instead of taking the whole arrangement. A note removed on one side and
+> changed on the other goes to the person merging, instead of none being
+> dropped. Each map keeping its own arrangement and notes still stands.
 
 Each map keeps its own arrangement: each GitHub branch, each commit looked at, and
 each local map. A new one starts from the main line's. Local ones stay on the
