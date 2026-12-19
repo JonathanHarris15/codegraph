@@ -37,7 +37,7 @@ export const ProjectCard = ({
   /** A person chose the branch one of its repos' maps opens on. */
   onChoose: (systemId: string, point: Point) => void
   linking: boolean
-  /** Only on this computer, with an online side to go to. */
+  /** Not on GitHub yet: puts it online, or finishes a push that failed. */
   onPutOnline?: () => void
   /** Online: who is on it. */
   onMembers?: () => void
@@ -78,7 +78,7 @@ export const ProjectCard = ({
   const items: MenuItem[] = [
     ...(onRename ? [{ name: 'Rename', act: onRename }] : []),
     ...(onMembers ? [{ name: canInvite ? 'Add people' : 'Members', act: onMembers }] : []),
-    ...(onPutOnline ? [{ name: 'Put online to add people', act: onPutOnline }] : []),
+    ...(onPutOnline ? [{ name: project.github.state === 'unfinished' ? 'Try putting it online again' : 'Put online to add people', act: onPutOnline }] : []),
     ...(onDelete ? ['rule' as const, { name: 'Delete…', danger: true, act: onDelete }] : []),
   ]
   const openMenu = (): void => {
@@ -141,7 +141,7 @@ export const ProjectCard = ({
       </div>
     ) : null}
 
-    {onMembers || onPutOnline ? (
+    {onMembers || onPutOnline || project.github.state === 'on' ? (
       <div className="ds-row project-card-people">
         {onMembers ? (
           <button type="button" className="ds-badge project-card-members" onClick={onMembers} aria-label={`Members of ${project.name}`}>
@@ -149,9 +149,14 @@ export const ProjectCard = ({
             {project.role && project.role !== 'owner' ? ` · you are a ${project.role}` : ''}
           </button>
         ) : null}
+        {project.github.state === 'on' ? (
+          <span className="ds-badge" title="Its project repo, which holds its sketches and notes">
+            On GitHub · <span className="ds-mono">{project.github.remote}</span>
+          </span>
+        ) : null}
         {onPutOnline ? (
           <button type="button" className="map-notice" onClick={onPutOnline}>
-            Only on this computer · Put online
+            {project.github.state === 'unfinished' ? 'Not on GitHub yet · Try again' : 'Only on this computer · Put online'}
           </button>
         ) : null}
       </div>

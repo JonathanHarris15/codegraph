@@ -6,12 +6,12 @@ import type { CloudView } from '../../features/list-github-software-systems.js'
 import type { ProjectView } from '../../features/list-projects.js'
 import type { Session } from '../../features/show-session.js' // codegraph: wire shows who is signed in
 import type { DeviceSignIn } from '../../modules/github/index.js' // codegraph: wire shows the GitHub sign-in code
-import { Button, Card, Field, Sheet, ThemeSwitch, Waiting } from '../design-system/kit.js'
+import { Button, Card, Sheet, ThemeSwitch, Waiting } from '../design-system/kit.js'
 import { AgentNotice } from '../components/agent-notice.js' // codegraph: wire says what the agent left behind
 import { AgentWindow } from '../components/agent-window.js' // codegraph: wire shows what the agent is doing
 import { GithubWindow } from '../components/github-window.js'
 import { MembersSheet } from '../components/members-sheet.js' // codegraph: wire lets members manage who is in
-import { DeleteProjectSheet, RenameProjectSheet, UnlinkRepoSheet } from '../components/project-sheets.js'
+import { DeleteProjectSheet, NewProjectSheet, PutOnlineSheet, RenameProjectSheet, UnlinkRepoSheet } from '../components/project-sheets.js'
 import { MySketches } from '../components/my-sketches.js'
 import { ProjectCard } from '../components/project-card.js'
 import { UpdateNotice } from '../components/update-notice.js'
@@ -25,12 +25,12 @@ export const ProjectsPage = ({ onOpen, onOpenSketch }: { onOpen: (projectId: str
   const [membersOf, setMembersOf] = useState('')
   const [renaming, setRenaming] = useState('')
   const [deleting, setDeleting] = useState('')
+  const [puttingOnline, setPuttingOnline] = useState('')
   const [unlinking, setUnlinking] = useState<{ projectId: string; systemId: string } | null>(null)
   const [rowBusy, setRowBusy] = useState<{ systemId: string; what: 'link' | 'clone' } | null>(null)
   const [projects, setProjects] = useState<ProjectView[] | null>(null)
   const [cloud, setCloud] = useState<CloudView | null>(null)
   const [naming, setNaming] = useState(false)
-  const [name, setName] = useState('')
   const [linking, setLinking] = useState('')
   const [refreshing, setRefreshing] = useState(false)
   const [busyWithGithub, setBusyWithGithub] = useState(false)
@@ -102,13 +102,6 @@ export const ProjectsPage = ({ onOpen, onOpenSketch }: { onOpen: (projectId: str
     else setSignInProblem(done.problem ?? 'That did not work. Try again.')
   }
 
-  const create = async (): Promise<void> => {
-    await window.codegraph.createProject(name)
-    setName('')
-    setNaming(false)
-    await load()
-  }
-
   const link = async (projectId: string): Promise<void> => {
     setLinking(projectId)
     setNote('')
@@ -157,7 +150,11 @@ export const ProjectsPage = ({ onOpen, onOpenSketch }: { onOpen: (projectId: str
   const connect = async (token: string): Promise<string> => {
     setBusyWithGithub(true)
     const connected = await window.codegraph.connectGithub(token)
-    if (connected.ok) await (session?.online ? signedIn() : loadCloud())
+    // Signed in, the list takes in the projects GitHub lets them read. With an
+    // online side this window was only the way in, so it gets out of the way of
+    // the page, which says who is signed in and may offer to put projects online.
+    if (connected.ok && session?.online) setOpen('')
+    if (connected.ok) await (session?.online ? signedIn() : Promise.all([load(), loadCloud()]))
     setBusyWithGithub(false)
     return connected.problem ?? ''
   }
@@ -175,8 +172,41 @@ export const ProjectsPage = ({ onOpen, onOpenSketch }: { onOpen: (projectId: str
     await load()
   }
 
+  /** Puts a project online: GitHub makes its project repo and takes its
+   *  history (ADR 0051). Hands back GitHub's refusal, for the sheet that asked
+   *  to show. Once GitHub has made the repo there is nothing more to ask, so a
+   *  push that failed is said on the page, where the project offers to try again. */
+  const putOnline = async (projectId: string, where: { organisation?: string; repoName?: string } = {}): Promise<string> => {
+    setNote('')
+    const done = await window.codegraph.putProjectOnGithub(projectId, where)
+    const now = await window.codegraph.listProjects()
+    setProjects(now)
+    if (done.ok) return ''
+    const problem = done.problem ?? 'That did not work. Try again.'
+    if (now.find((p) => p.id === projectId)?.github.state === 'none') return problem
+    setNote(problem)
+    return ''
+  }
+
+  /** What a project's "Put online" does: signed out, signing in comes first;
+   *  with its repo already made on GitHub, the push is tried again; otherwise
+   *  the person is asked where its repo goes. */
+  const startPuttingOnline = (project: ProjectView): void => {
+    setOffering(false)
+    if (!cloud?.signedIn) void signIn()
+    else if (project.github.state === 'unfinished') void putOnline(project.id)
+    else setPuttingOnline(project.id)
+  }
+
+  /** Whether a project offers to go online: one on this computer only, or its
+   *  owner's when the push to its new GitHub repo failed. A project that was
+   *  online before project repos is not offered; moving those is its own work
+   *  (ADR 0045). */
+  const canGoOnline = (project: ProjectView): boolean =>
+    project.github.state !== 'on' && (!project.online || (project.github.state === 'unfinished' && project.role === 'owner'))
+
   const needsSignIn = Boolean(session?.online && !session.member)
-  const onlyHere = session?.online && session.member ? (projects ?? []).filter((p) => !p.online) : []
+  const onlyHere = cloud?.signedIn ? (projects ?? []).filter((p) => !p.online && p.github.state !== 'on') : []
 
   const tabs = [
     { id: 'projects' as const, name: 'Projects' },
@@ -254,11 +284,9 @@ export const ProjectsPage = ({ onOpen, onOpenSketch }: { onOpen: (projectId: str
                 <RefreshCw size={15} aria-hidden="true" className={refreshing ? 'projects-refreshing' : undefined} />
                 {refreshing ? 'Checking GitHub…' : null}
               </Button>
-              {needsSignIn ? null : (
-                <Button look="loud" onClick={() => setNaming(true)}>
-                  New project
-                </Button>
-              )}
+              <Button {...(needsSignIn ? {} : { look: 'loud' as const })} onClick={() => setNaming(true)}>
+                New project
+              </Button>
             </>
           ) : null}
         </div>
@@ -285,19 +313,21 @@ export const ProjectsPage = ({ onOpen, onOpenSketch }: { onOpen: (projectId: str
 
       {tab === 'sketches' ? (
         <MySketches projects={projects ?? []} signedIn={Boolean(session?.member)} onOpen={onOpenSketch} />
-      ) : needsSignIn ? (
+      ) : projects === null ? (
+        <Waiting what="Reading your projects…" slow="Still going. Nothing is stuck; the files are just slow to read." />
+      ) : needsSignIn && projects.length === 0 ? (
         <div className="ds-empty">
           <div style={{ fontSize: 16, color: 'var(--ink)', marginBottom: 6 }}>Sign in to see your projects</div>
           {session?.signedOutBecause ? <div style={{ marginBottom: 6 }}>{session.signedOutBecause}</div> : null}
+          <div>Or make one on this computer now, and put it online when you sign in.</div>
           <div>Your own sketches still open from My sketches.</div>
-          <div style={{ marginTop: 16 }}>
+          <div className="ds-row" style={{ marginTop: 16, justifyContent: 'center' }}>
             <Button look="loud" onClick={() => void signIn()}>
               Sign in with GitHub
             </Button>
+            <Button onClick={() => setNaming(true)}>New project</Button>
           </div>
         </div>
-      ) : projects === null ? (
-        <Waiting what="Reading your projects…" slow="Still going. Nothing is stuck; the files are just slow to read." />
       ) : projects.length === 0 ? (
         <div className="ds-empty">
           <div style={{ fontSize: 16, color: 'var(--ink)', marginBottom: 6 }}>
@@ -311,6 +341,20 @@ export const ProjectsPage = ({ onOpen, onOpenSketch }: { onOpen: (projectId: str
           </div>
         </div>
       ) : (
+        <>
+        {needsSignIn ? (
+          <div className="projects-note">
+            <Card>
+              <div className="ds-row" style={{ justifyContent: 'space-between' }}>
+                <span>
+                  {session?.signedOutBecause ? `${session.signedOutBecause} ` : ''}
+                  These are on this computer only. Sign in to see the projects you are on, and to put these online.
+                </span>
+                <Button onClick={() => void signIn()}>Sign in with GitHub</Button>
+              </div>
+            </Card>
+          </div>
+        ) : null}
         <div className="ds-grid">
           {projects.map((project) => (
             <ProjectCard
@@ -328,13 +372,14 @@ export const ProjectsPage = ({ onOpen, onOpenSketch }: { onOpen: (projectId: str
               onClone={(systemId) => void placeCopy(project.id, systemId, 'clone')}
               onForget={(systemId) => void forget(project.id, systemId)}
               {...(!project.online || (project.role && project.role !== 'viewer') ? { onUnlink: (systemId: string) => setUnlinking({ projectId: project.id, systemId }) } : {})}
-              {...(session?.online && session.member && !project.online ? { onPutOnline: () => void window.codegraph.putProjectOnline(project.id).then(() => load()) } : {})}
+              {...(canGoOnline(project) ? { onPutOnline: () => startPuttingOnline(project) } : {})}
               {...(project.online ? { onMembers: () => setMembersOf(project.id) } : {})}
               {...(!project.online || (project.role && project.role !== 'viewer') ? { onRename: () => setRenaming(project.id) } : {})}
               {...(!project.online || project.role === 'owner' ? { onDelete: () => setDeleting(project.id) } : {})}
             />
           ))}
         </div>
+        </>
       )}
 
       {open === 'github' ? (
@@ -371,6 +416,10 @@ export const ProjectsPage = ({ onOpen, onOpenSketch }: { onOpen: (projectId: str
         ) : null
       })()}
       {(() => {
+        const project = projects?.find((p) => p.id === puttingOnline)
+        return project ? <PutOnlineSheet project={project} onClose={() => setPuttingOnline('')} onPut={(where) => putOnline(project.id, where)} /> : null
+      })()}
+      {(() => {
         const project = projects?.find((p) => p.id === deleting)
         return project ? <DeleteProjectSheet project={project} onClose={() => setDeleting('')} onDone={() => void load()} /> : null
       })()}
@@ -385,11 +434,11 @@ export const ProjectsPage = ({ onOpen, onOpenSketch }: { onOpen: (projectId: str
 
       {offering && onlyHere.length ? (
         <Sheet title="Put your projects online?" onClose={() => setOffering(false)}>
-          <div className="ds-hint">These are only on this computer, so nobody else can reach them. Putting one online takes its sketches, notes and layouts with it, and the old files stay here as a backup.</div>
+          <div className="ds-hint">These are on this computer only, so nobody else can reach them. Putting one online gives it a repo of its own on GitHub, and everything in it goes along.</div>
           {onlyHere.map((project) => (
             <div key={project.id} className="member-row">
               <span>{project.name}</span>
-              <Button onClick={() => void window.codegraph.putProjectOnline(project.id).then(() => load())}>Put online</Button>
+              <Button onClick={() => startPuttingOnline(project)}>{project.github.state === 'unfinished' ? 'Try again' : 'Put online'}</Button>
             </div>
           ))}
           <div className="ds-sheet-actions">
@@ -411,35 +460,20 @@ export const ProjectsPage = ({ onOpen, onOpenSketch }: { onOpen: (projectId: str
       ) : null}
 
       {naming ? (
-        <Sheet
-          title="New project"
-          onClose={() => {
-            setNaming(false)
-            setName('')
+        <NewProjectSheet
+          onClose={() => setNaming(false)}
+          onMade={(problem) => {
+            // The offer to put older projects online was for the moment of signing in.
+            setOffering(false)
+            if (problem) setNote(problem)
+            void load()
+            void loadCloud()
           }}
-        >
-          <Field
-            label="What is it called?"
-            value={name}
-            placeholder="Mosaic Manager"
-            onChange={setName}
-            onEnter={() => void create()}
-          />
-          <div className="ds-sheet-actions">
-            <Button
-              look="bare"
-              onClick={() => {
-                setNaming(false)
-                setName('')
-              }}
-            >
-              Cancel
-            </Button>
-            <Button look="loud" onClick={() => void create()} disabled={!name.trim()}>
-              Make it
-            </Button>
-          </div>
-        </Sheet>
+          onSignIn={() => {
+            setNaming(false)
+            void signIn()
+          }}
+        />
       ) : null}
       <div className="corner-notices">
         <AgentNotice connection={agent} onChanged={setAgent} onShowMe={() => setOpen('agent')} act={window.codegraph} />

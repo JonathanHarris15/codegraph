@@ -15,6 +15,7 @@
     "check": "vitest run tests/self-check.test.ts",
     "version": "node scripts/plugin-version.mjs && git add plugin/.claude-plugin/plugin.json",
     "together": "electron-vite build && node scripts/try-together.mjs",
+    "stories": "electron-vite build && vitest run --config vitest.stories.config.ts",
     "test:quick": "vitest run --exclude \"tests/projects-page.test.ts\"",
     "package": "npm run build && electron-builder --publish never"
   },

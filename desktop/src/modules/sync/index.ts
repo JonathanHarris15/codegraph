@@ -126,6 +126,8 @@ const projectFromDoc = (doc: Doc): Project => {
       const mine = here?.systems.find((o) => o.id === s.id)
       return { ...s, path: mine?.path ?? '', ...(mine?.branch ? { branch: mine.branch } : {}) }
     }),
+    // The project repo is this computer's own record; it never goes online here.
+    ...(here?.projectRepo ? { projectRepo: here.projectRepo } : {}),
   }
 }
 

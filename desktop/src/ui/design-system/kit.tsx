@@ -1,5 +1,5 @@
 // codegraph: module design-system
-// codegraph: front door Badge, Button, Card, Field, Lines, MarkdownField, Problem, Prose, Select, Sheet, ThemeSwitch, Tool, Waiting, wearTheme
+// codegraph: front door Badge, Button, Card, Choice, Choices, Field, Lines, MarkdownField, Problem, Prose, Select, Sheet, ThemeSwitch, Tool, Waiting, wearTheme
 // codegraph: ui block actions/Button
 // codegraph: ui block actions/Tool
 // codegraph: ui block actions/ThemeSwitch
@@ -8,11 +8,12 @@
 // codegraph: ui block forms/Field
 // codegraph: ui block forms/Lines
 // codegraph: ui block forms/Select
+// codegraph: ui block forms/Choices
 // codegraph: ui block feedback/Badge
 // codegraph: ui block feedback/Waiting
 // codegraph: ui block feedback/Problem
 import { Moon, Sun, X } from 'lucide-react'
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useId, useState, type ReactNode } from 'react'
 import { whileWaiting } from './waiting.js'
 import './theme.css'
 
@@ -153,6 +154,7 @@ export const Field = ({
   onEnter,
   password = false,
   focus = false,
+  mono = false,
 }: {
   /** Its name, shown above the box. */
   label: string
@@ -168,11 +170,13 @@ export const Field = ({
   password?: boolean
   /** Puts the cursor in it as soon as it shows. */
   focus?: boolean
+  /** Shows what is typed in mono, for a name a computer reads, like a repo's. */
+  mono?: boolean
 }) => (
   <label className="ds-field">
     <span className="ds-label">{label}</span>
     <input
-      className="ds-input"
+      className={mono ? 'ds-input ds-mono' : 'ds-input'}
       type={password ? 'password' : 'text'}
       value={value}
       autoFocus={focus}
@@ -255,6 +259,67 @@ export const Select = ({
     </select>
   </label>
 )
+
+/** One of the rows of a Choices list. */
+export type Choice = {
+  /** What it hands back when picked. */
+  value: string
+  /** What it is called, if not its value. */
+  name?: string
+  /** A second line under its name, saying what picking it means or why it cannot be picked. */
+  says?: ReactNode
+  /** A word at the row's right, for what kind of thing it is. */
+  tag?: string
+  /** It is shown but cannot be picked; `says` should say why. */
+  off?: boolean
+}
+
+/** Rows to pick one from, each with a second line under its name. For a short
+ *  flat list of words, use a Select. */
+export const Choices = ({
+  label,
+  value,
+  choices,
+  onChange,
+}: {
+  /** Its name, shown above the rows. */
+  label: string
+  /** The choice picked now. */
+  value: string
+  /** Every choice, in the order shown. */
+  choices: Choice[]
+  /** Hears the new choice when one is picked. */
+  onChange: (value: string) => void
+}) => {
+  const group = useId()
+  return (
+    <div className="ds-field" role="radiogroup" aria-label={label}>
+      <span className="ds-label">{label}</span>
+      <div className="ds-choices">
+        {choices.map((choice) => (
+          <label
+            key={choice.value}
+            className={['ds-choice', choice.value === value ? 'ds-choice--on' : '', choice.off ? 'ds-choice--off' : ''].filter(Boolean).join(' ')}
+          >
+            <input
+              type="radio"
+              name={group}
+              value={choice.value}
+              checked={choice.value === value}
+              disabled={choice.off}
+              onChange={() => onChange(choice.value)}
+            />
+            <span className="ds-choice-words">
+              <span className="ds-choice-name">{choice.name ?? choice.value}</span>
+              {choice.says ? <span className="ds-choice-says">{choice.says}</span> : null}
+            </span>
+            {choice.tag ? <span className="ds-choice-tag">{choice.tag}</span> : null}
+          </label>
+        ))}
+      </div>
+    </div>
+  )
+}
 
 /** A small window over the page. Given a way to close, Escape or a click
  *  outside it closes it, and it carries a title with a close button. */

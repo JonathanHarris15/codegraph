@@ -5,10 +5,10 @@ import { useFolder as useAgentsFolder } from '../modules/agents/index.js'
 import { useFolder as useAnnotationsFolder } from '../modules/annotations/index.js'
 import { useFolder as useArrangementsFolder } from '../modules/arrangements/index.js'
 import { useFolder as useCardTypesFolder } from '../modules/card-types/index.js'
-import { useFolder as useGithubFolder, useKeystore } from '../modules/github/index.js'
+import { askAt as askGithubAt, useFolder as useGithubFolder, useKeystore } from '../modules/github/index.js'
 import { useFolder as useInstructionsFolder } from '../modules/instructions/index.js'
 import { openFirebaseCloud, openFolderCloud, useCloud } from '../modules/cloud/index.js'
-import { appFolder, appVersion, bringOldFiles, cloudFolder, devRendererUrl, firebaseSettings, githubHost, keystore, mcpServerFile, sayWhereMcpIs, windowFolder } from '../modules/machine/index.js'
+import { appFolder, appVersion, bringOldFiles, cloudFolder, devRendererUrl, firebaseSettings, githubAddress, githubHost, keystore, mcpServerFile, sayWhereMcpIs, windowFolder } from '../modules/machine/index.js'
 import { useFolder as useMembersFolder } from '../modules/members/index.js'
 import { useMirrors } from '../modules/repo/index.js'
 import { signInAgain } from '../modules/session/index.js'
@@ -35,6 +35,7 @@ const wireModules = async (): Promise<void> => {
   useMembersFolder(home)
   useSyncFolder(home)
   useMirrors(home, githubHost() || undefined)
+  if (githubAddress()) askGithubAt(githubAddress())
 
   // The online side: a folder standing in for it when one is named, Firebase
   // otherwise, and with neither the app runs on this computer alone.

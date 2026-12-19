@@ -1,0 +1,90 @@
+<!doctype html>
+<!-- codegraph: tooling -->
+<!-- A still drawing of CG-13's new-project sheet, for a person to react to before it is built. Not shipped. -->
+<html>
+<head>
+<meta charset="utf-8" />
+<title>New project sheet — CG-13</title>
+<link rel="stylesheet" href="../../src/ui/design-system/theme.css" />
+<link rel="stylesheet" href="../../src/ui/design-system/app.css" />
+<style>
+  body { background: var(--colors-surface-sunken); font-family: var(--font-sans); margin: 0; padding: var(--spacing-6); }
+  .board { display: flex; gap: var(--spacing-6); align-items: flex-start; flex-wrap: wrap; }
+  .shot { display: flex; flex-direction: column; gap: var(--spacing-3); }
+  .shot-name { font-family: var(--font-mono); font-size: var(--text-xs); color: var(--colors-ink-soft); text-transform: uppercase; letter-spacing: 0.04em; }
+  /* Proposed UI block forms/Choices: rows to pick one from, each with a second line. */
+  .choices { display: flex; flex-direction: column; border: var(--stroke-edge) solid var(--colors-field-line); border-radius: var(--rounded-md); overflow: hidden; }
+  .choice { display: grid; grid-template-columns: 14px 1fr auto; gap: var(--spacing-3); align-items: start; padding: var(--spacing-3); background: var(--colors-field-fill); cursor: pointer; }
+  .choice + .choice { border-top: var(--stroke-edge) solid var(--colors-line-hair); }
+  .choice input { margin-top: 2px; }
+  .choice--on { background: var(--colors-accent-wash); }
+  .choice--off { cursor: default; }
+  .choice--off .choice-name { color: var(--colors-ink-faint); }
+  .choice-name { font-size: var(--text-md); color: var(--colors-ink-000); }
+  .choice-says { font-size: var(--text-sm); color: var(--colors-ink-faint); margin-top: 2px; }
+  .choice-says a { color: var(--colors-accent); }
+  .tag { font-family: var(--font-mono); font-size: var(--text-xs); color: var(--colors-ink-faint); }
+  .callout { border-left: 3px solid var(--colors-state-waiting); background: var(--colors-state-waiting-wash); padding: var(--spacing-3); border-radius: var(--rounded-sm); font-size: var(--text-sm); color: var(--colors-ink-000); display: flex; flex-direction: column; gap: var(--spacing-2); }
+  .ds-sheet { position: static; }
+</style>
+</head>
+<body>
+<div class="board">
+
+  <!-- 1. Signed in to GitHub, the usual case -->
+  <div class="shot">
+    <div class="shot-name">1 · Signed in</div>
+    <div class="ds-sheet" role="dialog">
+      <div class="ds-sheet-head"><h2 class="ds-sheet-title">New project</h2></div>
+      <label class="ds-field"><span class="ds-label">What is it called?</span><input class="ds-input" value="Mosaic Manager" /></label>
+      <div class="ds-field">
+        <span class="ds-label">Where its repo goes</span>
+        <div class="choices">
+          <label class="choice choice--on"><input type="radio" name="a1" checked /><div><div class="choice-name">acme-co</div><div class="choice-says">Everyone in acme-co you add can see it.</div></div><span class="tag">organisation</span></label>
+          <label class="choice choice--off"><input type="radio" name="a1" disabled /><div><div class="choice-name">mosaic-church</div><div class="choice-says">Not approved for codegraph. <a href="#">Ask for it</a></div></div><span class="tag">organisation</span></label>
+          <label class="choice choice--off"><input type="radio" name="a1" disabled /><div><div class="choice-name">old-club</div><div class="choice-says">Only its owners can make repos here.</div></div><span class="tag">organisation</span></label>
+          <label class="choice"><input type="radio" name="a1" /><div><div class="choice-name">jono1505</div><div class="choice-says">Your own account.</div></div><span class="tag">you</span></label>
+        </div>
+      </div>
+      <label class="ds-field"><span class="ds-label">Repo name</span><input class="ds-input ds-mono" value="mosaic-manager-project" /></label>
+      <div class="ds-hint">A private repo, <span class="ds-mono">acme-co/mosaic-manager-project</span>. It holds the project’s sketches and notes, not its code.</div>
+      <div class="ds-sheet-actions"><button class="ds-button ds-button--bare">Cancel</button><button class="ds-button ds-button--loud">Make it</button></div>
+    </div>
+  </div>
+
+  <!-- 2. GitHub refused -->
+  <div class="shot">
+    <div class="shot-name">2 · GitHub said no</div>
+    <div class="ds-sheet" role="dialog">
+      <div class="ds-sheet-head"><h2 class="ds-sheet-title">New project</h2></div>
+      <label class="ds-field"><span class="ds-label">What is it called?</span><input class="ds-input" value="Mosaic Manager" /></label>
+      <div class="ds-field">
+        <span class="ds-label">Where its repo goes</span>
+        <div class="choices">
+          <label class="choice choice--on"><input type="radio" name="a2" checked /><div><div class="choice-name">acme-co</div><div class="choice-says">Everyone in acme-co you add can see it.</div></div><span class="tag">organisation</span></label>
+          <label class="choice"><input type="radio" name="a2" /><div><div class="choice-name">jono1505</div><div class="choice-says">Your own account.</div></div><span class="tag">you</span></label>
+        </div>
+      </div>
+      <label class="ds-field"><span class="ds-label">Repo name</span><input class="ds-input ds-mono" value="mosaic-manager-project" /></label>
+      <div class="ds-hint" role="alert" style="color: var(--colors-state-problem)">There is already a repo called mosaic-manager-project in acme-co.</div>
+      <div class="ds-sheet-actions"><button class="ds-button ds-button--bare">Cancel</button><button class="ds-button ds-button--loud">Make it</button></div>
+    </div>
+  </div>
+
+  <!-- 3. Not signed in to GitHub -->
+  <div class="shot">
+    <div class="shot-name">3 · Not signed in</div>
+    <div class="ds-sheet" role="dialog">
+      <div class="ds-sheet-head"><h2 class="ds-sheet-title">New project</h2></div>
+      <label class="ds-field"><span class="ds-label">What is it called?</span><input class="ds-input" value="Mosaic Manager" /></label>
+      <div class="callout">
+        <div>It’ll be on this computer only. Sign in with GitHub to give it a repo there, so others can join it.</div>
+        <div><button class="ds-button">Sign in with GitHub</button></div>
+      </div>
+      <div class="ds-sheet-actions"><button class="ds-button ds-button--bare">Cancel</button><button class="ds-button ds-button--loud">Make it here</button></div>
+    </div>
+  </div>
+
+</div>
+</body>
+</html>

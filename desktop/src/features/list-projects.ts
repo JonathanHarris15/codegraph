@@ -1,10 +1,11 @@
-// codegraph: feature list-projects uses projects, repo, reader, cloud, members, machine, claude-code, instructions
+// codegraph: feature list-projects uses projects, repo, reader, cloud, members, machine, claude-code, instructions, project-repo
 import { isConnected } from '../modules/cloud/index.js' // codegraph: wire tells whether there is an online side
 import { installedSkills } from '../modules/claude-code/index.js' // codegraph: wire reads which skills are installed
 import { SETUP } from '../modules/instructions/index.js' // codegraph: wire tells the setup this app gives
 import { appVersion, olderVersion } from '../modules/machine/index.js' // codegraph: wire compares versions with this app
 import { roleOf, whoIsIn, type Role } from '../modules/members/index.js' // codegraph: wire tells what the person may do
-import { chooseBranch, listProjects as stored, type ProjectMember } from '../modules/projects/index.js' // codegraph: wire reads the kept projects
+import { projectsToShow } from '../modules/project-repo/index.js' // codegraph: wire reads the kept projects, with the project repos GitHub lets the person read
+import { chooseBranch, isOnGithub, repoNameFor, type Project, type ProjectMember } from '../modules/projects/index.js' // codegraph: wire remembers the branch each map opens on, and tells how a project stands with GitHub
 import { listPoints, pointFor, type Point } from '../modules/reader/index.js' // codegraph: wire finds where each map opens
 import { findWorkingCopy, isSetUp, readSoftwareSystem, type RepoFacts } from '../modules/repo/index.js' // codegraph: wire reads how each repo stands
 
@@ -78,7 +79,24 @@ export type ProjectView = {
   role: Role | null
   ownerId: string
   members: ProjectMember[]
+  /** How its project repo stands with GitHub: on it; made there but not yet
+   *  pushed, as when the connection dropped; or on this computer only. With
+   *  the repo it is in, and the repo's name there, or the one it would get. */
+  github: { state: 'on' | 'unfinished' | 'none'; remote: string; repoName: string }
 }
+
+const githubOf = (project: Project): ProjectView['github'] => {
+  const remote = project.projectRepo?.remote ?? ''
+  return {
+    state: isOnGithub(project) ? 'on' : remote ? 'unfinished' : 'none',
+    remote,
+    repoName: remote.split('/')[1] || repoNameFor(project.shortName),
+  }
+}
+
+/** A project that is on this computer only: not online, and with no GitHub
+ *  copy. It is nobody's in particular, so it shows with no one signed in. */
+const onlyHere = (project: Project): boolean => !project.online && !isOnGithub(project)
 
 export const cloudOf = (facts: RepoFacts): Cloud => {
   if (!facts.present) return 'missing'
@@ -93,11 +111,13 @@ export const cloudOf = (facts: RepoFacts): Cloud => {
 
 /** Every project with the live state of each software system under it. Ask it to
  *  fetch first and it asks GitHub what it has before answering. Where there is an
- *  online side, projects need signing in to; none show for no one. */
+ *  online side, projects others can reach need signing in to: no one signed
+ *  in sees only those that are on this computer only (ADR 0051). */
 export const listProjects = async (fetchFirst = false): Promise<ProjectView[]> => {
-  const app = await appVersion()
+  const [app, projects] = await Promise.all([appVersion(), projectsToShow(fetchFirst)])
   return Promise.all(
-    (isConnected() && !whoIsIn() ? [] : stored()).map(async (project) => ({
+    (isConnected() && !whoIsIn() ? projects.filter(onlyHere) : projects).map(async (project) => ({
+      github: githubOf(project),
       online: project.online ?? false,
       role: roleOf(project, whoIsIn()?.id ?? ''),
       ownerId: project.ownerId ?? '',

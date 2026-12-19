@@ -5,12 +5,13 @@
 // `&options=<JSON>` draws it with those options over the plain ones it must
 // have. main.tsx routes here in development only, so it never ships.
 import { type ComponentType, type ReactNode } from 'react'
-import { Badge, Button, Card, Field, Lines, Problem, Select, Sheet, ThemeSwitch, Tool, Waiting } from './design-system/kit.js'
+import { Badge, Button, Card, Choices, Field, Lines, Problem, Select, Sheet, ThemeSwitch, Tool, Waiting } from './design-system/kit.js'
 import { MarkdownField } from './design-system/markdown-field.js'
 import { Prose } from './design-system/prose.js'
 import * as badgeStates from './design-system/states/badge.states.js'
 import * as buttonStates from './design-system/states/button.states.js'
 import * as cardStates from './design-system/states/card.states.js'
+import * as choicesStates from './design-system/states/choices.states.js'
 import * as fieldStates from './design-system/states/field.states.js'
 import * as linesStates from './design-system/states/lines.states.js'
 import * as markdownFieldStates from './design-system/states/markdown-field.states.js'
@@ -47,6 +48,7 @@ const blocks: Record<string, Entry> = {
   'forms/Lines': entry(Lines, linesStates, { label: 'Some lines', value: '', rows: 6, onChange: nothing }),
   'forms/MarkdownField': entry(MarkdownField, markdownFieldStates, { label: 'Some words', value: 'Some words, in **Markdown**.', onChange: nothing }),
   'forms/Select': entry(Select, selectStates, { label: 'A choice', value: 'one', options: ['one', 'two', 'three'], onChange: nothing }),
+  'forms/Choices': entry(Choices, choicesStates, { label: 'A choice', value: 'one', choices: [{ value: 'one' }, { value: 'two' }], onChange: nothing }),
   'feedback/Badge': entry(Badge, badgeStates, { children: 'a badge' }),
   'feedback/Waiting': entry(Waiting, waitingStates, { what: 'Waiting on something…' }),
   'feedback/Problem': entry(Problem, problemStates, { children: 'Something did not work.' }),

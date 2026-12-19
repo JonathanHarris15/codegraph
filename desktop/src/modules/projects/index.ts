@@ -1,26 +1,36 @@
 // codegraph: module projects
-// codegraph: front door useFolder, listProjects, findProject, addProject, putOnline, renameProject, keepProject, removeProject, addSoftwareSystem, placeWorkingCopy, removeSoftwareSystem, chooseBranch, knownRemotes, addShallowSystem, newShallowSystem, addPerson, renameDrawn, removeDrawn, Linked, Project, SoftwareSystem, ShallowSystem, Person, ProjectMember, ProjectsFile
+// codegraph: front door useFolder, listProjects, findProject, addProject, putOnline, renameProject, keepProject, removeProject, addSoftwareSystem, placeWorkingCopy, removeSoftwareSystem, chooseBranch, knownRemotes, addShallowSystem, newShallowSystem, addPerson, renameDrawn, removeDrawn, keepProjectRepo, takeProjectRepos, isOnGithub, repoNameFor, shortNameFor, Linked, Project, ProjectRepo, SoftwareSystem, ShallowSystem, Person, ProjectMember, ProjectsFile
 import { sameFolder } from '../machine/index.js' // codegraph: wire tells whether two folders are the same
-import { shortNameOf, type Person, type Project, type ProjectMember, type ShallowSystem, type SoftwareSystem } from './schema.js'
+import { shortNameOf, type Person, type Project, type ProjectMember, type ProjectsFile, type ProjectRepo, type ShallowSystem, type SoftwareSystem } from './schema.js'
 import { newId, read, useFolder, write } from './store.js'
 
 export { useFolder }
-export type { Linked, Person, Project, ProjectMember, ShallowSystem, SoftwareSystem, ProjectsFile } from './schema.js'
+export type { Linked, Person, Project, ProjectRepo, ProjectMember, ShallowSystem, SoftwareSystem, ProjectsFile } from './schema.js'
 
 export const listProjects = (): Project[] => read().projects
 
 /** The project with this id, if this computer has it. */
 export const findProject = (id: string): Project | undefined => listProjects().find((p) => p.id === id)
 
+/** The short name a new project of this name would get: from its name, with
+ *  a number on the end when another project has it already. */
+const freeShortName = (file: ProjectsFile, name: string): string => {
+  const taken = new Set(file.projects.map((p) => p.shortName))
+  const wanted = shortNameOf(name)
+  let short = wanted
+  for (let n = 2; taken.has(short); n++) short = `${wanted}-${n}`
+  return short
+}
+
+/** The short name a project made now with this name would get. */
+export const shortNameFor = (name: string): string => freeShortName(read(), name.trim() || 'Untitled project')
+
 /** Makes a project, with the short name it is given or one from its name,
  *  never one another project already has. */
 export const addProject = (name: string, shortName = ''): Project => {
   const file = read()
   const named = name.trim() || 'Untitled project'
-  const taken = new Set(file.projects.map((p) => p.shortName))
-  const wanted = shortNameOf(shortName || named)
-  let short = wanted
-  for (let n = 2; taken.has(short); n++) short = `${wanted}-${n}`
+  const short = freeShortName(file, shortName || named)
   const project: Project = {
     id: newId(),
     name: named,
@@ -192,4 +202,61 @@ export const removeDrawn = (projectId: string, id: string): boolean => {
   if (project.people.length + project.shallow.length === before) return false
   write(file)
   return true
+}
+
+/** Remembers a project's project repo: where its working copy is, and its
+ *  GitHub copy once it has one. False when there is no such project. */
+export const keepProjectRepo = (projectId: string, repo: ProjectRepo): boolean => {
+  const file = read()
+  const project = file.projects.find((p) => p.id === projectId)
+  if (!project) return false
+  project.projectRepo = repo
+  write(file)
+  return true
+}
+
+/** The name a project's repo on GitHub is given unless the person picks
+ *  another: its short name and `-project` (ADR 0045). */
+export const repoNameFor = (shortName: string): string => `${shortName}-project`
+
+/** Whether a project's project repo has reached its GitHub copy: made there
+ *  and its history pushed. Not so for one on this computer only, nor for one
+ *  GitHub made whose first push failed. */
+export const isOnGithub = (project: Project): boolean => Boolean(project.projectRepo?.remote && project.projectRepo.pushed)
+
+/** Takes in the project repos GitHub lists for the person, so the list shows
+ *  them, and shows them offline too. One this computer has is matched by its
+ *  id, so a repo renamed or moved on GitHub is still the same project, and its
+ *  name is read again from its root config, which is the truth (ADR 0049):
+ *  GitHub's, or this computer's where it has a working copy.
+ *  One it lacks is added, with no working copy here yet. */
+export const takeProjectRepos = (found: { id: string; name: string; shortName: string; remote: string }[]): void => {
+  const file = read()
+  let changed = false
+  for (const one of found) {
+    const known = file.projects.find((p) => p.id === one.id)
+    if (!known) {
+      file.projects.push({
+        id: one.id,
+        name: one.name,
+        shortName: one.shortName,
+        createdAt: new Date().toISOString(),
+        systems: [],
+        shallow: [],
+        people: [],
+        projectRepo: { path: '', remote: one.remote, pushed: true },
+      })
+      changed = true
+      continue
+    }
+    const repo = known.projectRepo ?? { path: '', remote: '', pushed: true }
+    // With a working copy here, its own root config is ahead of GitHub's until
+    // it is pushed, so a rename made here is not undone.
+    const named = repo.path ? { name: known.name, shortName: known.shortName } : { name: one.name, shortName: one.shortName }
+    if (known.name === named.name && known.shortName === named.shortName && repo.remote === one.remote && repo.pushed) continue
+    Object.assign(known, named)
+    known.projectRepo = { ...repo, remote: one.remote, pushed: true }
+    changed = true
+  }
+  if (changed) write(file)
 }

@@ -18,7 +18,6 @@ import { listRevisions } from '../src/features/list-revisions.js'
 import { listSketches } from '../src/features/list-sketches.js'
 import { moveSketch } from '../src/features/move-sketch.js'
 import { openSketch } from '../src/features/open-sketch.js'
-import { putProjectOnline } from '../src/features/put-project-online.js'
 import { removeMember } from '../src/features/remove-member.js'
 import { makeFolder } from '../src/features/make-folder.js'
 import { fileSketch } from '../src/features/file-sketch.js'
@@ -130,16 +129,11 @@ describe('a project online', () => {
     expect(await listProjects()).toEqual([])
   })
 
-  it('can go online from this computer, with everything in it', async () => {
-    useCloud(null)
-    const local = addProject('Old').id
-    await startSketch(local, 'Plan')
-    useCloud(openFolderCloud(join(yard.path, 'online'), () => up))
-    expect((await listProjects())[0]).toMatchObject({ online: false, role: 'owner' })
-    expect((await putProjectOnline(local)).ok).toBe(true)
-    await inviteMember(local, 'ben', 'viewer')
-    await beBen()
-    expect((await listSketches(local)).map((s) => s.name)).toEqual(['Plan'])
+  it('shows someone signed out the projects that are on this computer only, as their own (ADR 0051)', async () => {
+    await createProject('Notes')
+    addProject('Old')
+    forgetMember()
+    expect((await listProjects()).map((p) => [p.name, p.online, p.role])).toEqual([['Old', false, 'owner']])
   })
 })
 
