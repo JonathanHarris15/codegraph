@@ -1,5 +1,5 @@
 // codegraph: module machine
-// codegraph: front door keepWhole, isThere, madeFolder, appFolder, devRendererUrl, keystore, askForFolder, useChooser, FolderAsk, askForPicture, usePicturePicker, mcpServerFile, sayWhereMcpIs, whereMcpIs, versionIn, skillsVersion, olderVersion, dataFolder, windowFolder, bringOldFiles, watchFolders, realFolder, sameFolder, githubClientId, githubHost, cloudFolder, firebaseSettings, appVersion, releasesUrl, thisComputer, Keystore
+// codegraph: front door keepWhole, isThere, madeFolder, appFolder, devRendererUrl, keystore, askForFolder, useChooser, FolderAsk, askForPicture, usePicturePicker, mcpServerFile, sayWhereMcpIs, whereMcpIs, versionIn, skillsVersion, olderVersion, dataFolder, windowFolder, bringOldFiles, watchFolders, realFolder, sameFolder, githubClientId, githubHost, githubAddress, cloudFolder, firebaseSettings, appVersion, releasesUrl, thisComputer, Keystore
 
 /** This computer and the window around the app: where files are kept, the
  *  operating system's keystore, the folder picker, and what the build says.
@@ -176,6 +176,10 @@ export const cloudFolder = (): string => process.env['CODEGRAPH_CLOUD_FOLDER'] ?
 /** Where GitHub copies are fetched from instead of github.com, as in tests;
  *  '' for GitHub itself. */
 export const githubHost = (): string => process.env['CODEGRAPH_GITHUB_HOST'] ?? ''
+
+/** Where GitHub's API is asked instead of api.github.com, as when a story is
+ *  filmed against a stand-in; '' for GitHub itself. */
+export const githubAddress = (): string => process.env['CODEGRAPH_GITHUB_API'] ?? ''
 
 /** The Firebase project the app works with online, or null when it is turned
  *  off (`CODEGRAPH_CLOUD=off`, as in tests). None of this is secret: what each

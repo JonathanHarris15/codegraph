@@ -61,12 +61,13 @@ export const closeYard = (yard: Yard): void => {
 }
 
 /** Opens the real app for a page test, in a window a person cannot touch: see
- *  hands-off-window.cjs. Playwright is only loaded by the tests that ask. */
-export const openTheApp = async (home: string, env: Record<string, string> = {}): Promise<ElectronApplication> => {
+ *  hands-off-window.cjs. Playwright is only loaded by the tests that ask.
+ *  `switches` are more of Chromium's own, as filming a story needs. */
+export const openTheApp = async (home: string, env: Record<string, string> = {}, switches: string[] = []): Promise<ElectronApplication> => {
   const { _electron: electron } = await import('playwright')
   const tests = import.meta.dirname
   return electron.launch({
-    args: ['-r', join(tests, 'hands-off-window.cjs'), '.', `--user-data-dir=${home}`],
+    args: ['-r', join(tests, 'hands-off-window.cjs'), '.', `--user-data-dir=${home}`, ...switches],
     cwd: resolve(tests, '..'),
     // No page test asks the real GitHub whether a newer codegraph is out, or
     // reads or changes the Claude Code on the computer running it.

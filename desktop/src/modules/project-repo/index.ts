@@ -1,9 +1,8 @@
 // codegraph: module project-repo
 // codegraph: front door startWorkingCopy, dropWorkingCopy, putOnGithub, projectsToShow, listSystem, unlistSystem, renameInConfig, forgetGithubAnswer, NewRepo, GithubCopyMade
-import { rmSync } from 'node:fs'
 import { makeRepo, markAsProjectRepo, problemWithGithub, projectRepos, savedToken } from '../github/index.js' // codegraph: wire makes and finds project repos on GitHub
 import { findProject, isOnGithub, keepProjectRepo, listProjects, repoNameFor, takeProjectRepos, type Project } from '../projects/index.js' // codegraph: wire remembers each project's project repo
-import { changeProjectConfig, projectRepoFolder, pushRepo, startRepo } from '../repo/index.js' // codegraph: wire makes, changes and pushes the working copy
+import { changeProjectConfig, projectRepoFolder, pushRepo, removeFolder, startRepo } from '../repo/index.js' // codegraph: wire makes, changes and pushes the working copy
 
 /** Where a person asked for a project repo's GitHub copy to go: an
  *  organisation they belong to, or their own account when none is named, and
@@ -28,7 +27,7 @@ export const startWorkingCopy = async (project: Project): Promise<string> => {
  *  the project it was for is not kept after all. */
 export const dropWorkingCopy = (projectId: string): void => {
   const path = projectRepoFolder(projectId)
-  if (path) rmSync(path, { recursive: true, force: true })
+  removeFolder(path)
 }
 
 /** Gives a project repo its GitHub copy, marks it as a project repo and pushes
@@ -64,6 +63,10 @@ export const putOnGithub = async (projectId: string, where: NewRepo): Promise<Gi
   if (reach !== 'open')
     return { ok: false, made: true, problem: `GitHub made ${remote}, but the project could not be pushed to it${reach === 'offline' ? ': GitHub could not be reached' : ''}. ${tryAgain}` }
   keepProjectRepo(projectId, { ...here, remote, pushed: true })
+  // GitHub's last answer was read before this repo was there. It is on GitHub
+  // now, so the answer is told of it, or the list would hide the project as
+  // one the person can no longer read until GitHub is asked again.
+  lastAsked?.ids.add(projectId)
   return { ok: true, made: true }
 }
 

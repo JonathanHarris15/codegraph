@@ -74,7 +74,14 @@ until both lists have it.
    using a module adds it to `uses`. A new import from another component gets
    words saying what it is for, `// codegraph: wire <what it is for>`, on the
    line the import starts on.
-4. **Check before you finish.** `npm run typecheck`, then `npm test`. The
+4. **Film what a person can see.** Work a person can see or use is proved by
+   its user stories, filmed in the real app: `npm run stories` runs every
+   `tests/stories/*.story.ts` and leaves the films in `proof/<ticket>/`, with
+   a page to watch them on. A story drives the page as a person would (`say`,
+   `click`, `type`, `see` from `tests/stories/film.ts`) and `check`s what the
+   film cannot show. It needs `ffmpeg`. The app's own Node is not the tests':
+   a story, or a page test, is the only place a difference between them shows.
+5. **Check before you finish.** `npm run typecheck`, then `npm test`. The
    check runs inside it (`tests/self-check.test.ts`), so `npm run check` alone
    is enough while you fix tags. The work is done when both pass.
 
@@ -86,4 +93,5 @@ npm run dev     # the app, with the page reloading as you edit
 npm run build   # bundles into out/
 npm start       # runs what was built
 npm run together  # builds, then opens two windows, as two members, with no Firebase
+npm run stories   # builds, then films the user stories in tests/stories/ into proof/
 ```

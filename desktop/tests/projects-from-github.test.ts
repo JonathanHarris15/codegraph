@@ -43,6 +43,25 @@ describe('the project list, read from GitHub', () => {
     expect(shown.map((p) => [p.id, p.name, p.shortName])).toEqual([[id, 'Billing', 'billing']])
   })
 
+  it('shows a project made just after the list was read, though GitHub’s last answer did not have it', async () => {
+    // Signing in reads the list; the person then makes a project within the minute that answer is kept.
+    expect(await listProjects()).toEqual([])
+    const { id } = await createProject('Billing', '', {})
+    expect((await listProjects()).map((p) => p.id)).toEqual([id])
+  })
+
+  it('says how each project stands with GitHub, and the repo it is in or would get', async () => {
+    await createProject('Billing', '', {})
+    await createProject('Scratch')
+    github.failPushesTo('jono/half-project')
+    await createProject('Half', '', {})
+    expect((await listProjects()).map((p) => [p.name, p.github])).toEqual([
+      ['Billing', { state: 'on', remote: 'jono/billing-project', repoName: 'billing-project' }],
+      ['Scratch', { state: 'none', remote: '', repoName: 'scratch-project' }],
+      ['Half', { state: 'unfinished', remote: 'jono/half-project', repoName: 'half-project' }],
+    ])
+  })
+
   it('leaves out a repo with the topic but no valid root config', async () => {
     github.aRepo('ben/looks-like-one', { 'README.md': 'hi' }, { topics: ['codegraph-project'] })
     bens.be(ben)

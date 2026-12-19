@@ -1,5 +1,5 @@
 // codegraph: module repo
-// codegraph: front door isRepo, remoteName, mainLineRef, isSetUp, readSoftwareSystem, folderName, readWorkingFile, writeWorkingFile, removeWorkingFile, fileAtHead, changesIn, commitFolder, leaveMainLine, DiffLine, FileChange, writeProposal, removeProposal, proposalPicture, headOf, makeBranch, switchBranch, useMirrors, mirrorFolder, fetchMirror, cloneWorkingCopy, findWorkingCopy, remoteOf, sameRemote, tipOf, isAncestor, mergeBase, fetchWorkingCopy, proposalsOnBranches, RepoFacts, SetupFacts, Picture, Reach, readProjectConfig, writeProjectConfig, ROOT_CONFIG, ProjectConfig, ConfigSystem, startRepo, pushRepo, commitFiles, projectRepoFolder, tracksGithubCopy, changeProjectConfig, systemOfRepo, FirstCommit
+// codegraph: front door isRepo, remoteName, mainLineRef, isSetUp, readSoftwareSystem, folderName, readWorkingFile, writeWorkingFile, removeWorkingFile, removeFolder, fileAtHead, changesIn, commitFolder, leaveMainLine, DiffLine, FileChange, writeProposal, removeProposal, proposalPicture, headOf, makeBranch, switchBranch, useMirrors, mirrorFolder, fetchMirror, cloneWorkingCopy, findWorkingCopy, remoteOf, sameRemote, tipOf, isAncestor, mergeBase, fetchWorkingCopy, proposalsOnBranches, RepoFacts, SetupFacts, Picture, Reach, readProjectConfig, writeProjectConfig, ROOT_CONFIG, ProjectConfig, ConfigSystem, startRepo, pushRepo, commitFiles, projectRepoFolder, tracksGithubCopy, changeProjectConfig, systemOfRepo, FirstCommit
 import { existsSync } from 'node:fs'
 import { basename } from 'node:path'
 import { isRepo, mainLineRef, readGit, remoteName, type GitFacts } from './git.js'
@@ -8,7 +8,7 @@ import { isSetUp, noSetup, readSetupAt, type SetupFacts } from './setup.js'
 
 export { isRepo, isSetUp, mainLineRef, remoteName }
 export { headOf, makeBranch, proposalPicture, removeProposal, writeProposal } from './proposal.js'
-export { readWorkingFile, removeWorkingFile, writeWorkingFile } from './files.js'
+export { readWorkingFile, removeFolder, removeWorkingFile, writeWorkingFile } from './files.js'
 export { changesIn, commitFolder, fileAtHead, leaveMainLine } from './folder.js'
 export type { DiffLine, FileChange } from './folder.js'
 export type { Picture } from './proposal.js'

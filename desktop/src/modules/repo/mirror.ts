@@ -1,8 +1,9 @@
 // codegraph: module repo
 import { execFile } from 'node:child_process'
-import { existsSync, mkdirSync, rmSync } from 'node:fs'
+import { existsSync, mkdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { promisify } from 'node:util'
+import { removeFolder } from './files.js'
 
 const started = promisify(execFile)
 
@@ -75,7 +76,7 @@ export const fetchMirror = async (remote: string, token: string, force = false):
     if (existsSync(join(target, '.git'))) await run(target, ['fetch', '--quiet', '--prune', 'origin'])
     else {
       mkdirSync(join(folder, 'mirrors'), { recursive: true })
-      rmSync(target, { recursive: true, force: true })
+      removeFolder(target)
       await run(join(folder, 'mirrors'), ['clone', '--quiet', '--no-checkout', '--filter=blob:limit=1m', `${host}/${remote}.git`, target])
     }
   } catch (problem) {
@@ -94,7 +95,7 @@ export const cloneWorkingCopy = async (remote: string, into: string, token: stri
     await gitWithToken(undefined, ['clone', '--quiet', githubUrl(remote), into], token)
     return 'open'
   } catch (problem) {
-    rmSync(into, { recursive: true, force: true })
+    removeFolder(into)
     return reachOf(problem)
   }
 }

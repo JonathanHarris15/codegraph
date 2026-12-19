@@ -29,26 +29,12 @@ const choiceFor = (account: Account, askUrl: string): Choice => ({
 
 const NOT_ASKED = 'Codegraph could not ask GitHub where its repo can go.'
 
-/** Makes a project, and its project repo: on GitHub in the repo account picked
- *  when the person is signed in, otherwise on this computer only (ADRs 0049,
- *  0051). GitHub's refusal shows here, and nothing is made. */
-export const NewProjectSheet = ({
-  onClose,
-  onMade,
-  onSignIn,
-}: {
-  onClose: () => void
-  /** The project was made; a problem says what is left to do, like a push that failed. */
-  onMade: (problem: string) => void
-  onSignIn: () => void
-}) => {
-  const [name, setName] = useState('')
-  const [repoName, setRepoName] = useState('')
-  const [named, setNamed] = useState(false)
+/** Asks GitHub which repo accounts could take a project's repo, and keeps the
+ *  one picked: at first, the first that can take one, so an organisation when
+ *  the person has one. `account` is the one picked, when it can take a repo. */
+const useRepoAccounts = () => {
   const [found, setFound] = useState<RepoAccounts | null>(null)
   const [login, setLogin] = useState('')
-  const [problem, setProblem] = useState('')
-  const [busy, setBusy] = useState(false)
   const [asks, setAsks] = useState(0)
 
   useEffect(() => {
@@ -67,6 +53,29 @@ export const NewProjectSheet = ({
     }
   }, [asks])
 
+  return { found, login, setLogin, account: found?.accounts.find((a) => a.login === login && a.mayMakeRepos), askAgain: () => setAsks((n) => n + 1) }
+}
+
+/** Makes a project, and its project repo: on GitHub in the repo account picked
+ *  when the person is signed in, otherwise on this computer only (ADRs 0049,
+ *  0051). GitHub's refusal shows here, and nothing is made. */
+export const NewProjectSheet = ({
+  onClose,
+  onMade,
+  onSignIn,
+}: {
+  onClose: () => void
+  /** The project was made; a problem says what is left to do, like a push that failed. */
+  onMade: (problem: string) => void
+  onSignIn: () => void
+}) => {
+  const [name, setName] = useState('')
+  const [repoName, setRepoName] = useState('')
+  const [named, setNamed] = useState(false)
+  const { found, login, setLogin, account, askAgain } = useRepoAccounts()
+  const [problem, setProblem] = useState('')
+  const [busy, setBusy] = useState(false)
+
   useEffect(() => {
     if (named) return
     let current = true
@@ -78,7 +87,6 @@ export const NewProjectSheet = ({
     }
   }, [name, named])
 
-  const account = found?.accounts.find((a) => a.login === login && a.mayMakeRepos)
   const ready = Boolean(name.trim()) && found !== null && (!account || Boolean(repoName.trim()))
   /** Hands a change on, and clears GitHub's last refusal, which may no longer hold. */
   const changed =
@@ -120,7 +128,7 @@ export const NewProjectSheet = ({
       <Field label="What is it called?" value={name} placeholder="Mosaic Manager" focus onChange={changed(setName)} onEnter={() => void make()} />
       {found === null ? <Waiting what="Asking GitHub where its repo can go…" /> : null}
       {found?.problem ? (
-        <Problem onRetry={() => setAsks((n) => n + 1)}>{`${found.problem} Try again, or make it on this computer only for now.`}</Problem>
+        <Problem onRetry={askAgain}>{`${found.problem} Try again, or make it on this computer only for now.`}</Problem>
       ) : null}
       {found && found.accounts.length > 0 ? (
         <Choices label="Where its repo goes" value={login} choices={found.accounts.map((a) => choiceFor(a, found.askUrl))} onChange={changed(setLogin)} />
@@ -161,6 +169,87 @@ export const NewProjectSheet = ({
         </Button>
         <Button look="loud" disabled={!ready || busy} onClick={() => void make()}>
           {!account && found !== null ? 'Make it here' : 'Make it'}
+        </Button>
+      </div>
+    </Sheet>
+  )
+}
+
+/** Puts a project that is on this computer only online (ADR 0051): the person
+ *  picks the repo account its project repo goes in, as when making a project
+ *  signed in. `onPut` does it and hands back GitHub's refusal to show here, or
+ *  '' once there is nothing more to ask. */
+export const PutOnlineSheet = ({
+  project,
+  onClose,
+  onPut,
+}: {
+  project: ProjectView
+  onClose: () => void
+  onPut: (where: { organisation?: string; repoName: string }) => Promise<string>
+}) => {
+  const { found, login, setLogin, account, askAgain } = useRepoAccounts()
+  const [repoName, setRepoName] = useState(project.github.repoName)
+  const [problem, setProblem] = useState('')
+  const [busy, setBusy] = useState(false)
+
+  const put = async (): Promise<void> => {
+    if (!account || !repoName.trim() || busy) return
+    setBusy(true)
+    setProblem('')
+    try {
+      const refusal = await onPut({ ...(account.organisation ? { organisation: account.login } : {}), repoName: repoName.trim() })
+      if (refusal) setProblem(refusal)
+      else onClose()
+    } catch {
+      setProblem('That did not work. Try again.')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <Sheet title={`Put ${project.name} online`} onClose={onClose}>
+      <div className="ds-hint">It is on this computer only. Online, it has a repo of its own on GitHub, so others can join it.</div>
+      {found === null ? <Waiting what="Asking GitHub where its repo can go…" /> : null}
+      {found?.problem ? <Problem onRetry={askAgain}>{found.problem}</Problem> : null}
+      {found && found.accounts.length > 0 ? (
+        <Choices
+          label="Where its repo goes"
+          value={login}
+          choices={found.accounts.map((a) => choiceFor(a, found.askUrl))}
+          onChange={(picked) => {
+            setProblem('')
+            setLogin(picked)
+          }}
+        />
+      ) : null}
+      {account ? (
+        <>
+          <Field
+            label="Repo name"
+            value={repoName}
+            mono
+            onChange={(typed) => {
+              setProblem('')
+              setRepoName(typed)
+            }}
+            onEnter={() => void put()}
+          />
+          {problem ? null : (
+            <div className="ds-hint">
+              A private repo, <span className="ds-mono">{`${account.login}/${repoName.trim() || '…'}`}</span>. Everything the project has so far goes with it.
+            </div>
+          )}
+        </>
+      ) : null}
+      {problem ? <Problem>{problem}</Problem> : null}
+      <div className="ds-sheet-actions">
+        <Button look="bare" onClick={onClose}>
+          Cancel
+        </Button>
+        <Button look="loud" disabled={!account || !repoName.trim() || busy} onClick={() => void put()}>
+          {busy ? 'Putting it online…' : 'Put online'}
         </Button>
       </div>
     </Sheet>

@@ -1,6 +1,7 @@
 // codegraph: module repo
-import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { removeFolder } from './files.js'
 import { filesFolder, githubUrl, gitWithToken, reachOf, type Reach } from './mirror.js'
 import { readProjectConfig, ROOT_CONFIG, writeProjectConfig, type ProjectConfig } from './project-config.js'
 import { git } from './run.js'
@@ -52,7 +53,7 @@ export const startRepo = async (path: string, first: FirstCommit): Promise<boole
   await git(path, ['add', '-A'])
   await git(path, [...(await asSomeone(path)), 'commit', '--quiet', '-m', first.message])
   if (await git(path, ['rev-parse', '--verify', '--quiet', 'HEAD'])) return true
-  rmSync(path, { recursive: true, force: true })
+  removeFolder(path)
   return false
 }
 

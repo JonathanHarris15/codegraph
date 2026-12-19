@@ -1,6 +1,6 @@
 // codegraph: module github
-// codegraph: front door useFolder, useKeystore, tokenIsSafe, saveToken, savedToken, forgetToken, whoAmI, whoFully, findAccount, startDeviceSignIn, askDeviceSignIn, listRepos, codegraphRepos, GithubRepo, GithubAccount, DeviceSignIn, GithubRefused, problemWithGithub, Keystore, listRepoAccounts, approvalPageFor, makeRepo, markAsProjectRepo, repoExists, projectRepos, PROJECT_TOPIC, RepoAccount, FoundProjectRepo
-import { GithubRefused, askDeviceSignIn, findAccount, listRepos, projectsServed, startDeviceSignIn, whoAmI, whoFully, type GithubRepo } from './api.js'
+// codegraph: front door useFolder, useKeystore, askAt, tokenIsSafe, saveToken, savedToken, forgetToken, whoAmI, whoFully, findAccount, startDeviceSignIn, askDeviceSignIn, listRepos, codegraphRepos, GithubRepo, GithubAccount, DeviceSignIn, GithubRefused, problemWithGithub, Keystore, listRepoAccounts, approvalPageFor, makeRepo, markAsProjectRepo, repoExists, projectRepos, PROJECT_TOPIC, RepoAccount, FoundProjectRepo
+import { GithubRefused, askDeviceSignIn, findAccount, listRepos, projectsServed, startDeviceSignIn, askAt, whoAmI, whoFully, type GithubRepo } from './api.js'
 import { PROJECT_TOPIC } from './project-repos.js'
 import {
   forgetToken,
@@ -19,6 +19,7 @@ export {
   tokenIsSafe,
   useFolder,
   useKeystore,
+  askAt,
   whoAmI,
   whoFully,
   findAccount,

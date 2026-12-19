@@ -1,6 +1,12 @@
 // codegraph: module github
 import { readProjectConfig, ROOT_CONFIG } from '../repo/index.js' // codegraph: wire reads a project repo's root config
-const ROOT = 'https://api.github.com'
+let ROOT = 'https://api.github.com'
+
+/** The shell says where GitHub's API is, when it is not api.github.com: a
+ *  stand-in for it, as when a story is filmed in the real app. */
+export const askAt = (where: string): void => {
+  ROOT = where.replace(/\/+$/, '')
+}
 
 /** One repo the signed-in person can reach. */
 export type GithubRepo = {

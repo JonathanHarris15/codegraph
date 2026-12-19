@@ -1,6 +1,7 @@
 // codegraph: tooling
 // codegraph: fakes GitHub's API because a test cannot make or read repos on the real one; the repos behind it are real bare git repos in a folder, so clones and pushes are real
 import { execFileSync } from 'node:child_process'
+import { createServer } from 'node:http'
 import { existsSync, mkdirSync, mkdtempSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -138,6 +139,13 @@ export const aFakeGithub = (where: string, orgs: FakeOrg[] = []) => {
     return answer(404, { message: 'Not Found' })
   }
 
+  /** One request to the API, as it came: who asks is read from the token. */
+  const asked = (method: string, path: string, text: string, auth: string): Response => {
+    const body = text ? (JSON.parse(text) as Record<string, unknown>) : {}
+    calls.push({ method, path, body })
+    return handle(auth.replace(/^Bearer token-of-/, '').replace(/^Bearer .*/, ''), method, path, body)
+  }
+
   const fake = {
     hub,
     calls,
@@ -146,15 +154,29 @@ export const aFakeGithub = (where: string, orgs: FakeOrg[] = []) => {
       useMirrors(home, hub)
       vi.stubGlobal(
         'fetch',
-        vi.fn(async (url: string, init: RequestInit = {}) => {
-          const path = String(url).replace('https://api.github.com', '')
-          const method = (init.method ?? 'GET').toUpperCase()
-          const body = init.body ? (JSON.parse(String(init.body)) as Record<string, unknown>) : {}
-          calls.push({ method, path, body })
-          const auth = new Headers(init.headers).get('authorization') ?? ''
-          return handle(auth.replace(/^Bearer token-of-/, '').replace(/^Bearer .*/, ''), method, path, body)
-        }),
+        vi.fn(async (url: string, init: RequestInit = {}) =>
+          asked((init.method ?? 'GET').toUpperCase(), String(url).replace('https://api.github.com', ''), init.body ? String(init.body) : '', new Headers(init.headers).get('authorization') ?? ''),
+        ),
       )
+    },
+    /** Answers the API over http on this computer, for the real app in its own
+     *  window, which a stubbed fetch cannot reach: hand its address to the app
+     *  as CODEGRAPH_GITHUB_API and `hub` as CODEGRAPH_GITHUB_HOST. */
+    serve: async (): Promise<{ api: string; close: () => void }> => {
+      const server = createServer((request, response) => {
+        let text = ''
+        request.on('data', (piece: Buffer) => (text += piece.toString('utf8')))
+        request.on('end', () => {
+          const answer = asked((request.method ?? 'GET').toUpperCase(), request.url ?? '/', text, request.headers.authorization ?? '')
+          void answer.text().then((said) => {
+            response.writeHead(answer.status, { 'content-type': 'application/json' })
+            response.end(said)
+          })
+        })
+      })
+      await new Promise<void>((ready) => server.listen(0, '127.0.0.1', ready))
+      const at = server.address()
+      return { api: `http://127.0.0.1:${typeof at === 'object' && at ? at.port : 0}`, close: () => server.close() }
     },
     /** A repo already on GitHub, with these files in one commit. */
     aRepo: (fullName: string, files: Record<string, string>, { topics = [] as string[], readers = [] as string[], isPrivate = true } = {}): void => {
